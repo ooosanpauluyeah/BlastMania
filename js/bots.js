@@ -8,7 +8,7 @@ function dangerMap(G) {
   for (const f of G.f) put(f.x, f.y, 0);
   for (const p of G.pc) for (const c of p.c) put(c[0], c[1], p.T - p.t);
   for (const r of G.rows) for (let x = 1; x < 14; x++) put(x, r.y, r.t);
-  for (const t of G.tet) for (const c of t.c) for (let i = 0; i < 4; i++) put(c[0] + t.x, c[1] + t.y + i, i * .5);
+  for (const t of G.tet) for (const c of t.c) for (let i = 0; i < 5; i++) put(c[0] + t.x, c[1] + t.y + i, Math.max(0, i * .5 - .25));
   for (const k in G.bedT) if (G.bed[k] === SPIKE && G.bedT[k].t < 2.7) d[k] = 0; // bots need a moment to notice fresh spikes
   if (G.sn) { const [x, y] = G.sn.s[0]; put(x, y, 0); for (let i = 0; i < 4; i++) put(x + DX[i], y + DY[i], .2); }
   return G.dang = d;

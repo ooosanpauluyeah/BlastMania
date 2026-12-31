@@ -23,7 +23,7 @@ input{height:52px;width:100%;border:4px solid var(--ink);background:var(--ice);p
 input::placeholder{color:#4c5b8c}
 #ui.menu{grid-template-columns:minmax(0,340px) minmax(0,340px);align-items:stretch}
 .logo{grid-column:1/-1;justify-self:center;min-height:208px;padding:12px 24px 4px;background:#fff;border:4px solid var(--ink);box-shadow:inset 0 0 0 8px #ff7fa8,0 8px 0 var(--ink)}
-.logo img{width:400px;height:208px;display:block}
+.logo{overflow:hidden}.logo .lg{width:416px;height:232px;display:block}
 .who{display:flex;gap:14px;align-items:center}.who p{font-size:21px;margin-top:4px}
 .who>img{background:var(--yel);border:4px solid var(--ink);flex:none}
 .skins{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
@@ -74,7 +74,21 @@ dl>div{display:flex;justify-content:space-between;border-bottom:4px dotted #b7c4
 #knob{width:60px;height:60px;background:var(--red);border:4px solid var(--ink);pointer-events:none}
 #acts{position:fixed;right:max(12px,env(safe-area-inset-right));bottom:max(18px,env(safe-area-inset-bottom));display:grid;grid-template-columns:76px 92px;gap:8px}
 #acts button{height:62px;border:4px solid var(--ink);background:#fff;font-weight:700;font-size:20px;padding:0;touch-action:none;opacity:.92}#tb{grid-column:2;grid-row:1/3;height:132px!important;background:#d81f4a!important;color:#fff;font-size:24px!important}#tq{background:var(--yel)!important}
-@media(max-width:700px){#ui.menu{grid-template-columns:minmax(0,440px)}.logo{min-height:156px;padding:12px 16px 4px}.logo img{width:300px;height:156px}h2{font-size:22px}.ars{grid-template-columns:repeat(3,1fr)}.opts{grid-template-columns:repeat(2,1fr)}.ups{grid-template-columns:1fr}.row{grid-template-columns:1fr}.lv{grid-template-columns:repeat(2,minmax(0,1fr))}.lv button{padding:8px}.lv .px{width:100%;height:auto}.keys{grid-template-columns:1fr;gap:4px}}
-@media(max-height:640px) and (min-width:701px){.logo{min-height:104px}.logo img{width:200px;height:104px}#ui.menu{gap:10px}.card{padding:10px;gap:8px}}
+@media(max-width:700px){#ui.menu{grid-template-columns:minmax(0,440px)}.logo{min-height:174px;padding:8px 16px 0}.logo .lg{width:312px;height:174px}h2{font-size:22px}.ars{grid-template-columns:repeat(3,1fr)}.opts{grid-template-columns:repeat(2,1fr)}.ups{grid-template-columns:1fr}.row{grid-template-columns:1fr}.lv{grid-template-columns:repeat(2,minmax(0,1fr))}.lv button{padding:8px}.lv .px{width:100%;height:auto}.keys{grid-template-columns:1fr;gap:4px}}
+@media(max-height:640px) and (min-width:701px){.logo{min-height:116px}.logo .lg{width:208px;height:116px}#ui.menu{gap:10px}.card{padding:10px;gap:8px}}
 
 .hero{align-content:space-between}
+.ver{grid-column:1/-1;justify-self:center;background:var(--ink);color:#fff;font-size:19px;padding:2px 10px}
+.b{transition:none}.b:hover:not(:active){transform:translateY(-2px)}
+#te{display:none;position:fixed;right:max(12px,env(safe-area-inset-right));bottom:calc(max(18px,env(safe-area-inset-bottom)) + 144px);width:52px;height:44px;border:4px solid var(--ink);background:#fff;font:400 14px "Press Start 2P",monospace;padding:0;touch-action:none}
+.touch #te{display:block}.touch #gear{right:calc(max(12px,env(safe-area-inset-right)) + 124px)}
+#emos{position:fixed;right:max(12px,env(safe-area-inset-right));bottom:calc(max(18px,env(safe-area-inset-bottom)) + 196px);display:flex;gap:6px}
+#emos button{border:4px solid var(--ink);background:var(--ice);padding:6px;line-height:0;min-width:48px;min-height:48px;touch-action:none}
+@media(prefers-reduced-motion:no-preference){
+.pop{animation:pop .22s steps(5)}@keyframes pop{from{transform:translateY(40px) scale(.92);opacity:0}}
+.logo{animation:drop .5s steps(8)}@keyframes drop{from{transform:translateY(-260px)}}
+.champ img{animation:hop .6s steps(3) infinite alternate}@keyframes hop{to{transform:translateY(-12px)}}
+.seats .on img{animation:hop2 .5s steps(2) infinite alternate}@keyframes hop2{to{transform:translateY(-4px)}}
+.big .got{animation:pop .3s steps(5) backwards}.big .got:nth-child(2){animation-delay:.2s}.big .got:nth-child(3){animation-delay:.4s}
+}
+.still .logo,.still .pop{animation:none}

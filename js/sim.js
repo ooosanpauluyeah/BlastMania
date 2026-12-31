@@ -3,6 +3,9 @@ const rnd = n => Math.random() * n | 0, pick = a => a[rnd(a.length)];
 const sgn = Math.sign, abs = Math.abs, rd = Math.round;
 const B36 = '0123456789abcdefghijklmnopqrstuvwxyz';
 
+const FALL_T = 3, TET_TOP = -4; // seconds a block hangs over the arena; row where a sliding piece starts, far above the screen
+const tetStep = t => t.y < 1 ? .32 : .5;
+
 class Game {
   constructor(o) {
     Object.assign(this, {
@@ -61,7 +64,7 @@ class Game {
     return a;
   }
   mk(o) {
-    const a = Object.assign({ id: this.seq++, x: 1, y: 1, dir: 2, mv: 0, hp: 1, mhp: 3, mb: 1, r: 2, sp: 3, br: 0, tn: 0, tm: 9, sc: 0, inv: 0, sh: 0, gh: 0, mg: 0, cu: 0, fz: 0, tp: 0, st: 0, stt: 0, bot: '', skin: 0, name: '', bt: 'classic', tool: 'trap', up: [], in: { d: -1, b: 0, u: 0, q: 0 }, lb: 0, lu: 0, lq: 0, el: 0, slot: -1, cool: 0, fr: 0, wt: 0 }, o);
+    const a = Object.assign({ id: this.seq++, x: 1, y: 1, dir: 2, mv: 0, hp: 1, mhp: 3, mb: 1, r: 2, sp: 3, br: 0, tn: 0, tm: 9, sc: 0, inv: 0, sh: 0, gh: 0, mg: 0, cu: 0, fz: 0, tp: 0, st: 0, stt: 0, bot: '', skin: 0, name: '', bt: 'classic', tool: 'trap', up: [], in: { d: -1, b: 0, u: 0, q: 0, em: 0, ek: 0 }, le: 0, gw: 0, gc: 0, lb: 0, lu: 0, lq: 0, el: 0, slot: -1, cool: 0, fr: 0, wt: 0 }, o);
     a.rx = a.x; a.ry = a.y; this.a.push(a); return a;
   }
   addBot(type, el) {
@@ -168,6 +171,7 @@ class Game {
     let k = this.by(oid);
     if (how === 'block') k = this.a.filter(h => !h.bot && h.hp > 0).sort((p, q) => abs(p.x - a.x) + abs(p.y - a.y) - abs(q.x - a.x) - abs(q.y - a.y))[0];
     if (k === a) return;
+    if (k && k.gw && !k.rv && k.hp <= 0) { k.gk = (k.gk || 0) + (a.bot ? 1 : 3); if (k.gk > 2) this.revive(k); }
     if (a.bot) {
       if (k && !k.bot || how === 'block') this.stat.kills++;
       if (Math.random() < .4 || (k && k.up.includes('juicy'))) this.dropItem(rd(a.x), rd(a.y));
@@ -246,6 +250,7 @@ class Game {
     for (const k in this.ch) if (this.t - this.ch[k].t > 3) delete this.ch[k];
     this.think = (this.think || 0) + 1; this.dang = null;
     for (const a of this.a) if (a.hp > 0) this.actor(a, dt);
+    const hum = this.a.filter(a => !a.bot); for (const a of hum) { if (a.hp <= 0 && hum.length > 1) this.ghost(a, dt); const e = a.in.em || 0; if (a.et > 0) a.et -= dt; if (a.le !== e) { a.le = e; if (!(a.et > 0)) { a.et = .5; this.emit('emo', a.slot, 0, '', (a.in.ek | 0) % 4); } } }
     this.a = this.a.filter(a => !(a.bot && a.hp <= 0 && (a.gone = (a.gone || 0) + dt) > .6));
     this.stepBombs(dt); this.stepCarts(dt);
     for (const f of this.f) f.t -= dt;
@@ -254,6 +259,28 @@ class Game {
     for (const i of this.it) i.t += dt;
     if (this.regrow.length && this.regrow[0][2] < this.t) { const [x, y] = this.regrow.shift(); if (this.free(x, y) && !this.actAt(x, y) && !this.it.some(i => i.x === x && i.y === y)) { this.set(x, y, S, rnd(7)); this.emit('grow', x, y); } }
     this.arena(dt); if (!this.over) this.rules(dt);
+  }
+  ghost(a, dt) { // the knocked out ride along the wall and throw bombs back into the arena
+    if (a.left || this.over) return;
+    if (!a.gw) {
+      if ((a.gwT = (a.gwT || 0) + dt) < 1.3) return; a.gw = 1; a.gwT = 0; a.gc = 1; a.lb = a.in.b; a.fz = a.inv = a.sh = 0;
+      const x = Math.max(0, Math.min(14, a.x)), y = Math.max(0, Math.min(12, a.y)), m = Math.min(x, 14 - x, y, 12 - y);
+      if (m === y) this.warp(a, x, 0); else if (m === 12 - y) this.warp(a, x, 12); else this.warp(a, m === x ? 0 : 14, y);
+      this.emit('warp', a.x, a.y); this.emit('txt', a.x, a.y, 'МЕСТЬ!', 'p'); return;
+    }
+    if (a.gc > 0) a.gc -= dt;
+    const d = a.in.d, q = 6.5 * dt, edge = a.y === 0 || a.y === 12, side = a.x === 0 || a.x === 14; a.mv = 0;
+    if (d >= 0) { if (d & 1 && edge) { a.x = Math.max(0, Math.min(14, a.x + DX[d] * q)); a.mv = 1; } else if (!(d & 1) && side) { a.y = Math.max(0, Math.min(12, a.y + DY[d] * q)); a.mv = 1; } }
+    const e = a.y === 0 ? 2 : a.y === 12 ? 0 : a.x === 0 ? 1 : 3; a.dir = e;
+    if (a.lb === a.in.b) return; a.lb = a.in.b; if (a.gc > 0) return;
+    const x0 = Math.max(1, Math.min(13, rd(a.x))), y0 = Math.max(1, Math.min(11, rd(a.y))); let to = null;
+    for (let i = 3; i < 9 && !to; i++) { const x = e & 1 ? rd(a.x) + DX[e] * i : x0, y = e & 1 ? y0 : rd(a.y) + DY[e] * i; if (this.inside(x, y) && this.free(x, y)) to = [x, y]; }
+    if (!to) return; a.gc = 3.5;
+    this.b.push({ id: this.seq++, x: a.x, y: a.y, o: a.id, po: -1, t: this.fuse, r: 2, k: 'classic', vx: 0, vy: 0, fl: { x0: a.x, y0: a.y, x1: to[0], y1: to[1], t: 0, T: .55 } }); this.emit('throw', a.x, a.y);
+  }
+  revive(a) {
+    const c = this.safeCell(); if (!c) return; a.rv = 1; a.gw = 0; a.hp = 1; a.inv = 3; a.gk = 0; this.warp(a, c[0], c[1]);
+    this.emit('spawn', c[0], c[1]); this.emit('txt', c[0], c[1], 'СНОВА В ИГРЕ!', 'c'); this.emit('streak', 0, 0, 'МЕСТЬ УДАЛАСЬ');
   }
   flameHit(a, f) {
     if (f.k === 'ice' && this.by(f.o) !== a) { if (a.fr === f.root || a.inv > 0) return; if (a.fz <= 0) { a.fr = f.root; a.fz = a.bot ? 3.2 : 1.5; this.emit('freeze', a.x, a.y); return; } }
@@ -349,7 +376,7 @@ class Game {
   // ---------- arena events ----------
   arena(dt) {
     const s = this.sp, ar = this.ar;
-    if (this.sudden || ar === 'fall') this.fallStep(dt * (this.sudden && ar !== 'fall' ? 2.6 : Math.min(s, 1.25)));
+    if (this.sudden || ar === 'fall') this.fallStep(dt * this.fallRate());
     if (ar === 'shift') this.shiftStep(dt * s);
     if (ar === 'snake') this.snakeStep(dt * (.85 + s * .15));
     if (ar === 'carrot') {
@@ -369,6 +396,7 @@ class Game {
     if (this.mod === 'rain' && (this.ev2 -= dt) < 0) { this.ev2 = 2.5; const c = this.safeCell(); if (c) this.dropItem(c[0], c[1], 'fruit'); }
     if (this.lv && this.lv.g[0] === 'fruit' && this.it.filter(i => i.k === 'fruit').length < 3) { const c = this.safeCell(); if (c) this.dropItem(c[0], c[1], 'fruit'); }
   }
+  fallRate() { return this.sudden && this.ar !== 'fall' ? 2.2 : Math.min(this.sp, 1.25); }
   fallStep(dt) { // tetrominoes come down from above and stay for good
     if ((this.fallT = (this.fallT === undefined ? 3 : this.fallT) - dt) < 0) {
       this.fallT = Math.max(1.6, 3.3 - this.t * .012);
@@ -382,13 +410,13 @@ class Game {
         const sc = c.length * 10 - edge * 3 + Math.random() * 9;
         if (!best || sc > best.sc) best = { sc, k, c };
       }
-      if (best) { this.pc.push({ k: best.k, c: best.c, t: 0, T: 2.6 }); this.emit('warn', best.c[0][0], best.c[0][1]); }
+      if (best) { this.pc.push({ id: this.seq++, k: best.k, c: best.c, t: 0, T: FALL_T }); this.emit('warn', best.c[0][0], best.c[0][1]); }
     }
     for (const p of this.pc) {
       if ((p.t += dt) < p.T) continue;
       p.done = 1; this.emit('land', p.c[0][0], p.c[0][1], 'big');
       for (const [x, y] of p.c) {
-        this.set(x, y, D, p.k); this.emit('brk', x, y, D, p.k);
+        this.set(x, y, D, p.k); this.emit('set', x, y, 'd');
         this.it = this.it.filter(i => i.x !== x || i.y !== y); this.tr = this.tr.filter(i => i.x !== x || i.y !== y); this.po = this.po.filter(q => q[0] !== x || q[1] !== y);
         this.b = this.b.filter(b => b.fl || rd(b.x) !== x || rd(b.y) !== y); this.ct = this.ct.filter(b => rd(b.x) !== x || rd(b.y) !== y); this.bed[I(x, y)] = 0;
         for (const a of this.a) if (a.hp > 0 && abs(a.x - x) < .6 && abs(a.y - y) < .6) this.hurt(a, 'block', -1, 0, 1);
@@ -401,7 +429,7 @@ class Game {
   }
   warpFree(a) { const x = rd(a.x), y = rd(a.y); if (this.at(x, y) && a.gh <= 0) { for (let d = 0; d < 4; d++) if (this.free(x + DX[d], y + DY[d])) return this.warp(a, x + DX[d], y + DY[d]); this.hurt(a, 'block', -1, 0, 1); } }
   shiftStep(dt) { // classic tetris running through the arena
-    if (this.tet.length < 2 && (this.ev -= dt) < 0) {
+    if (this.tet.length < 3 && (this.ev -= dt) < 0) {
       this.ev = 2.2; let best = null;
       for (let k = 0; k < 7; k++) for (let r = 0; r < 4; r++) {
         let c = TETRO[k].map(([x, y]) => { for (let q = 0; q < r; q++) [x, y] = [-y, x]; return [x, y]; });
@@ -410,22 +438,22 @@ class Game {
         for (let ox = 1; ox + w <= 14; ox++) {
           if (this.tet.some(t => t.c.some(q => q[0] + t.x >= ox - 1 && q[0] + t.x <= ox + w))) continue;
           let y = 1; const fits = yy => c.every(([x, q]) => this.inside(x + ox, q + yy) && !this.g[I(x + ox, q + yy)]);
-          if (!fits(1)) continue; while (fits(y + 1)) y++;
+          if (!fits(1) || c.some(([x, q]) => { for (let i = 1; i <= q; i++) if (this.at(x + ox, i)) return 1; })) continue; while (fits(y + 1)) y++;
           let sc = y * 4 + Math.random() * 14;
           for (const [x, q] of c) { let row = 0; for (let i = 1; i < 14; i++) if (this.g[I(i, q + y)]) row++; sc += row * 1.5; }
           if (!best || sc > best.sc) best = { sc, k, c, x: ox };
         }
       }
-      if (best) this.tet.push({ k: best.k, c: best.c, x: best.x, y: 1, m: 0 });
+      if (best) { this.tet.push({ id: this.seq++, k: best.k, c: best.c, x: best.x, y: TET_TOP, m: 0 }); this.emit('warn', best.x, 1); }
       else { this.emit('banner', 0, 0, 'ПЕРЕСТРОЙКА!'); for (let y = 1; y < 7; y++) for (let x = 1; x < 14; x++) if (this.at(x, y)) { this.emit('brk', x, y, T, this.v[I(x, y)]); this.set(x, y, F); } }
     }
     for (const t of this.tet) {
-      if ((t.m += dt) < .5) continue; t.m = 0;
-      const nx = t.c.map(([x, y]) => [x + t.x, y + t.y + 1]);
-      if (nx.some(([x, y]) => !this.inside(x, y) || this.at(x, y))) {
+      const st = tetStep(t), half = t.m < st / 2; t.m += dt;
+      const stuck = () => t.c.some(([x, y]) => { const Y = y + t.y + 1; return Y > 0 && (!this.inside(x + t.x, Y) || this.at(x + t.x, Y)); });
+      if (t.m >= st / 2 && (half || t.m >= st) && stuck()) { // at rest on something
         t.done = 1; this.emit('land', t.x + 1, t.y);
-        for (const [x, y] of t.c) { this.crush(x + t.x, y + t.y, 0); this.set(x + t.x, y + t.y, T, t.k); }
-      } else { for (const [x, y] of nx) this.crush(x, y, 1); t.y++; }
+        for (const [x, y] of t.c) if (y + t.y > 0) { this.crush(x + t.x, y + t.y, 0); this.set(x + t.x, y + t.y, T, t.k); this.emit('set', x + t.x, y + t.y); }
+      } else if (t.m >= st) { t.m -= st; t.y++; for (const [x, y] of t.c) if (y + t.y > 0) this.crush(x + t.x, y + t.y, 1); }
     }
     if (this.tet.some(t => t.done)) {
       this.tet = this.tet.filter(t => !t.done);
@@ -440,6 +468,17 @@ class Game {
         this.it = this.it.filter(i => !this.at(i.x, i.y)); this.b = this.b.filter(b => !this.at(rd(b.x), rd(b.y))); y++;
       }
     }
+  }
+  landing(t) { // how many rows this piece still has to go
+    let n = 0; const ok = k => t.c.every(([x, y]) => { const Y = y + t.y + k; return Y < 1 || (this.inside(x + t.x, Y) && !this.at(x + t.x, Y)); });
+    while (n < GH + 5 && ok(n + 1)) n++; return n;
+  }
+  tetPos(t) { return t.y - .5 + t.m / tetStep(t); }
+  drift(dt) { // a guest keeps blocks and the snake moving between two snapshots
+    if (this.cd > 0) return; const f = this.fallRate();
+    for (const p of this.pc) p.t = Math.min(p.T, p.t + dt * f);
+    for (const t of this.tet) { const st = tetStep(t); t.m += dt * this.sp; if (!this.landing(t)) t.m = Math.min(t.m, st / 2); else if (t.m > st) { t.m -= st; t.y++; } }
+    if (this.sn) this.sn.p = Math.min(this.sn.m, this.sn.p + dt * (.85 + this.sp * .15));
   }
   crush(x, y, down) {
     for (const a of this.a) if (a.hp > 0 && abs(a.x - x) < .7 && abs(a.y - y) < .7) {
@@ -528,14 +567,14 @@ class Game {
     for (let i = 0; i < N; i++) g += String.fromCharCode(40 + this.g[i] * 8 + this.v[i]);
     const o = {
       ar: this.ar, md: this.md, mod: this.mod, li: this.li, t: n(this.t), cd: n(this.cd), ph: this.ph, g, su: this.sudden, lm: this.limit, uid: this.uid,
-      a: this.a.map(a => [a.id, a.bot ? BOTKEYS.indexOf(a.bot) : -1, a.slot, a.skin, n(a.x), n(a.y), a.dir, a.mv, a.hp, a.el, (a.inv > 0) | a.sh << 1 | (a.gh > 0) << 2 | (a.cu > 0) << 3 | (a.fz > 0) << 4 | (a.mg > 0) << 5, a.tp].concat(a.bot ? [] : [a.sc, a.mb, a.r, rd(a.sp * 100), a.br, a.tn, BTYPES.indexOf(a.bt), a.st, a.tool === 'portal' ? 1 : 0])),
+      a: this.a.map(a => [a.id, a.bot ? BOTKEYS.indexOf(a.bot) : -1, a.slot, a.skin, n(a.x), n(a.y), a.dir, a.mv, a.hp, a.el, (a.inv > 0) | a.sh << 1 | (a.gh > 0) << 2 | (a.cu > 0) << 3 | (a.fz > 0) << 4 | (a.mg > 0) << 5 | (a.gw && a.hp <= 0) << 6 | (a.gc > 0) << 7 | (a.rv ? 1 : 0) << 8, a.tp].concat(a.bot ? [] : [a.sc, a.mb, a.r, rd(a.sp * 100), a.br, a.tn, BTYPES.indexOf(a.bt), a.st, a.tool === 'portal' ? 1 : 0])),
       b: this.b.map(b => [b.id, n(b.x), n(b.y), rd(b.t * 10), BTYPES.indexOf(b.k), rd((b.z || 0) * 10)]),
       f: this.f.slice(-150).map(f => c(f.x) + c(f.y) + f.s + BTYPES.indexOf(f.k)).join(''),
       i: this.it.map(i => c(i.x) + c(i.y) + c(ITKEYS.indexOf(i.k)) + i.v).join(''),
       tr: this.tr.map(i => c(i.x) + c(i.y)).join(''), po: this.po.map(p => c(p[0]) + c(p[1]) + p[2]).join(''),
-      ct: this.ct.map(i => [i.id, n(i.x), n(i.y)]), pc: this.pc.map(p => [p.k, n(p.t / p.T), p.c.map(q => c(q[0]) + c(q[1])).join('')]),
-      te: this.tet.map(t => [t.k, t.m > .5 ? 100 : n(t.m), t.c.map(q => c(q[0] + t.x) + c(q[1] + t.y)).join('')]),
-      sn: this.sn && [n(this.sn.p / this.sn.m), this.sn.d || 0, this.sn.belly > 0 ? 1 : 0, this.sn.s.map(q => c(q[0]) + c(q[1])).join('')],
+      ct: this.ct.map(i => [i.id, n(i.x), n(i.y)]), pc: this.pc.map(p => [p.id, p.k, n(p.t), p.c.map(q => c(q[0]) + c(q[1])).join('')]), sp: n(this.sp),
+      te: this.tet.map(t => [t.id, t.k, t.x, t.y, n(t.m), t.c.map(q => c(q[0]) + c(q[1])).join('')]),
+      sn: this.sn && [n(this.sn.p), n(this.sn.m), this.sn.d || 0, this.sn.belly > 0 ? 1 : 0, this.sn.s.map(q => c(q[0]) + c(q[1])).join('')],
       bd: this.ar === 'carrot' ? this.bed.join('') : '', rw: this.rows.map(r => r.y), st: this.stat, ov: this.over,
       fx: this.fx.slice(-16).map(f => [f.i, f.k, f.x, f.y, f.s, f.c])
     };
@@ -547,9 +586,9 @@ class Game {
     for (let i = 0; i < N; i++) { const q = o.g.charCodeAt(i) - 40; this.g[i] = q >> 3; this.v[i] = q & 7; }
     this.a = o.a.map(q => {
       let a = this.a.find(z => z.id === q[0]); const nw = !a; if (nw) a = { id: q[0], up: [], rx: q[4] / 100, ry: q[5] / 100, x: q[4] / 100, y: q[5] / 100, dir: q[6] };
-      const fl = q[10]; Object.assign(a, { bot: q[1] < 0 ? '' : BOTKEYS[q[1]] || 'bomber', slot: q[2], skin: q[3], hp: q[8], el: q[9], inv: fl & 1, sh: fl >> 1 & 1, gh: fl >> 2 & 1, cu: fl >> 3 & 1, fz: fl >> 4 & 1, mg: fl >> 5 & 1 });
+      const fl = q[10]; Object.assign(a, { bot: q[1] < 0 ? '' : BOTKEYS[q[1]] || 'bomber', slot: q[2], skin: q[3], hp: q[8], el: q[9], inv: fl & 1, sh: fl >> 1 & 1, gh: fl >> 2 & 1, cu: fl >> 3 & 1, fz: fl >> 4 & 1, mg: fl >> 5 & 1, gw: fl >> 6 & 1, gc: fl >> 7 & 1, rv: fl >> 8 & 1 });
       if (q.length > 12) Object.assign(a, { sc: q[12], mb: q[13], r: q[14], sp: q[15] / 100, br: q[16], tn: q[17], bt: BTYPES[q[18]] || 'classic', st: q[19], tool: q[20] ? 'portal' : 'trap' });
-      if (a.slot !== mySlot || a.bot || a.tp !== q[11] || a.fz) { a.x = q[4] / 100; a.y = q[5] / 100; a.dir = q[6]; a.mv = q[7]; }
+      if (a.slot !== mySlot || a.bot || q[8] <= 0 || a.tp !== q[11] || a.fz) { a.x = q[4] / 100; a.y = q[5] / 100; a.dir = q[6]; a.mv = q[7]; }
       a.tp = q[11]; return a;
     });
     const keep = (old, l, f) => l.map(q => { const e = old.find(z => z.id === q[0]) || { id: q[0], rx: q[1] / 100, ry: q[2] / 100 }; e.x = q[1] / 100; e.y = q[2] / 100; f && f(e, q); return e; });
@@ -558,8 +597,11 @@ class Game {
     this.f = (o.f.match(/..../g) || []).map(q => ({ x: p(q[0]), y: p(q[1]), s: +q[2], k: BTYPES[q[3]] || 'classic', t: .3 }));
     this.it = (o.i.match(/..../g) || []).map(q => ({ x: p(q[0]), y: p(q[1]), k: ITKEYS[p(q[2])] || 'fruit', v: +q[3], t: 1 }));
     this.tr = pairs(o.tr).map(([x, y]) => ({ x, y })); this.po = (o.po.match(/.../g) || []).map(q => [p(q[0]), p(q[1]), +q[2], 0]);
-    this.pc = o.pc.map(q => ({ k: q[0], t: q[1] / 100, T: 1, c: pairs(q[2]) })); this.tet = o.te.map(q => ({ k: q[0], m: q[1] / 100, x: 0, y: 0, c: pairs(q[2]) }));
-    this.sn = o.sn && { p: o.sn[0] / 100, m: 1, d: o.sn[1], belly: o.sn[2], s: pairs(o.sn[3]) }; this.rows = o.rw.map(y => ({ y, t: 1 }));
+    this.sp = o.sp / 100; // small timing errors are blended away, big ones are taken as they are
+    this.pc = o.pc.map(q => { const e = this.pc.find(z => z.id === q[0]), t = q[2] / 100; return { id: q[0], k: q[1], t: e && abs(e.t - t) < .4 ? e.t + (t - e.t) * .2 : t, T: FALL_T, c: pairs(q[3]) }; });
+    this.tet = o.te.map(q => { const t = { id: q[0], k: q[1], x: q[2], y: q[3], m: q[4] / 100, c: pairs(q[5]) }, e = this.tet.find(z => z.id === t.id), at = z => z.y + z.m / tetStep(z);
+      if (e && abs(at(e) - at(t)) < 1) { const v = at(e) + (at(t) - at(e)) * .2; t.y = Math.floor(v); t.m = (v - t.y) * tetStep(t); } return t; });
+    const hs = this.sn && this.sn.s[0].join(), hp = this.sn && this.sn.p; this.sn = o.sn && { p: o.sn[0] / 100, m: o.sn[1] / 100, d: o.sn[2], belly: o.sn[3], s: pairs(o.sn[4]) }; if (this.sn && hs === this.sn.s[0].join()) this.sn.p = hp + (this.sn.p - hp) * .2; this.rows = o.rw.map(y => ({ y, t: 1 }));
     this.fx = o.fx.map(q => ({ i: q[0], k: q[1], x: q[2], y: q[3], s: q[4], c: q[5] }));
   }
 }
