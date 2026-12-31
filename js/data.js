@@ -37,6 +37,7 @@ const ARENAS = {
   pool: { n: 'Аквапарк Aero', d: 'Водные горки несут игроков и бомбы, мячи сбивают с ног' },
   candy: { n: 'Леденцовая страна', d: 'В ящиках бывает липкая карамель, с неба падают конфеты' },
   choc: { n: 'Шоколадная фабрика', d: 'Шоколадная река течёт по кругу, а фонтан брызгается' },
+  station: { n: 'Станция EVE', d: 'Гравитация отключается, и все летают над ящиками' },
   xmas: { n: 'Новый год', d: 'Лёд, подарки и сани Деда Мороза', se: 'winter' },
   village: { n: 'Новогодняя деревня', d: 'Каток, снежные комы и колядки', se: 'winter' },
   hween: { n: 'Хэллоуин', d: 'Привидения путают управление, огонь их прогоняет', se: 'hween' },
@@ -57,7 +58,7 @@ const GMODES = {
 const MODEAR = {}, MODEAR0 = { soccer: ['field'], treasure: ['market', 'mech', 'xmas', 'snake'], last: ['market', 'mech', 'xmas', 'snake'], race: ['market', 'mech', 'xmas'], chain: ['market', 'mech', 'xmas'], boss: ['market', 'mech', 'xmas', 'glass'] };
 function setSeason(on) { // rebuilds everything that depends on the holiday
   SEA = on ? SEAR : ''; SEASON = SEA === 'winter'; ARKEYS = Object.keys(ARENAS).filter(k => inSeason(ARENAS[k]));
-  for (const k in MODEAR0) MODEAR[k] = k === 'soccer' ? ['field'] : [...MODEAR0[k], 'aero', 'meadow', 'ocean', 'pool', 'candy', 'choc', 'cave', 'village', 'hween', 'easter'].filter(q => inSeason(ARENAS[q]));
+  for (const k in MODEAR0) MODEAR[k] = k === 'soccer' ? ['field'] : [...MODEAR0[k], 'aero', 'meadow', 'ocean', 'pool', 'candy', 'choc', 'station', 'cave', 'village', 'hween', 'easter'].filter(q => inSeason(ARENAS[q]));
 }
 setSeason(1);
 const MODELIM = { treasure: 75, race: 90, chain: 60, boss: 600, last: 200 };
@@ -91,7 +92,8 @@ const BDESC = { classic: 'крестом', pierce: 'сквозь ящики', ic
 const SKINS = [
   { k: 'milk', n: 'Молочко', need: 0 }, { k: 'berry', n: 'Клубничка', need: 0 }, { k: 'avo', n: 'Авокадик', need: 0 },
   { k: 'lemon', n: 'Лимончик', need: 2 }, { k: 'toast', n: 'Тостер', need: 6 }, { k: 'plum', n: 'Баклаша', need: 12 }, { k: 'boom', n: 'Бабах', need: 0 }, { k: 'bunny', n: 'Зайка', need: 0 },
-  { k: 'aero', n: 'Аэро', need: 0 }, { k: 'dolph', n: 'Дельфин', need: 0 }, { k: 'bee', n: 'Пчёлка', need: 0 }];
+  { k: 'aero', n: 'Аэро', need: 0 }, { k: 'dolph', n: 'Дельфин', need: 0 }, { k: 'bee', n: 'Пчёлка', need: 0 },
+  { k: 'vega', n: 'Вега Киддо', need: 0 }, { k: 'ray', n: 'Рэй Симидзу', need: 0 }, { k: 'adam', n: 'Адам Морган', need: 0 }];
 const TOOLS = [{ k: 'trap', n: 'Капкан', d: 'ловит врага' }, { k: 'portal', n: 'Порталы', d: 'нужна пара' }, { k: 'spring', n: 'Трамплин', d: 'кидает через стены' }, { k: 'fan', n: 'Вентилятор', d: 'дует, куда смотришь' }, { k: 'ice', n: 'Лёд', d: 'все скользят' },
   { k: 'glue', n: 'Клей', d: 'враги вязнут' }, { k: 'mirror', n: 'Отражатель', d: 'бомбы отскакивают' }, { k: 'decoy', n: 'Приманка', d: 'боты бегут к ней' }, { k: 'turret', n: 'Турель', d: 'стреляет по прямой' }];
 const BOMBNEED = { classic: 0, jump: 1, smoke: 1, lure: 2, sticky: 3, ice: 3, boomer: 4, foam: 6, pierce: 8, cluster: 10, pull: 12, mega: 14, chick: 18 };
@@ -143,7 +145,8 @@ const LEVELS = [
   { a: 'ocean', n: 'Двадцать тысяч бомб под водой', open: 1, g: ['survive', 60, 'Продержись 60 секунд'], s: ['kills', 5, 'Победи 5 ботов'], m: ['dmg', 0, 'Без урона'], b: ['grab', 'saboteur', 'hunter'] },
   { a: 'pool', n: 'Вечеринка у бассейна', open: 1, g: ['kills', 6, 'Победи 6 ботов'], s: ['cart', 1, 'Сбей бота мячом'], m: ['time', 90, 'Быстрее 90 секунд'], b: ['panic', 'fatso', 'thief'] },
   { a: 'candy', n: 'Сладкоежки', open: 1, g: ['fruit', 10, 'Собери 10 сладостей'], s: ['kills', 5, 'Победи 5 ботов'], m: ['chain', 3, 'Цепь из 3 бомб'], b: ['thief', 'panic', 'fatso'] },
-  { a: 'choc', n: 'Шоколадный цех', open: 1, g: ['kills', 7, 'Победи 7 ботов'], s: ['fruit', 5, 'Собери 5 сладостей'], m: ['dmg', 0, 'Без урона'], b: ['engineer', 'bomber', 'fatso'] }
+  { a: 'choc', n: 'Шоколадный цех', open: 1, g: ['kills', 7, 'Победи 7 ботов'], s: ['fruit', 5, 'Собери 5 сладостей'], m: ['dmg', 0, 'Без урона'], b: ['engineer', 'bomber', 'fatso'] },
+  { a: 'station', n: 'Экипаж IRIS', open: 1, g: ['kills', 6, 'Победи 6 ботов'], s: ['dmg', 1, 'Не больше 1 урона'], m: ['chain', 3, 'Цепь из 3 бомб'], b: ['hunter', 'saboteur', 'grab'] }
 ];
 // garden map: F fence, c carrot, p spike plate, o target, comma = bare soil, dot = grass
 const GARDEN = ['###############', '#.....,o,.....#', '#.F...,,,...F.#', '#..FFFFpFFFF..#', '#.,Fccc,cccF,.#', '#.,FcFc,cFcF,.#', '#,,p,,,,,,,p,,#', '#.,FcFc,cFcF,.#', '#.,Fccc,cccF,.#', '#..FFFFpFFFF..#', '#.F...,,,...F.#', '#.....,,,.....#', '###############'];

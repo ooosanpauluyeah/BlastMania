@@ -1,5 +1,5 @@
 // Rules of the newer arenas: breaking glass, ice cave, winter village, Halloween and Easter
-const SLEIGH = { xmas: ['ДЕД МОРОЗ!', 13], hween: ['ВЕДЬМА С КОНФЕТАМИ!', 14], easter: ['ПАСХАЛЬНЫЙ КРОЛИК!', 12], aero: ['ДЕЛЬФИН С ПОДАРКАМИ!', 15] };
+const SLEIGH = { xmas: ['ДЕД МОРОЗ!', 13], hween: ['ВЕДЬМА С КОНФЕТАМИ!', 14], easter: ['ПАСХАЛЬНЫЙ КРОЛИК!', 12], aero: ['ДЕЛЬФИН С ПОДАРКАМИ!', 15], station: ['ЧЕЛНОК С ГРУЗОМ!', 21] };
 Object.assign(Game.prototype, {
   openCell(x, y, a, b, c, d) { for (let j = b; j <= d; j++) for (let i = a; i <= c; i++) if (i === x && j === y) return 1; return 0; },
   arenaInit() {
@@ -81,6 +81,12 @@ Object.assign(Game.prototype, {
     if (this.over || this.at(CX, CY) !== H || (this.cfT = (this.cfT === undefined ? 7 : this.cfT) - dt) > 0) return; this.cfT = 11; this.emit('goo', CX, CY - 1);
     for (let i = 0, q = 0; i < 6 * AK && q < 60; q++) { const x = CX + rnd(9) - 4, y = CY + rnd(9) - 4; if (this.inside(x, y) && !this.at(x, y) && !this.gdAt(x, y) && this.belt(x, y) < 0) { this.addToy(x, y, 'glue').w = 7; this.emit('goo', x, y, 1); i++; } }
   },
-  arenaMore(dt) { const ar = this.ar; if (ar === 'meadow') this.meadowStep(dt); else if (ar === 'pool') this.ballStep(dt); else if (ar === 'ocean') this.ghostStep(dt); else if (ar === 'candy') { this.candyStep(dt); this.aeroStep(dt); } else if (ar === 'choc') { this.chocStep(dt); this.aeroStep(dt); }
+  stationStep(dt) { // gravity goes off for a while: everybody but bosses floats over crates, steel still stops
+    for (const a of this.a) if (a.hp > 0 && a.el < 2 && !(a.gh > 0) && [S, B, T].includes(this.at(rd(a.x), rd(a.y)))) a.gh = .1; // nobody stays inside a crate
+    if (this.evOn('zero')) for (const a of this.a) if (a.hp > 0 && a.el < 2) a.gh = Math.max(a.gh, .3);
+    if (this.demo || this.over || this.evk || (this.zgT = (this.zgT === undefined ? 6 : this.zgT) - dt) > 0) return;
+    this.zgT = 15; this.evk = 'zero'; this.evp = 0; this.evt = 1.8; this.emit('banner', 0, 0, 'НЕВЕСОМОСТЬ!'); this.emit('alarm');
+  },
+  arenaMore(dt) { const ar = this.ar; if (ar === 'station') this.stationStep(dt); else if (ar === 'meadow') this.meadowStep(dt); else if (ar === 'pool') this.ballStep(dt); else if (ar === 'ocean') this.ghostStep(dt); else if (ar === 'candy') { this.candyStep(dt); this.aeroStep(dt); } else if (ar === 'choc') { this.chocStep(dt); this.aeroStep(dt); }
     if (ar === 'glass') this.glassStep(dt); else if (ar === 'cave') this.caveStep(dt); else if (ar === 'village') this.villageStep(dt); else if (ar === 'hween') this.ghostStep(dt); else if (ar === 'aero') this.aeroStep(dt); }
 });
