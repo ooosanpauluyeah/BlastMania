@@ -1,5 +1,5 @@
 // Rules of the newer arenas: breaking glass, ice cave, winter village, Halloween and Easter
-const SLEIGH = { xmas: ['ДЕД МОРОЗ!', 13], hween: ['ВЕДЬМА С КОНФЕТАМИ!', 14], easter: ['ПАСХАЛЬНЫЙ КРОЛИК!', 12] };
+const SLEIGH = { xmas: ['ДЕД МОРОЗ!', 13], hween: ['ВЕДЬМА С КОНФЕТАМИ!', 14], easter: ['ПАСХАЛЬНЫЙ КРОЛИК!', 12], aero: ['ДЕЛЬФИН С ПОДАРКАМИ!', 15] };
 Object.assign(Game.prototype, {
   openCell(x, y, a, b, c, d) { for (let j = b; j <= d; j++) for (let i = a; i <= c; i++) if (i === x && j === y) return 1; return 0; },
   arenaInit() {
@@ -64,5 +64,5 @@ Object.assign(Game.prototype, {
       const f = this.f.find(f => abs(f.x - q.x) < .7 && abs(f.y - q.y) < .7); if (f) { this.emit('poof', q.x, q.y); this.award(this.by(f.o), 80, 'ИЗГНАН!', q.x, q.y, 'p'); this.dropItem(rd(q.x), rd(q.y), 'fruit'); q.t = 8; q.x = pick([1, MX]); q.y = pick([1, MY]); }
     }
   },
-  arenaMore(dt) { const ar = this.ar; if (ar === 'glass') this.glassStep(dt); else if (ar === 'cave') this.caveStep(dt); else if (ar === 'village') this.villageStep(dt); else if (ar === 'hween') this.ghostStep(dt); }
+  arenaMore(dt) { const ar = this.ar; if (ar === 'glass') this.glassStep(dt); else if (ar === 'cave') this.caveStep(dt); else if (ar === 'village') this.villageStep(dt); else if (ar === 'hween') this.ghostStep(dt); else if (ar === 'aero') this.aeroStep(dt); }
 });

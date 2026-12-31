@@ -2,7 +2,7 @@
 const LOGO = { l: null, f: -1, t0: 0, p: [], hue: 0 }, LCOL = ['#ff4664', '#ffd02e', '#40cf5e', '#35d0ee', '#ff8a2b'];
 const LW = 116, LH = 66, LCYC = 8.5;
 function letter(ch, c) { // chunky sprite: colour, highlight, four pixels of depth, snow in winter
-  return memo('lt' + ch + c + (fontOK ? 1 : 0), 24, 28, g => {
+  return memo('lt' + ch + c + (fontOK ? 1 : 0) + SEASON, 24, 28, g => {
     const y = 3; for (let k = 4; k > 0; k--) g.drawImage(text(ch, INK, 16, INK), 0, y + k); g.drawImage(text(ch, LCOL[c], 16, INK), 0, y); const w = text(ch, '#ffffff', 16, null); g.globalAlpha = .5; g.drawImage(w, 0, 0, w.width, 9, 0, y, w.width, 9); g.globalAlpha = 1;
     if (SEASON) { const d = g.getImageData(0, 0, 24, 28).data; for (let x = 1; x < 20; x++) for (let q = 0; q < 14; q++) if (d[(q * 24 + x) * 4 + 3]) { if (q < 12) { px(g, '#ffffff', x, q - 1 - (x % 5 === 2 ? 1 : 0), 1, 2 + (x * 7 % 2)); } break; } }
   });

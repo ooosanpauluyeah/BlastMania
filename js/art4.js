@@ -1,5 +1,6 @@
 // Pictures for the newer arenas and the holiday decorations
-const SEAC = { winter: ['#2c63d8', '#2350b8'], hween: ['#7a3cc0', '#5f2a9e'], easter: ['#3fb864', '#31a254'], '': ['#2c63d8', '#2350b8'] }[SEA], SAR = { winter: 'xmas', hween: 'hween', easter: 'easter', '': 'market' }[SEA];
+let SEAC, SAR; function seasonArt() { SEAC = { winter: ['#2c63d8', '#2350b8'], hween: ['#7a3cc0', '#5f2a9e'], easter: ['#3fb864', '#31a254'], '': ['#2c63d8', '#2350b8'] }[SEA]; SAR = { winter: 'xmas', hween: 'hween', easter: 'easter', '': 'market' }[SEA]; }
+seasonArt();
 const lites = ar => ar === 'hween' ? ['#ff8a2b', '#8dff6a', '#ff8a2b', '#c77dff', '#ffd02e'] : ar === 'easter' ? ['#ff9ecb', '#fff6a3', '#9fe8ff', '#c8a0ff', '#a5f0a0'] : LITE;
 const GLASSA = (s, v) => memo('gls' + s + v, 16, 16, g => {
   const P = PP(g); if (s === 3) { P('#10143c', [0, 0, 16, 16]); P('#1c2360', [0, 0, 16, 5]); P('#090b26', [0, 11, 16, 5]); P('#5a68c8', [3 + v * 2, 8, 1, 1], [11 - v, 12, 1, 1]); P('#9fefff', [0, 0, 16, 1], [0, 0, 1, 16], [1, 1, 3, 1], [1, 2, 1, 2], [12, 1, 3, 1], [15, 1, 1, 4], [15, 11, 1, 4], [1, 14, 2, 1]); P('#e9fcff', [5 + v, 1, 2, 2], [9, 1, 1, 1]); return; }
@@ -50,7 +51,7 @@ const THEX = { hween: g => { g.drawImage(tile('hween', S, 2), 48, 22); g.drawIma
 function floor4(G, g, t) { if (G.ar === 'glass') for (let y = 1; y <= MY; y++) for (let x = 1; x <= MX; x++) { const i = I(x, y), s = G.gl[i]; if (G.g[i]) continue; const sh = s === 2 && (t * 9 | 0) & 1 ? 1 : 0; g.drawImage(GLASSA(s, s === 3 ? hash(x, y) % 3 : (x + y) & 1), x * 16 + sh, y * 16); if (s === 2 && (t * 5 | 0) & 1) px(g, 'rgba(255,60,90,.28)', x * 16, y * 16, 16, 16); } }
 function ghosts4(G, L, g, t, dt) { for (const q of G.gs) { if (q.t > 0) continue; q.rx = q.rx === undefined || abs(q.x - q.rx) + abs(q.y - q.ry) > 3 ? q.x : q.rx + (q.x - q.rx) * Math.min(1, dt * 14); q.ry = q.ry === undefined || abs(q.y - q.ry) > 3 ? q.y : q.ry + (q.y - q.ry) * Math.min(1, dt * 14); L.push([999, () => { const X = rd(q.rx * 16) - 1, Y = rd(q.ry * 16 + Math.sin(t * 4 + q.id) * 2) - 6; px(g, 'rgba(38,48,130,.25)', X + 4, rd(q.ry * 16) + 14, 10, 2); g.globalAlpha = .86; g.drawImage(GHOSTA((t * 5 | 0) & 1), X, Y); g.globalAlpha = 1; }]); } }
 function weather(ar, g, t) { // snow, bats, petals or cave glitter
-  if (ar === 'xmas' || ar === 'village') return snowfall(g, t);
+  if (ar === 'xmas' || ar === 'village') return snowfall(g, t); if (ar === 'aero') return bubbles(g, t);
   if (ar === 'hween') for (let i = 0; i < 7; i++) { const h = hash(i * 9, i + 5), x = ((h * 11 + t * (26 + i * 5)) % (V.w + 40)) - 20 | 0, y = 34 + (h * 3 + Math.sin(t * 1.7 + i) * 22 + i * 41) % (V.h - 50) | 0, u = (t * 9 + i | 0) & 1; px(g, '#2a1a48', x, y, 4, 3); px(g, '#2a1a48', x - 5, y - (u ? 2 : 0), 5, 2); px(g, '#2a1a48', x + 4, y - (u ? 2 : 0), 5, 2); px(g, '#ffe23d', x + 1, y + 1); }
   if (ar === 'easter') for (let i = 0; i < 34; i++) { const h = hash(i * 7, i + 3), x = ((h * 13 + Math.sin(t + i) * 14 + t * 11) % V.w + V.w) % V.w | 0, y = (h * 7 + t * (11 + h % 15)) % V.h | 0; px(g, ['#ff9ecb', '#ffd0e6', '#ffffff'][i % 3], x, y, (t * 3 + i | 0) & 1 ? 3 : 2, 2); }
   if (ar === 'cave') for (let i = 0; i < 26; i++) { const h = hash(i * 5, i + 9), q = (t * .7 + h * .01) % 1; if (q < .3) px(g, '#eafcff', V.ox + 16 + (h * 7) % (MX * 16), V.oy + 16 + (h * 3) % (MY * 16), q < .15 ? 2 : 1, 1); }
@@ -63,5 +64,6 @@ function fx4(G, f, x, y) {
   if (f.k === 'boo') { burst(x, y, 20, ['#f4f2ff', '#c77dff', '#fff'], 80, .6, .2); V.shake = Math.max(V.shake, 3); }
   if (f.k === 'poof') { smoke(x, y, 8, 20); burst(x, y, 16, ['#f4f2ff', '#ffd02e'], 70, .6, .3); }
   if (f.k === 'carol') burst(x, y, 24, ['#ffe23d', '#fff', '#ff3d5e'], 90, .8, .5);
+  if (f.k === 'splash') { burst(x, y, 26, ['#fff', '#8fe3ff', '#2fabec', '#ff8a2b'], 95, .7, 1); V.shake = Math.max(V.shake, 2); }
   if (f.k === 'melt') burst(x, y, 18, ['#fff', '#c9dcf5'], 70, .6);
 }

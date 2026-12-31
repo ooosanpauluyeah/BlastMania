@@ -18,9 +18,13 @@ const SONGS = {
   spook: { bpm: 116, l1: 'organ', l2: 'theremin', bs: 'creep', dr: 'cave', ar: 'up8', ch: 'Am F Dm E Am Bb E E Dm Am Dm Am F Bb E E',
     ld: 'a4:3 c5:3 e5:2 d#5:4 e5:4|c5:3 a4:3 f5:2 e5:8|d5:3 f5:3 a5:2 g#5:4 a5:4|b4:3 d5:3 g#5:2 e5:8|a5:2 -:2 a5:2 -:2 g#5:2 a5:2 c6:4|bb5:6 a5:2 f5:4 d5:4|e5:2 f5:2 e5:2 d#5:2 e5:4 g#5:4|b5:4 g#5:4 e5:4 -:4|f5:8 a5:4 d6:4|c6:6 b5:2 a5:8|f6:6 e6:2 d6:4 a5:4|e6:8 c6:4 a5:4|a5:3 c6:3 f5:2 a5:8|d6:3 bb5:3 f5:2 bb5:8|b5:2 g#5:2 b5:2 d6:2 e6:4 d6:4|c6:2 b5:2 g#5:2 f5:2 e5:4 -:4' },
   boss: { bpm: 150, l1: 'brass', l2: 'strings', bs: 'boss', dr: 'boss', ar: 'up16', ch: 'Cm Cm Ab G Cm Fm Ab G Fm Cm Fm Cm Ab Bb G G',
-    ld: 'c5:2 c5:2 eb5:2 c5:2 g5:4 f#5:4|c5:2 c5:2 eb5:2 f5:2 f#5:2 f5:2 eb5:4|c6:3 ab5:3 eb5:2 ab5:4 c6:4|b5:3 g5:3 d5:2 g5:4 f5:4|eb5:4 g5:4 c6:6 d6:2|c6:4 ab5:4 f5:8|ab5:3 c6:3 eb6:2 d6:4 c6:4|b5:4 d6:4 g5:8|f5:2 ab5:2 c6:4 ab5:2 c6:2 f6:4|eb6:6 d6:2 c6:8|f6:4 eb6:2 c6:2 ab5:4 c6:4|g5:8 eb5:4 g5:4|ab5:4 c6:4 eb6:8|bb5:4 d6:4 f6:8|g6:6 f6:2 d6:4 b5:4|g5:2 b5:2 d6:2 f6:2 g5:4 -:4' }
+    ld: 'c5:2 c5:2 eb5:2 c5:2 g5:4 f#5:4|c5:2 c5:2 eb5:2 f5:2 f#5:2 f5:2 eb5:4|c6:3 ab5:3 eb5:2 ab5:4 c6:4|b5:3 g5:3 d5:2 g5:4 f5:4|eb5:4 g5:4 c6:6 d6:2|c6:4 ab5:4 f5:8|ab5:3 c6:3 eb6:2 d6:4 c6:4|b5:4 d6:4 g5:8|f5:2 ab5:2 c6:4 ab5:2 c6:2 f6:4|eb6:6 d6:2 c6:8|f6:4 eb6:2 c6:2 ab5:4 c6:4|g5:8 eb5:4 g5:4|ab5:4 c6:4 eb6:8|bb5:4 d6:4 f6:8|g6:6 f6:2 d6:4 b5:4|g5:2 b5:2 d6:2 f6:2 g5:4 -:4' },
+  // drum and bass: x2 stretches the tune over twice as many bars, brk switches on the break beat player from dnb.js
+  jungle: { bpm: 172, x2: 1, brk: 1, l1: 'ep', l2: 'flute', ch: 'Dmaj9 A Bm9 Gmaj9 Dmaj9 Gmaj9 Em9 A Gmaj9 A F#m7 Bm9 Gmaj9 A Bm9 Dmaj9', ld: '=title' },
+  aqua: { bpm: 168, x2: 1, brk: 1, l1: 'flute', l2: 'ep', ch: 'Fmaj9 Em7 Dm9 Cmaj7 Bbmaj9 Am7 Gm9 C7 Fmaj9 Em7 Dm9 Am7 Bbmaj9 C Dm9 Dm9',
+    ld: 'a5:3 g5:1 c6:6 a5:2 g5:4|b5:4 g5:4 e5:6 g5:2|a5:3 f5:3 e5:2 d5:4 a5:4|g5:8 e5:4 c5:4|d5:3 f5:3 a5:2 c6:4 d6:4|e6:6 c6:2 a5:4 g5:4|bb5:3 a5:3 g5:2 d5:4 f5:4|e5:8 g5:4 bb5:4|c6:6 a5:2 g5:2 a5:2 c6:4|d6:4 b5:4 g5:8|f6:3 e6:3 d6:2 a5:4 d6:4|c6:6 b5:2 a5:4 e5:4|d6:4 c6:2 bb5:2 a5:4 f5:4|g5:3 c6:3 e6:2 d6:4 c6:4|a5:12 f5:4|e5:2 f5:2 a5:4 -:8' }
 };
-const TUNEOF = { menu: 'title', fall: 'tetris', shift: 'tetris', carrot: 'garden', snake: 'groove', mech: 'groove', field: 'groove', xmas: 'bells', village: 'bells', glass: 'crystal', cave: 'crystal', hween: 'spook', easter: 'garden', boss: 'boss', market: 'market' };
+const TUNEOF = { menu: 'jungle', aero: 'aqua', fall: 'tetris', shift: 'tetris', carrot: 'garden', snake: 'groove', mech: 'groove', field: 'groove', xmas: 'bells', village: 'bells', glass: 'crystal', cave: 'crystal', hween: 'spook', easter: 'garden', boss: 'boss', market: 'market' };
 // r root, 5 fifth, 8 octave, 7 seventh below the octave, l low fifth
 const BASSES = { pop: 'r..r..8.r..r5.8.', walk: 'r...5...8...5.l.', drive: 'r.8.r.8.r.8.r.88', funk: 'r..r8..r..5.r.78', deep: 'r.......r..5..8.', creep: 'r...r...l...r.5.', boss: 'r.rr.rr.r.rr8.7.' };
 const DRUMS = { // k kick, s snare, h hat, o open hat, c clap, t tom, x shaker, b sleigh bells, w wood block

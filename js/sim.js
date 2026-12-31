@@ -33,7 +33,7 @@ class Game {
 
   // ---------- setup ----------
   build() {
-    const { ar, md } = this, gm = this.gm, dens = { race: .97, chain: .8, boss: .3, last: .42 }[gm] || { market: .5, fall: .34, shift: .3, snake: .2, carrot: .5, mech: .42, xmas: .5, glass: .3, cave: .42, village: .45, hween: .5, easter: .5 }[ar] || 0;
+    const { ar, md } = this, gm = this.gm, dens = { race: .97, chain: .8, boss: .3, last: .42 }[gm] || { market: .5, fall: .34, shift: .3, snake: .2, carrot: .5, mech: .42, xmas: .5, glass: .3, cave: .42, village: .45, hween: .5, easter: .5, aero: .45 }[ar] || 0;
     const near = (x, y) => starts(gm).slice(0, Math.max(4, this.np || 0)).some(([a, b]) => abs(a - x) + abs(b - y) < 3);
     for (let y = 0; y < GH; y++) for (let x = 0; x < GW; x++) {
       let k = F;
@@ -249,6 +249,7 @@ class Game {
       this.v0 = this.v[n]; this.emit('brk', x, y, c, this.v[n]); this.set(x, y, F);
       const own = this.own[n]; delete this.own[n];
       const a = this.by(q.o); if (a && !a.bot) { a.sc += 10; if (Math.random() < .25 && a.br < 9) a.br++; }
+      if (c === S && this.ar === 'aero' && this.v0 % 4 === 0) this.splash(x, y);
       if (c === S && this.v0 === 7) this.b.push({ id: this.seq++, x, y, o: q.o, po: -1, t: .13, r: 2, k: 'classic', vx: 0, vy: 0, root: q.root });
       if (c === S && this.gm === 'treasure' && Math.random() < .4) this.dropItem(x, y, 'gem');
       if (c === B && own) this.b.push({ id: this.seq++, x, y, o: own, po: -1, t: .1, r: 1, k: 'classic', vx: 0, vy: 0, root: q.root });

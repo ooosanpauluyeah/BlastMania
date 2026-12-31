@@ -15,7 +15,7 @@ Object.assign(Game.prototype, {
   solidAt(x, y) { return this.gd.find(g => g.x === x && g.y === y && SOLID[g.k]); },
   addToy(x, y, k, d = 0, o = -1, tm = -1) { this.gd = this.gd.filter(g => g.x !== x || g.y !== y); const g = { x, y, k, d, o, tm, t: 0, n: 0 }; this.gd.push(g); return g; },
   presets() { // every shop floor has a few toys of its own
-    const want = { market: ['spring', 'spring', 'btn'], fall: ['spring', 'btn'], snake: ['spring', 'spring', 'btn'], mech: ['fan', 'fan', 'mirror', 'btn'], glass: ['spring', 'spring', 'spring'], cave: ['spring', 'btn'], village: ['spring', 'btn'], hween: ['spring', 'btn', 'fan'], easter: ['spring', 'spring', 'btn'] }[this.ar] || []; if (this.gm === 'chain') want.push('btn'); for (let i = want.length * (AK - 1) * .7 | 0; i > 0; i--) want.push(pick(want));
+    const want = { market: ['spring', 'spring', 'btn'], fall: ['spring', 'btn'], snake: ['spring', 'spring', 'btn'], mech: ['fan', 'fan', 'mirror', 'btn'], glass: ['spring', 'spring', 'spring'], cave: ['spring', 'btn'], village: ['spring', 'btn'], hween: ['spring', 'btn', 'fan'], easter: ['spring', 'spring', 'btn'], aero: ['spring', 'fan', 'btn'] }[this.ar] || []; if (this.gm === 'chain') want.push('btn'); for (let i = want.length * (AK - 1) * .7 | 0; i > 0; i--) want.push(pick(want));
     for (const k of want) for (let q = 0; q < 40; q++) {
       const x = 3 + rnd(GW - 6), y = 2 + rnd(GH - 4); if (this.at(x, y) === H || this.at(x, y) === X || this.gdAt(x, y) || this.cartAt(x, y) || this.snakeAt(x, y) || this.belt(x, y) >= 0 || this.po.some(p => p[0] === x && p[1] === y) || (x === CX && y === CY)) continue;
       this.set(x, y, F); this.addToy(x, y, k, rnd(4)); break;

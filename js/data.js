@@ -20,7 +20,8 @@ function seasonOf(d) {
   const e = (19 * a + 15) % 30, f = (2 * (y % 4) + 4 * (y % 7) - e + 34) % 7, o = e + f + 114, day = new Date(y, m, n);
   return [new Date(y, (w / 31 | 0) - 1, w % 31 + 1), new Date(y, (o / 31 | 0) - 1, o % 31 + 1 + b - (b >> 2) - 2)].some(q => Math.abs(q - day) < 7.5 * 864e5) ? 'easter' : '';
 }
-const SEA = (q => ['winter', 'hween', 'easter'].includes(q) ? q : q === 'none' ? '' : seasonOf(new Date()))(new URLSearchParams(location.search).get('season')), SEASON = SEA === 'winter';
+const SEAR = (q => ['winter', 'hween', 'easter'].includes(q) ? q : q === 'none' ? '' : seasonOf(new Date()))(new URLSearchParams(location.search).get('season')); // the holiday by the calendar
+let SEA = SEAR, SEASON = SEA === 'winter'; // the holiday on the screen: the player may switch it off
 const ARENAS = {
   market: { n: 'Супермаркет', d: 'Толкай тележки на врагов, лови распродажу' },
   fall: { n: 'Тетрис: обвал', d: 'Фигуры падают из-за экрана, следи за тенью' },
@@ -30,13 +31,14 @@ const ARENAS = {
   mech: { n: 'Конвейер', d: 'Ленты, порталы и огненные линии' },
   glass: { n: 'Стекло', d: 'Стеклянный пол трескается под ногами и проваливается' },
   cave: { n: 'Ледяная пещера', d: 'С потолка падают ледышки, смотри на тени' },
+  aero: { n: 'Квартира Aero', d: 'Аквариумы лопаются, на мокром полу скользко' },
   xmas: { n: 'Новый год', d: 'Лёд, подарки и сани Деда Мороза', se: 'winter' },
   village: { n: 'Новогодняя деревня', d: 'Каток, снежные комы и колядки', se: 'winter' },
   hween: { n: 'Хэллоуин', d: 'Привидения путают управление, огонь их прогоняет', se: 'hween' },
   easter: { n: 'Пасха', d: 'Кролик разносит яйца, а в них зверята', se: 'easter' }
 };
 const inSeason = q => !q.se || q.se === SEA;
-const ARKEYS = Object.keys(ARENAS).filter(k => inSeason(ARENAS[k]));
+let ARKEYS = [];
 const GMODES = {
   std: { n: 'Классика', d: 'Последний на арене побеждает', need: 3 },
   soccer: { n: 'Бомбобол', d: 'Забей мяч в чужие ворота. Мяч можно пинать и взрывать', need: 1 },
@@ -47,8 +49,12 @@ const GMODES = {
   boss: { n: 'Боссы подряд', d: 'Четыре босса, у каждого вторая фаза. Играете вместе', need: 1 }
 };
 
-const MODEAR = { soccer: ['field'], treasure: ['market', 'mech', 'xmas', 'snake'], last: ['market', 'mech', 'xmas', 'snake'], race: ['market', 'mech', 'xmas'], chain: ['market', 'mech', 'xmas'], boss: ['market', 'mech', 'xmas', 'glass'] };
-for (const k in MODEAR) if (k !== 'soccer') MODEAR[k] = [...MODEAR[k], 'cave', 'village', 'hween', 'easter'].filter(q => inSeason(ARENAS[q]));
+const MODEAR = {}, MODEAR0 = { soccer: ['field'], treasure: ['market', 'mech', 'xmas', 'snake'], last: ['market', 'mech', 'xmas', 'snake'], race: ['market', 'mech', 'xmas'], chain: ['market', 'mech', 'xmas'], boss: ['market', 'mech', 'xmas', 'glass'] };
+function setSeason(on) { // rebuilds everything that depends on the holiday
+  SEA = on ? SEAR : ''; SEASON = SEA === 'winter'; ARKEYS = Object.keys(ARENAS).filter(k => inSeason(ARENAS[k]));
+  for (const k in MODEAR0) MODEAR[k] = k === 'soccer' ? ['field'] : [...MODEAR0[k], 'aero', 'cave', 'village', 'hween', 'easter'].filter(q => inSeason(ARENAS[q]));
+}
+setSeason(1);
 const MODELIM = { treasure: 75, race: 90, chain: 60, boss: 600, last: 200 };
 
 const BOTS = {
@@ -79,7 +85,8 @@ const BDESC = { classic: 'крестом', pierce: 'сквозь ящики', ic
 
 const SKINS = [
   { k: 'milk', n: 'Молочко', need: 0 }, { k: 'berry', n: 'Клубничка', need: 0 }, { k: 'avo', n: 'Авокадик', need: 0 },
-  { k: 'lemon', n: 'Лимончик', need: 2 }, { k: 'toast', n: 'Тостер', need: 6 }, { k: 'plum', n: 'Баклаша', need: 12 }, { k: 'boom', n: 'Бабах', need: 0 }, { k: 'bunny', n: 'Зайка', need: 0 }];
+  { k: 'lemon', n: 'Лимончик', need: 2 }, { k: 'toast', n: 'Тостер', need: 6 }, { k: 'plum', n: 'Баклаша', need: 12 }, { k: 'boom', n: 'Бабах', need: 0 }, { k: 'bunny', n: 'Зайка', need: 0 },
+  { k: 'aero', n: 'Аэро', need: 0 }, { k: 'dolph', n: 'Дельфин', need: 0 }, { k: 'bee', n: 'Пчёлка', need: 0 }];
 const TOOLS = [{ k: 'trap', n: 'Капкан', d: 'ловит врага' }, { k: 'portal', n: 'Порталы', d: 'нужна пара' }, { k: 'spring', n: 'Трамплин', d: 'кидает через стены' }, { k: 'fan', n: 'Вентилятор', d: 'дует, куда смотришь' }, { k: 'ice', n: 'Лёд', d: 'все скользят' },
   { k: 'glue', n: 'Клей', d: 'враги вязнут' }, { k: 'mirror', n: 'Отражатель', d: 'бомбы отскакивают' }, { k: 'decoy', n: 'Приманка', d: 'боты бегут к ней' }, { k: 'turret', n: 'Турель', d: 'стреляет по прямой' }];
 const BOMBNEED = { classic: 0, jump: 1, smoke: 1, lure: 2, sticky: 3, ice: 3, boomer: 4, foam: 6, pierce: 8, cluster: 10, pull: 12, mega: 14, chick: 18 };
@@ -120,7 +127,8 @@ const LEVELS = [
   { a: 'cave', n: 'Ледяная пещера', open: 1, g: ['kills', 6, 'Победи 6 ботов'], s: ['dmg', 1, 'Не больше 1 урона'], m: ['chain', 3, 'Цепь из 3 бомб'], b: ['engineer', 'grab', 'bomber'] },
   { a: 'village', n: 'Новогодняя деревня', open: 1, se: 'winter', g: ['cart', 3, 'Сбей 3 ботов снежным комом'], s: ['kills', 6, 'Победи 6 ботов'], m: ['dmg', 0, 'Без урона'], b: ['thief', 'fatso', 'panic'] },
   { a: 'hween', n: 'Ночь привидений', open: 1, se: 'hween', g: ['kills', 6, 'Победи 6 ботов'], s: ['fruit', 5, 'Собери 5 сладостей'], m: ['dmg', 0, 'Без урона'], b: ['saboteur', 'panic', 'hunter'] },
-  { a: 'easter', n: 'Охота за яйцами', open: 1, se: 'easter', g: ['fruit', 8, 'Собери 8 угощений'], s: ['kills', 5, 'Победи 5 ботов'], m: ['dmg', 0, 'Без урона'], b: ['thief', 'grab', 'panic'] }
+  { a: 'easter', n: 'Охота за яйцами', open: 1, se: 'easter', g: ['fruit', 8, 'Собери 8 угощений'], s: ['kills', 5, 'Победи 5 ботов'], m: ['dmg', 0, 'Без урона'], b: ['thief', 'grab', 'panic'] },
+  { a: 'aero', n: 'Квартира мечты', open: 1, g: ['kills', 6, 'Победи 6 ботов'], s: ['fruit', 5, 'Собери 5 фруктов'], m: ['chain', 3, 'Цепь из 3 бомб'], b: ['fatso', 'grab', 'hunter'] }
 ];
 // garden map: F fence, c carrot, p spike plate, o target, comma = bare soil, dot = grass
 const GARDEN = ['###############', '#.....,o,.....#', '#.F...,,,...F.#', '#..FFFFpFFFF..#', '#.,Fccc,cccF,.#', '#.,FcFc,cFcF,.#', '#,,p,,,,,,,p,,#', '#.,FcFc,cFcF,.#', '#.,Fccc,cccF,.#', '#..FFFFpFFFF..#', '#.F...,,,...F.#', '#.....,,,.....#', '###############'];

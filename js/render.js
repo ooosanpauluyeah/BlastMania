@@ -25,6 +25,7 @@ function shelf(g, x, y, h, seed) { // tall aisle seen from above and front, like
 function bakeBG(G) {
   const th = THEME[G.ar], W = V.bw, HH = V.bh, [c, g] = cv(W, HH), ox = V.bx, oy = V.by, pw = GW * TS, ph = GH * TS;
   for (let y = -1; y < HH / 16 + 1; y++) for (let x = -1; x < W / 16 + 1; x++) { const X = (ox % 16) + x * 16, Y = (oy % 16) + y * 16; px(g, (x + y) & 1 ? th.out : th.out2, X, Y, 16, 16); px(g, th.ol || '#e2f9fd', X, Y, 16, 1); px(g, th.ol || '#e2f9fd', X, Y, 1, 16); }
+  const aero = G.ar === 'aero'; if (aero) bakeAero(g, W, HH, ox, oy, pw, ph); else {
   // aisles left and right
   for (let i = 0; ox - 48 - i * 52 > -40; i++) shelf(g, ox - 48 - i * 52, oy + 16 + (i & 1) * 12, ph - 116, i * 3 + 1);
   for (let i = 0; ox + pw + 14 + i * 52 < W; i++) shelf(g, ox + pw + 14 + i * 52, oy + 16 + (i & 1) * 12, ph - 116, i * 4 + 2);
@@ -35,15 +36,19 @@ function bakeBG(G) {
   // freezers and fruit bins below, fridges above
   if (oy + ph + 4 < HH) for (let x = ox % 60 - 60; x < W; x += 60) for (let y = oy + ph + 30; y < HH; y += 62) { px(g, 'rgba(40,70,150,.22)', x - 4, y + 6, 50, 26); px(g, INK, x, y, 50, 30); px(g, '#fff', x + 1, y + 1, 48, 28); px(g, '#ff7fa8', x + 1, y + 22, 48, 7); px(g, INK, x + 3, y + 3, 44, 17); for (let q = 0; q < 28; q++) { const X = x + 4 + q % 7 * 6, Y = y + 4 + (q / 7 | 0) * 4; px(g, PROD[(x + (q % 7 >> 1) * 3 + y + 70) % 7 | 0], X, Y, 5, 4); px(g, '#fff', X + 1, Y, 2, 1); } }
   for (let x = ox % 40 - 40; x < W; x += 40) if (oy > 50) for (let y = oy - 66; y > -50; y -= 60) { px(g, INK, x, y, 38, 44); px(g, '#e9f4ff', x + 1, y + 1, 36, 7); px(g, '#ff4d6d', x + 6, y + 3, 26, 3); for (const s of [0, 1]) { px(g, '#1e6fc0', x + 2 + s * 18, y + 9, 16, 32); for (let r = 0; r < 4; r++) for (let q = 0; q < 4; q++) px(g, PROD[(r * 2 + s + (x + 80) / 40 | 0) % 7], x + 3 + s * 18 + q * 4, y + 11 + r * 8, 3, 5); px(g, 'rgba(255,255,255,.35)', x + 4 + s * 18, y + 10, 3, 30); } }
+  }
   // arena wall: striped awning on top, counter around
   px(g, 'rgba(40,60,140,.28)', ox - 6, oy + 6, 6, GH * TS); px(g, INK, ox - 1, oy - 1, GW * TS + 2, GH * TS + 2);
   px(g, th.wall, ox, oy, GW * TS, GH * TS); px(g, th.wl, ox, oy, GW * TS, 2); px(g, th.wl, ox, oy, 2, GH * TS); px(g, th.wd, ox, oy + GH * TS - 4, GW * TS, 4);
+  if (aero) wallAero(g, ox, oy); else {
   for (let i = 0; i < GW * 2; i++) { px(g, i & 1 ? '#fff' : th.wall, ox + i * 8, oy + 2, 8, 10); px(g, i & 1 ? '#dbe6fb' : th.wd, ox + i * 8, oy + 10, 8, 2); if (i > 1 && i < GW * 2 - 2) px(g, i & 1 ? '#fff' : th.wall, ox + i * 8 + 1, oy + 12, 6, 2); }
   for (let y = 1; y < GH; y++) for (const x of [0, GW - 1]) { const X = ox + x * 16, Y = oy + y * 16; px(g, INK, X + 3, Y + 1, 10, 13); px(g, '#fff', X + 4, Y + 2, 8, 11); px(g, PROD[(y * 3 + x) % 7], X + 5, Y + 3, 6, 5); px(g, '#fff', X + 5, Y + 3, 2, 1); px(g, '#ffd02e', X + 4, Y + 10, 8, 3); }
   for (let x = 1; x < GW - 1; x++) { const X = ox + x * 16, Y = oy + (GH - 1) * 16; px(g, INK, X + 1, Y + 3, 14, 9); px(g, '#fff', X + 2, Y + 4, 12, 7); const p = PROD[(x * 5) % 7]; for (let q = 0; q < 3; q++) { px(g, p, X + 3 + q * 4, Y + 5, 3, 4); px(g, '#fff', X + 3 + q * 4, Y + 5); } }
+  }
   for (let y = 1; y < GH - 1; y++) for (let x = 1; x < GW - 1; x++) {
     const X = ox + x * 16, Y = oy + y * 16; px(g, (x + y) & 1 ? th.a : th.b, X, Y, 16, 16); px(g, th.l, X, Y, 16, 1); px(g, th.l, X, Y, 1, 16); px(g, th.gr, X, Y + 15, 16, 1); px(g, th.gr, X + 15, Y, 1, 16);
     const h = hash(x, y) % 9; if (h === 0) { px(g, th.l, X + 4, Y + 5, 3, 1); px(g, th.l, X + 6, Y + 7, 4, 1); } if (h === 1) px(g, th.gr, X + 9, Y + 10, 2, 1);
+    if (aero) for (let i = 0; i < 6; i++) { px(g, '#ffffff', X + 9 - i + (h & 1), Y + 3 + i, 2, 1); if (h & 2) px(g, '#ffffff', X + 13 - i, Y + 4 + i, 1, 1); } // glossy floor
     if (G.ar === 'field') px(g, (x >> 1) & 1 ? th.a : th.b, X, Y, 16, 16); if ((G.ar === 'xmas' || G.ar === 'village') && h > 5) { px(g, '#d3e4f5', X + 3 + h - 5, Y + 4, 2, 1); px(g, '#fff', X + 9, Y + 9, 3, 2); }
     if (G.ar === 'carrot') {
       const soil = (a, b) => GARDEN[b] && GARDEN[b][a] && '.#'.indexOf(GARDEN[b][a]) < 0 && !(GARDEN[b][a] === 'F' && (b === 2 || b === 10));
@@ -70,7 +75,7 @@ function eatFx(G) {
   if (V.uid !== G.uid) { V.uid = G.uid; V.last = 0; V.parts = []; V.pops = []; V.ban = null; V.emo = {}; V.bump = {}; V.slides = []; V.scorch = []; V.age = {}; V.born = {}; V.scare = 0; V.santa = V.rank = null; V.tw = {}; V.zoom = 0; V.iris = G.demo ? 0 : .55; if (!G.demo) Snd.fx('start'); }
   for (const f of G.fx) {
     if (f.i <= V.last) continue; V.last = f.i; const x = f.x * 16 + 8, y = f.y * 16 + 8;
-    Snd.fx(f.k === 'win' && G.over && G.over.w >= 0 && G.gm !== 'boss' && V.me && G.over.w !== V.me.slot && !(G.gm === 'soccer' && (G.by(V.me.id) || {}).tm === (G.a.find(a => !a.bot && a.slot === G.over.w) || {}).tm) ? 'lose' : f.k, f.k === 'santa' ? G.ar === 'xmas' : f.s); // the one who lost hears the sad trombone
+    Snd.fx(f.k === 'win' && G.over && G.over.w >= 0 && G.gm !== 'boss' && V.me && G.over.w !== V.me.slot && !(G.gm === 'soccer' && (G.by(V.me.id) || {}).tm === (G.a.find(a => !a.bot && a.slot === G.over.w) || {}).tm) ? 'lose' : f.k === 'santa' && G.ar === 'aero' ? 'dolph' : f.k, f.k === 'santa' ? G.ar === 'xmas' : f.s); // the one who lost hears the sad trombone
     if (f.k === 'boom') { V.shake = Math.max(V.shake, f.s === 'mega' ? 7 : 4); V.scare = .7; smoke(x, y - 2, 7, 26); if (f.s !== 'ice' && G.ar !== 'carrot') { V.scorch.push({ x: rd(f.x), y: rd(f.y), t: 7 }); if (V.scorch.length > 14) V.scorch.shift(); } V.parts.push({ ring: 2, x, y, t: .16, T: .16, r: 13 }); burst(x, y, 26, f.s === 'ice' ? ['#fff', '#8fe8ff', '#3fc4f5'] : ['#fff', '#ffe23d', '#ff8a2b', '#ff4d6d'], 130); V.parts.push({ ring: 1, x, y, t: .28, T: .28, r: 12 + (+f.c || 2) * 6 }); if (f.s === 'mega') V.flash = .1; }
     if (f.k === 'brk') { const c = +f.s === T || +f.s === D ? TETC[(+f.c || 0) % 7] : +f.s === B ? ['#ff7a4d', '#ffd0a8', '#c4422f'] : ['#e09a4f', '#ffd08a', PROD[(+f.c || 0) % 7], '#fff']; burst(x, y, 16, c, 80, .9, 1, 12); smoke(x, y, 2); }
     if (f.k === 'die') { const hs = f.s[0] === 'h' && !BOTC[f.s] ? SKINS[(+f.s.slice(1) || 0) % SKINS.length].k : BOTC[f.s] ? f.s : 0; if (hs) V.parts.push({ body: hero(hs, 2, BOTC[hs] ? 0 : 'x'), x, y, vx: rnds(50), t: 1.05, T: .75 }); burst(x, y, 24, hs && !BOTC[hs] ? ['#fff', '#ff7fa8', '#ffe23d'] : [...BOTC[f.s] || BOTC.hunter, '#fff'], 120, .8); V.shake = Math.max(V.shake, 5); if (hs && !BOTC[hs]) V.parts.push({ ghost: 1, x, y, t: 1.5, T: 1.5 }); }
