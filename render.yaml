@@ -4,4 +4,5 @@ services:
     name: blast-mania
     runtime: docker
     plan: free
+    region: frankfurt # cannot be changed later: a new region needs a new service
     healthCheckPath: /bm-server
