@@ -1,0 +1,214 @@
+// Screens, input, game loop
+const $ = q => document.querySelector(q), esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+let save = { n: '', skin: 6, bomb: 'classic', tool: 'trap', med: {}, best: {}, mute: 0, rec: 0 };
+try { Object.assign(save, JSON.parse(localStorage.getItem('blastmania') || '{}')); } catch (e) { }
+const store = () => { try { localStorage.setItem('blastmania', JSON.stringify(save)); } catch (e) { } };
+const pop = b => (b & 1) + (b >> 1 & 1) + (b >> 2 & 1), medals = () => Object.values(save.med).reduce((s, b) => s + pop(b), 0);
+const PID = Math.random().toString(36).slice(2, 8);
+const App = { scr: 'menu', G: null, role: 'solo', run: null, vs: null, me: -1, roster: [], cfg: { md: 'vs', ar: 'random', bots: 3, lim: 120, need: 3 }, paused: false, wins: {} };
+const myInfo = () => ({ pid: PID, n: (save.n || 'Игрок').slice(0, 10), s: save.skin, b: save.bomb, o: save.tool });
+const online = () => App.role !== 'solo';
+
+// ---------- input ----------
+const held = [], inp = { d: -1, b: 0, u: 0, q: 0 };
+const KEYD = { ArrowUp: 0, KeyW: 0, ArrowRight: 1, KeyD: 1, ArrowDown: 2, KeyS: 2, ArrowLeft: 3, KeyA: 3 };
+const act = k => { inp[k] = (inp[k] + 1) % 1000; };
+addEventListener('keydown', e => {
+  Snd.start(); if (e.target.matches && e.target.matches('input')) return;
+  if (App.scr !== 'game') return;
+  const d = KEYD[e.code]; if (d !== undefined) { e.preventDefault(); if (!held.includes(d)) held.push(d); return; }
+  if (e.repeat) return;
+  if (e.code === 'Space') { e.preventDefault(); act('b'); } else if (e.code === 'KeyE' || e.code === 'KeyX') act('u'); else if (e.code === 'KeyQ' || e.code === 'KeyC') act('q'); else if (e.code === 'Escape') pause();
+});
+addEventListener('keyup', e => { const d = KEYD[e.code], i = held.indexOf(d); if (i >= 0) held.splice(i, 1); });
+addEventListener('blur', () => { held.length = 0; stickD = -1; });
+let stickD = -1;
+function dirNow(G, a) { // newest key wins; if it is blocked, an older one still works
+  if (stickD >= 0) return stickD;
+  for (let i = held.length - 1; i >= 0; i--) { const d = held[i]; if (i === 0 || !a || !G.blocked(a, rd(a.x) + DX[d], rd(a.y) + DY[d]) ) return d; }
+  return held.length ? held[held.length - 1] : -1;
+}
+function touchUI() {
+  const on = () => { if (!document.body.classList.contains('touch')) { document.body.classList.add('touch'); resize(); } };
+  addEventListener('pointerdown', e => { Snd.start(); if (e.pointerType === 'touch') on(); }, true); if (matchMedia('(pointer:coarse)').matches) on();
+  const st = $('#stick'), kn = $('#knob'); let id = null;
+  const mv = e => { const r = st.getBoundingClientRect(), x = e.clientX - r.left - r.width / 2, y = e.clientY - r.top - r.height / 2, m = Math.hypot(x, y), k = Math.min(1, 40 / (m || 1)); kn.style.transform = `translate(${x * k}px,${y * k}px)`; stickD = m < 12 ? -1 : abs(x) > abs(y) ? (x > 0 ? 1 : 3) : (y > 0 ? 2 : 0); };
+  st.onpointerdown = e => { id = e.pointerId; st.setPointerCapture(id); mv(e); }; st.onpointermove = e => { if (e.pointerId === id) mv(e); };
+  st.onpointerup = st.onpointercancel = () => { id = null; stickD = -1; kn.style.transform = ''; };
+  for (const [q, k] of [['#tb', 'b'], ['#tu', 'u'], ['#tq', 'q']]) $(q).onpointerdown = e => { e.preventDefault(); act(k); };
+}
+
+// ---------- screens ----------
+const pic = (c, z = 2, cls = '') => `<img class="px ${cls}" alt="" width="${c.width * z}" height="${c.height * z}" src="${c.dataURL || (c.dataURL = c.toDataURL())}">`;
+const face = (s, z = 3) => pic(hero(SKINS[s % SKINS.length].k, 2, 0), z);
+const medal = (b, i) => `<i class="medal m${i} ${b >> i & 1 ? 'on' : ''}" title="${['Бронза', 'Серебро', 'Золото'][i]}"></i>`;
+const MEDTXT = ['Бронза', 'Серебро', 'Золото'];
+function thumb(ar) { return memo('th' + ar, 64, 40, g => { const th = THEME[ar], k = ar === 'fall' ? D : ar === 'shift' ? T : S; for (let y = 0; y < 3; y++) for (let x = 0; x < 4; x++) { px(g, (x + y) & 1 ? th.a : th.b, x * 16, y * 16, 16, 16); px(g, th.l, x * 16, y * 16, 16, 1); } g.drawImage(tile(ar, H, ar === 'carrot' ? 1 : 2), 16, 0); g.drawImage(tile(ar, H, ar === 'carrot' ? 1 : 5), 48, 0); g.drawImage(tile(ar, k, 0), 0, 24); g.drawImage(tile(ar, k, ar === 'fall' || ar === 'shift' ? 0 : 3), 16, 24); if (ar === 'snake') { g.drawImage(snakeArt('b', 0, 1), 44, 18); g.drawImage(snakeArt('h', 3, 0), 30, 18); } else if (ar === 'carrot') { g.drawImage(BED(CAR), 32, 22); g.drawImage(BED(CAR), 48, 22); g.drawImage(BED(HOLE), 32, 8); } else if (ar === 'mech') { px(g, '#4a5488', 32, 24, 32, 14); for (let i = 0; i < 4; i++) px(g, '#ffd02e', 35 + i * 8, 29, 4, 4); g.drawImage(bombArt('classic', 0), 40, 18); } else if (ar === 'market') g.drawImage(CARTA(), 40, 18); else for (const [x, y] of ar === 'fall' ? [[32, 8], [48, 8], [48, 24]] : [[32, 24], [48, 24], [32, 8]]) g.drawImage(tile(ar, k, ar === 'fall' ? 4 : 6), x, y); }); }
+function show(scr, html) {
+  App.scr = scr; const u = $('#ui'); u.className = scr; u.innerHTML = html || ''; u.hidden = scr === 'game'; $('#pad').hidden = scr !== 'game'; $('#gear').hidden = scr !== 'game'; u.scrollTop = 0; held.length = 0; stickD = -1;
+  for (const e of u.querySelectorAll('[data-a]')) e.onclick = () => { Snd.start(); Snd.fx('ui'); ACT[e.dataset.a](e.dataset.v, e); };
+}
+const btn = (a, t, cls = '', v = '') => `<button class="b ${cls}" data-a="${a}" data-v="${v}">${t}</button>`;
+function menu() {
+  leaveNet(); App.run = null; App.role = 'solo'; demo();
+  show('menu', `<div class="logo"></div>
+  <section class="card hero"><div class="who">${face(save.skin, 7)}<div><label for="nm">Имя игрока</label><input id="nm" maxlength="10" placeholder="Игрок" value="${esc(save.n)}" autocomplete="off"><p>${SKINS[save.skin].n}, медалей: ${medals()}</p></div></div>
+  <div class="skins">${[6, 7, 0, 1, 2, 3, 4, 5].map(i => [SKINS[i], i]).map(([s, i]) => `<button data-a="skin" data-v="${i}" class="${i === save.skin ? 'sel' : ''}" ${medals() < s.need ? 'disabled' : ''} aria-label="${s.n}">${face(i, 2)}${medals() < s.need ? `<small>${s.need} мед.</small>` : ''}</button>`).join('')}</div></section>
+  <nav class="card go">${btn('host', 'Создать комнату', 'red')}<form id="jf"><input id="code" maxlength="4" placeholder="КОД" aria-label="Код комнаты" autocomplete="off" spellcheck="false" value="${esc(hashCode())}"><button class="b yel">Войти</button></form>${btn('map', 'Забег с медалями', 'blue')}${btn('solo', 'Битва с ботами', 'grn')}<div class="two">${btn('gearup', 'Снаряжение')}${btn('help', 'Как играть')}</div><p id="msg" role="status">${esc(App.msg || '')}</p></nav>`);
+  App.msg = ''; drawLogo();
+  $('#nm').oninput = e => { save.n = e.target.value.trim(); store(); };
+  $('#code').oninput = e => { e.target.value = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''); };
+  $('#jf').onsubmit = e => { e.preventDefault(); Snd.start(); join($('#code').value); };
+}
+const hashCode = () => (location.hash.match(/^#([A-Z0-9]{4})$/) || [])[1] || '';
+function drawLogo() {
+  const el = $('.logo'); if (!el) return; const [c, g] = cv(100, 52), cols = ['#ff4664', '#ffd02e', '#40cf5e', '#35d0ee', '#ff8a2b'];
+  ['BLAST', 'MANIA'].forEach((w, r) => [...w].forEach((ch, i) => { const k = cols[(i + r * 2) % 5], x = 4 + i * 18 + r * 2, y = 1 + r * 23 + (i & 1 ? 2 : 0), a = text(ch, k, 16, INK); for (let q = 4; q > 0; q--) g.drawImage(text(ch, INK, 16, INK), x, y + q); g.drawImage(a, x, y); const [h, hg] = cv(a.width, a.height); hg.drawImage(text(ch, '#ffffff', 16, null), 0, 0); g.globalAlpha = .55; g.drawImage(h, 0, 0, a.width, 9, x, y, a.width, 9); g.globalAlpha = 1; }));
+  el.innerHTML = `<h1 aria-label="BLAST MANIA">${pic(c, 1, 'lg')}</h1>`;
+}
+function mapScr() {
+  const m = medals(); show('map', `<header>${btn('menu', 'Назад', 'sm')}<h2>Забег по магазину</h2><b class="cnt">${m} / 39</b></header>
+  <p class="sub">Начни с любого открытого уровня. После победы выбираешь одно улучшение и едешь дальше.</p>
+  <div class="lv">${LEVELS.map((l, i) => { const b = save.med[i] || 0, ok = l.secret ? m >= 20 : i === 0 || save.med[i - 1]; return `<button data-a="lvl" data-v="${i}" ${ok ? '' : 'disabled'}>${pic(thumb(l.a), 2, 'th')}<strong>${l.secret && !ok ? 'Секретный уровень' : esc(l.n)}</strong><span>${ok ? l.g[2] : l.secret ? 'Нужно 20 медалей' : 'Пройди прошлый'}</span><em>${[0, 1, 2].map(q => medal(b, q)).join('')}</em></button>`; }).join('')}</div>`);
+}
+function levelCard(i) {
+  const l = LEVELS[i]; show('modal', `<section class="card pop">${pic(thumb(l.a), 4, 'th')}<h2>${esc(l.n)}</h2><p>${ARENAS[l.a].d}.</p><ul class="goals"><li>${medal(1, 0)}<span>${l.g[2]}${l.nofinal ? '' : ', потом босс'}</span></li><li>${medal(2, 1)}<span>${l.s[2]}</span></li><li>${medal(4, 2)}<span>${l.m[2]}</span></li></ul>${btn('go', 'Поехали', 'red', i)}${btn('map', 'К уровням')}</section>`);
+}
+function gearScr() {
+  const m = medals(); show('modal', `<section class="card pop wide"><h2>Снаряжение</h2><p>Открывается за медали. У тебя ${m}.</p><h3>Первая бомба</h3><div class="opts">${BTYPES.map(k => `<button data-a="bomb" data-v="${k}" class="${save.bomb === k ? 'sel' : ''}" ${m < BOMBNEED[k] ? 'disabled' : ''}>${pic(bombArt(k, 0), 2)}<b>${BNAMES[k]}</b><small>${m < BOMBNEED[k] ? BOMBNEED[k] + ' мед.' : { classic: 'крестом', pierce: 'сквозь ящики', ice: 'замораживает', mega: 'и углы тоже' }[k]}</small></button>`).join('')}</div><h3>Инструмент</h3><div class="opts">${TOOLS.map(t => `<button data-a="tool" data-v="${t.k}" class="${save.tool === t.k ? 'sel' : ''}" ${m < t.need ? 'disabled' : ''}>${pic(t.k === 'trap' ? TRAPA() : item('ghost', 0), 2)}<b>${t.n}</b><small>${m < t.need ? t.need + ' мед.' : t.k === 'trap' ? 'ловят ботов' : 'пара порталов'}</small></button>`).join('')}</div>${btn('menu', 'Готово', 'red')}</section>`);
+}
+function helpScr() {
+  show('modal', `<section class="card pop wide"><h2>Как играть</h2><div class="keys"><p><kbd>WASD</kbd> или стрелки</p><p>Ходить. Упрись в бомбу или тележку, чтобы пнуть.</p><p><kbd>Пробел</kbd></p><p>Поставить бомбу.</p><p><kbd>E</kbd> или X</p><p>Бросить бомбу рядом. Если бомбы нет, построить кирпич.</p><p><kbd>Q</kbd> или C</p><p>Поставить капкан или портал.</p></div><h3>Боты</h3><div class="bots">${BOTKEYS.map(k => `<p>${pic(hero(k, 2, 0), 2)}<span><b>${BOTS[k].n}</b> ${BOTS[k].d}</span></p>`).join('')}</div><h3>Предметы</h3><div class="its">${ITKEYS.map(k => `<p>${pic(item(k, 0), 2)}${ITEMS[k].n}</p>`).join('')}</div>${btn('menu', 'Понятно', 'red')}</section>`);
+}
+const cfgHTML = (on) => { const c = App.cfg, dis = on ? '' : 'disabled'; const seg = (k, l) => `<div class="seg">${l.map(([v, t]) => `<button data-a="cfg" data-v="${k}:${v}" class="${String(c[k]) === String(v) ? 'sel' : ''}" ${dis}>${t}</button>`).join('')}</div>`;
+  return `${online() ? `<h3>Режим</h3>${seg('md', [['vs', 'Все против всех'], ['run', 'Вместе на ботов']])}` : ''}${c.md === 'vs' || !online() ? `<h3>Арена</h3><div class="ars"><button data-a="cfg" data-v="ar:random" class="${c.ar === 'random' ? 'sel' : ''}" ${dis}><span class="q">?</span><b>Каждый раунд новая</b></button>${ARKEYS.map(k => `<button data-a="cfg" data-v="ar:${k}" class="${c.ar === k ? 'sel' : ''}" ${dis}>${pic(thumb(k), 1, 'th')}<b>${ARENAS[k].n}</b></button>`).join('')}</div><div class="row"><div><h3>Боты</h3>${seg('bots', [[0, '0'], [2, '2'], [3, '3'], [4, '4'], [6, '6']].slice(online() ? 0 : 1))}</div><div><h3>Раунд</h3>${seg('lim', [[60, '1 мин'], [120, '2 мин'], [180, '3 мин']])}</div></div>` : `<p>Общий забег с первого уровня: цели и очки общие, после победы хозяин комнаты выбирает улучшение для всех.</p>`}`; };
+function soloScr() { App.role = 'solo'; App.cfg.md = 'vs'; if (!App.cfg.bots) App.cfg.bots = 3; show('modal', `<section class="card pop wide"><h2>Битва с ботами</h2>${cfgHTML(1)}${btn('startvs', 'В бой', 'red')}${btn('menu', 'Назад')}</section>`); }
+function lobby() {
+  const H1 = App.role === 'host', R = App.roster; const inv = ['peer', 'ws'].includes(Net.kind());
+  show('modal', `<section class="card pop wide lob"><div class="tick"><p>Код комнаты</p><strong>${esc(Net.code)}</strong><div class="bar">${[...Net.code + Net.code + Net.code].map((c, i) => `<i style="width:${2 + (c.charCodeAt(0) * (i + 3)) % 5}px"></i>`).join('')}</div>${btn('copy', inv ? 'Скопировать ссылку' : 'Скопировать код', 'sm')}</div>
+  <div class="seats">${[0, 1, 2, 3].map(i => R[i] ? `<div class="on s${i}">${face(R[i].s, 3)}<b>${esc(R[i].n)}</b><small>${i ? (R[i].pid === PID ? 'это ты' : 'в игре') : 'хозяин'}</small></div>` : `<div><span class="q">+</span><small>ждём друга</small></div>`).join('')}</div>
+  ${H1 ? btn('startnet', 'Начать', 'red') : '<p class="wait">Ждём, когда хозяин нажмёт «Начать».</p>'}${cfgHTML(H1)}${btn('menu', 'Выйти')}</section>`);
+}
+function resultRun(o) {
+  const li = App.run.li, L = LEVELS[li], last = li >= 11, H1 = App.role !== 'client', me = App.G.a.find(a => a.slot === App.me && !a.bot) || (App.G.hud || []).find(a => a.slot === App.me), sc = me ? me.sc : 0;
+  if (o.ok) { save.med[li] = (save.med[li] || 0) | o.md; } save.best[li] = Math.max(save.best[li] || 0, sc); save.rec = Math.max(save.rec, sc); store();
+  let ups = ''; if (o.ok && H1 && !last) { const a = Object.keys(UPG).filter(k => !App.run.up.includes(k)).sort(() => Math.random() - .5).slice(0, 3); ups = `<h3>Выбери улучшение и поехали дальше</h3><div class="ups">${a.map(k => `<button data-a="up" data-v="${k}"><b>${UPG[k].n}</b><span>${UPG[k].d}</span></button>`).join('')}</div>`; }
+  show('modal', `<section class="card pop wide"><h2>${o.ok ? (last ? 'Магазин спасён!' : 'Уровень пройден!') : o.late ? 'Время вышло' : 'Бабах! Не вышло'}</h2>${o.ok ? `<div class="big">${[0, 1, 2].map(i => `<div class="${o.md >> i & 1 ? 'got' : ''}">${medal(o.md, i)}<b>${MEDTXT[i]}</b><small>${[L.g, L.s, L.m][i][2]}</small></div>`).join('')}</div>` : `<p>Цель была: ${L.g[2].toLowerCase()}. Попробуй чаще пинать бомбы, а не стоять рядом.</p>`}<dl><div><dt>Очки</dt><dd>${sc}</dd></div><div><dt>Рекорд уровня</dt><dd>${save.best[li]}</dd></div><div><dt>Боты</dt><dd>${App.G.stat.kills}</dd></div><div><dt>Цепь бомб</dt><dd>${App.G.stat.chain}</dd></div></dl>${ups}${H1 ? (o.ok ? '' : btn('retry', 'Ещё раз', 'red')) : '<p class="wait">Хозяин комнаты выбирает, что дальше.</p>'}${H1 ? btn(online() ? 'tolobby' : 'map', online() ? 'В комнату' : 'К уровням') : btn('menu', 'Выйти')}</section>`);
+}
+function resultVs(o, w, names) {
+  const H1 = App.role !== 'client', win = o >= 0 ? names[o] : null;
+  show('modal', `<section class="card pop"><h2>${win ? (o === App.me ? 'Ты победил!' : 'Победа: ' + esc(win.n)) : 'Победили боты'}</h2>${win ? `<div class="champ">${face(win.s, 7)}</div>` : `<div class="champ">${pic(hero('hunter', 2, 0, 1), 7)}</div>`}<dl>${names.map((p, i) => `<div><dt>${esc(p.n)}</dt><dd>${w[i] || 0}</dd></div>`).join('')}<div><dt>Боты</dt><dd>${w[-1] || 0}</dd></div></dl>${H1 ? btn(online() ? 'startnet' : 'startvs', 'Ещё матч', 'red') + btn(online() ? 'tolobby' : 'solo', online() ? 'В комнату' : 'Настройки') : '<p class="wait">Ждём хозяина комнаты.</p>'}${btn('menu', 'В меню')}</section>`);
+}
+function pause() {
+  if (App.scr === 'pause') { return ACT.resume(); } if (App.scr !== 'game') return; App.paused = !online();
+  show('pause', `<section class="card pop"><h2>${online() ? 'Меню' : 'Пауза'}</h2>${btn('resume', 'Продолжить', 'red')}${btn('mute', save.mute ? 'Включить звук' : 'Выключить звук')}${btn('menu', 'Выйти в меню')}</section>`);
+}
+const ACT = {
+  menu, map: () => { leaveNet(); App.role = 'solo'; demo(); mapScr(); }, solo: soloScr, help: helpScr, gearup: gearScr, lvl: v => levelCard(+v),
+  skin: v => { save.skin = +v; store(); menu(); }, bomb: v => { save.bomb = v; store(); gearScr(); }, tool: v => { save.tool = v; store(); gearScr(); },
+  cfg: v => { const [k, x] = v.split(':'); App.cfg[k] = isNaN(+x) ? x : +x; const y = $('#ui').scrollTop; if (online()) { lobby(); pushLobby(); } else soloScr(); $('#ui').scrollTop = y; },
+  go: v => { App.role = 'solo'; App.roster = [myInfo()]; startRun(+v, []); }, retry: () => startRun(App.run.li, App.run.up, 0), up: k => { App.run.up.push(k); const s = {}; App.G.hud && App.G.hud.forEach(a => s[a.slot] = a.sc); App.run.sc = s; startRun(App.run.li + 1, App.run.up, 1); },
+  startvs: () => { App.role = 'solo'; App.roster = [myInfo()]; App.wins = {}; startVs(); }, startnet: () => { App.wins = {}; if (App.cfg.md === 'run') startRun(0, []); else startVs(); },
+  tolobby: () => { demo(); App.G.off = 1; lobby(); pushLobby(); }, host, resume: () => { App.paused = false; show('game'); }, mute: () => { save.mute = +!save.mute; store(); Snd.mute(save.mute); App.scr = 'game'; pause(); },
+  copy: (v, e) => { const t = ['peer', 'ws'].includes(Net.kind()) ? location.href.split('#')[0] + '#' + Net.code : Net.code; (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => e.textContent = 'Скопировано', () => e.textContent = t); }
+};
+
+// ---------- starting games ----------
+let uid = rnd(1e6);
+function newGame(o) { const G = new Game(Object.assign({ uid: ++uid }, o)); G.build(); App.G = G; App.acc = 0; return G; }
+function demo() { const G = newGame({ md: 'vs', ar: pick(['market', 'market', 'carrot', 'mech', 'shift']), demo: 1, cd: 0, ph: 2, bots: 0, limit: 999 }); for (let i = 0; i < 5; i++) { const b = G.addBot(BOTKEYS[i]); } App.me = -1; Snd.mode = 'menu'; }
+function dropGone() { // players who left free their seat; scores follow the players who stay
+  if (!App.roster.some(r => r.gone)) return; const w = { '-1': App.wins[-1] || 0 }, sc = []; let n = 0;
+  App.roster.forEach((r, i) => { if (!r.gone) { w[n] = App.wins[i] || 0; if (App.run && App.run.sc) sc[n] = App.run.sc[i]; n++; } });
+  App.wins = w; if (App.run && App.run.sc) App.run.sc = sc; App.roster = App.roster.filter(r => !r.gone);
+}
+function seat(G) { dropGone();  App.roster.forEach((p, i) => { const a = G.addHuman({ slot: i, skin: p.s, name: p.n, bt: p.b, tool: p.o, up: App.run ? App.run.up : [], sc: App.run && App.run.sc ? App.run.sc[i] : 0 }); if (p.pid !== PID) { a.remote = 1; a.in = Object.assign({ d: -1, b: 0, u: 0, q: 0 }, p.q); a.lb = a.in.b; a.lu = a.in.u; a.lq = a.in.q; } else { a.in = inp; a.lb = inp.b; a.lu = inp.u; a.lq = inp.q; App.me = i; } }); }
+function startRun(li, up, keep) {
+  App.run = { li, up, sc: keep ? App.run.sc : null }; const L = LEVELS[li], mod = L.mod || (li > 2 && Math.random() < .35 ? pick(['fuse', 'rain', 'crowd', 'dark']) : null);
+  const G = newGame({ md: 'run', ar: L.a, lv: L, li, mod }); seat(G); Snd.mode = 'game'; show('game'); pushLobby();
+}
+function startVs() { App.run = null; const c = App.cfg, G = newGame({ md: 'vs', li: -1, ar: c.ar === 'random' ? pick(ARKEYS.filter(k => k !== App.lastAr)) : c.ar, bots: c.bots, bseed: rnd(5), limit: c.lim }); App.lastAr = G.ar; seat(G); Snd.mode = 'game'; show('game'); G.emit('banner', 0, 0, ARENAS[G.ar].n.toUpperCase()); pushLobby(); }
+function overCheck() {
+  const G = App.G, o = G.over; if (!o || G.done) return;
+  if (G.demo) { demo(); return; }
+  if (o.t < 2.6) return; G.done = 1;
+  if (G.md === 'run') { App.res = { k: 'run', o, id: G.uid }; resultRun(o); pushLobby(); return; }
+  App.wins[o.w] = (App.wins[o.w] || 0) + 1;
+  if (App.wins[o.w] >= App.cfg.need) { App.res = { k: 'vs', o: o.w, id: G.uid }; resultVs(o.w, App.wins, App.roster); pushLobby(); } else startVs();
+}
+
+// ---------- online ----------
+const ERR = { noroom: 'Онлайн не подключился. На claude.ai он работает у тех, кто вошёл в аккаунт и кому открыли доступ.', offline: 'Нет связи с сервером комнат. Проверь интернет и попробуй ещё раз.', lost: 'Связь с комнатой оборвалась. Войди по коду ещё раз.', busy: 'Сервер занят. Попробуй позже.', taken: 'Такой код занят. Создай комнату ещё раз.', none: 'Комната с таким кодом не найдена.', full: 'В комнате уже четыре игрока.', gone: 'Хозяин закрыл комнату.' };
+const fail = e => { leaveNet(); App.msg = ERR[e.message] || ERR.offline; menu(); };
+function leaveNet() { clearTimeout(App.jt); if (Net.t || online()) Net.close(); App.role = 'solo'; App.roster = []; App.hostPeer = null; App.res = null; }
+const busy = t => { const m = $('#msg'); if (m) m.textContent = t; };
+async function host() {
+  if (App.wait) return; App.wait = 1; busy('Открываем комнату…'); const code = Array.from({ length: 4 }, () => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[rnd(32)]).join('');
+  Net.onData = hostData; Net.onLeft = hostLeft; Net.onDown = e => fail(new Error(e || 'noroom'));
+  try { await Net.open(code, true); } catch (e) { App.wait = 0; return fail(e); } App.wait = 0;
+  App.role = 'host'; App.roster = [myInfo()]; App.res = null; lobby(); pushLobby();
+}
+function hostData(peer, d) {
+  const m = d && d.P; if (!m || typeof m !== 'object' || typeof m.pid !== 'string') return;
+  let p = App.roster.find(r => r.pid === m.pid);
+  if (!p) { if (App.roster.length > 3) { return; } p = { pid: m.pid.slice(0, 8), peer, n: String(m.n || 'Игрок').slice(0, 10), s: abs(m.s | 0) % SKINS.length, b: BTYPES.includes(m.b) ? m.b : 'classic', o: m.o === 'portal' ? 'portal' : 'trap' }; if (p.pid !== m.pid) return; App.roster.push(p); Snd.fx('pick'); if (App.scr === 'modal' && !App.res) lobby(); pushLobby(); }
+  p.peer = peer; const q = m.q; if (!q) return; const n = v => +v || 0; p.q = { d: q.d >= 0 && q.d < 4 ? q.d | 0 : -1, b: n(q.b), u: n(q.u), q: n(q.q), x: n(q.x), y: n(q.y), e: n(q.e) }; if (q.g !== App.G.uid) p.q.e = -1;
+  const a = !App.G.demo && App.G.a.find(a => a.remote && App.seats && App.seats[a.slot] === p.pid); if (a) { a.in = p.q; }
+}
+function hostLeft(peer) { const i = App.roster.findIndex(r => r.peer === peer); if (i < 1) return; const pid = App.roster[i].pid, a = App.seats && App.G.a.find(a => a.remote && App.seats[a.slot] === pid); if (a && a.hp > 0) a.hp = 0; App.roster[i].gone = 1; if (App.scr !== 'game' && App.scr !== 'pause') { App.roster.splice(i, 1); if (!App.res) lobby(); } pushLobby(); }
+function pushLobby() {
+  if (App.role !== 'host') return; const G = App.G, play = !G.demo;
+  if (App.lastSeat !== G.uid) { App.lastSeat = G.uid; if (play) App.seats = App.roster.map(r => r.pid); else App.roster = App.roster.filter(r => !r.gone); if (!play) App.res = null; }
+  if (play && !G.done) App.res = null;
+  App.L = { s: App.res ? 'res' : play ? 'game' : 'lobby', res: App.res, cfg: App.cfg, w: App.wins, R: App.roster.map(r => [r.pid, r.n, r.s]), li: App.run ? App.run.li : -1 }; Net.send({ h: 1, L: App.L, G: play ? packed() : null });
+}
+const enc = new TextEncoder(), size = o => enc.encode(JSON.stringify(o)).length;
+function packed() { const o = App.G.pack(); let room = 3900 - size(App.L || {}) - 40, n = size(o); while (n > room && o.fx.length) { o.fx.shift(); n = size(o); } if (n > room) { o.f = o.f.slice(0, 160); n = size(o); } if (n > room) { o.i = o.i.slice(0, 80); o.tr = ''; } return o; }
+async function join(code) {
+  code = code.toUpperCase(); if (code.length !== 4) return busy('Код состоит из четырёх букв или цифр.'); if (App.wait) return; App.wait = 1; busy('Ищем комнату ' + code + '…');
+  Net.onData = clientData; Net.onLeft = p => { if (p === App.hostPeer) fail(new Error('gone')); }; Net.onDown = e => fail(new Error(e || 'noroom'));
+  try { await Net.open(code, false); } catch (e) { App.wait = 0; return fail(e); } App.wait = 0;
+  App.role = 'client'; App.ls = ''; App.hostPeer = null; sendMe(); App.jt = setTimeout(() => { if (!App.hostPeer) fail(new Error('none')); }, 9000);
+}
+function sendMe(a) { Net.send({ P: Object.assign(myInfo(), { q: { d: App.sd === undefined ? -1 : App.sd, b: inp.b, u: inp.u, q: inp.q, x: a ? rd(a.x * 100) / 100 : 0, y: a ? rd(a.y * 100) / 100 : 0, e: a ? a.tp : -1, g: App.G ? App.G.uid : 0 } }) }); }
+function clientData(peer, d) {
+  if (!d || !d.h || !d.L) return; if (App.hostPeer && peer !== App.hostPeer) return;
+  try {
+    const L = d.L; App.hostPeer = peer; clearTimeout(App.jt); App.heard = performance.now();
+    App.roster = L.R.slice(0, 4).map(r => ({ pid: String(r[0]), n: String(r[1]).slice(0, 10), s: r[2] | 0 })); App.wins = L.w; App.cfg = L.cfg; App.me = App.roster.findIndex(r => r.pid === PID);
+    if (App.me < 0 && App.roster.length > 3) return fail(new Error('full'));
+    if (d.G) { if (!App.G || !App.G.client || App.G.uid !== d.G.uid) { const G = new Game({ client: 1 }); G.uid = d.G.uid; App.G = G; G.unpack(d.G, -2); } else App.G.unpack(d.G, App.me); App.run = L.li >= 0 ? { li: L.li, up: [] } : null; }
+    const key = L.s === 'lobby' ? JSON.stringify([L.R, L.cfg]) : L.s + (L.res ? L.res.id : ''); if (key === App.ls) return; App.ls = key;
+    if (L.s === 'game') { Snd.mode = 'game'; show('game'); } else if (L.s === 'lobby') { if (!App.G || App.G.client) demo(); App.me = App.roster.findIndex(r => r.pid === PID); lobby(); } else if (L.res.k === 'run') resultRun(L.res.o); else resultVs(L.res.o, L.w, App.roster);
+  } catch (e) { console.warn('bad packet', e); }
+}
+
+// ---------- loop ----------
+let prev = performance.now(), sendT = 0;
+function tick(now) {
+  let dt = Math.min(.1, (now - prev) / 1000); prev = now; const G = App.G; if (!G) return dt;
+  const me = G.a.find(a => a.slot === App.me && !a.bot);
+  if (!App.paused) {
+    const d = App.scr === 'game' ? dirNow(G, me) : -1;
+    if (G.client) {
+      if (me && me.hp > 0 && G.cd <= 0) { const q = me.cu && d >= 0 ? (d + 2) % 4 : d; G.move(me, q, dt); const b = G.belt(rd(me.x), rd(me.y)); if (b >= 0 && !me.fz) G.ride(me, b, dt); App.sd = q; } else App.sd = -1;
+      if ((sendT -= dt) < 0) { sendT = .04; sendMe(me); }
+      if (App.role === 'client' && now - App.heard > 12000) { fail(new Error('gone')); return dt; }
+    } else {
+      inp.d = d; App.acc = (App.acc || 0) + dt; while (App.acc >= 1 / 60) { App.acc -= 1 / 60; G.step(1 / 60); }
+      overCheck(); if (App.role === 'host' && (sendT -= dt) < 0) { sendT = .05; if (!App.G.demo) Net.send({ G: packed() }); }
+      if (App.role === 'client' && (App.hb = (App.hb || 0) + dt) > .5) { App.hb = 0; sendMe(); }
+    }
+  }
+  if (!App.G.demo) Snd.mode = App.G.ph > 2 ? 'hot' : 'game'; Snd.quiet = !!App.G.demo && App.scr !== 'game'; Snd.music();
+  return dt;
+}
+function frame(now) {
+  requestAnimationFrame(frame); const dt = tick(now), G = App.G; if (!G) return;
+  const me = G.a.find(a => a.slot === App.me && !a.bot); draw(G, App.paused ? 0 : dt, me); if (!G.demo) hud(G, me, { w: App.wins });
+}
+V.c = $('#cv'); V.g = V.c.getContext('2d'); addEventListener('resize', resize); touchUI(); resize(); Snd.mute(save.mute); $('#gear').onclick = pause;
+menu(); Net.find(); requestAnimationFrame(frame);
+if (document.fonts) document.fonts.load('16px "Press Start 2P"', 'BLASTMANIA').then(drawLogo).catch(() => { });
+// a hidden tab must keep hosting, so a worker keeps time when the browser stops drawing
+try { const w = new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),40)']))); w.onmessage = () => { if (online() && performance.now() - prev > 100) tick(performance.now()); }; } catch (e) { }

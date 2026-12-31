@@ -1,0 +1,7 @@
+# Render reads this file and creates the service by itself
+services:
+  - type: web
+    name: blast-mania
+    runtime: docker
+    plan: free
+    healthCheckPath: /bm-server
