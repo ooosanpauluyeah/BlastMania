@@ -432,7 +432,7 @@ class Game {
     }
     const up = this.t > this.warm(); if (up || ar === 'glass') this.arenaMore(dt * Math.min(1, s));
     if (up && SLEIGH[ar] && (this.ev -= dt * s) < 0) { // the sleigh drops presents along its way
-      this.ev = SLEIGH[ar][1]; const y = 2 + rnd(GH - 4), d = rnd(2) ? 1 : -1; this.emit('santa', d, y); this.emit('banner', 0, 0, SLEIGH[ar][0]); this.gift = Array.from({ length: (GW - 3) / 3 | 0 }, (_, i) => i * 3 + 3).map((x, i) => [d > 0 ? x : GW - 1 - x, y, .5 + i * .42]);
+      this.ev = SLEIGH[ar][1]; const y = 2 + rnd(GH - 4), d = rnd(2) ? 1 : -1; this.emit('santa', d, y); this.emit('banner', 0, 0, SLEIGH[ar][0]); this.gift = Array.from({ length: (GW - 3) / 3 | 0 }, (_, i) => i * 3 + 3).map((x, i) => [d > 0 ? x : GW - 1 - x, y, SLEAD + i * .42]);
     }
     if (this.gift) { for (const q of this.gift) if ((q[2] -= dt) < 0 && !q[3]) { q[3] = 1; for (const [X, Y] of [0, 1, -1, 2, -2, 3, -3, 4, -4].flatMap(o => [[q[0], q[1] + o], [q[0] + 1, q[1] + o]])) if (this.inside(X, Y) && !this.at(X, Y) && !this.it.some(i => i.x === X && i.y === Y)) { this.dropItem(X, Y, ar === 'easter' && Math.random() < .3 ? 'egg' : Math.random() < .5 ? 'fruit' : undefined); this.emit('land', X, Y); break; } } this.gift = this.gift.filter(q => !q[3]); if (!this.gift.length) this.gift = null; }
     if (ar === 'mech' || this.rows.length) {

@@ -42,14 +42,14 @@ function logoTick() {
 }
 // ---- the chase: hero runs, drops a bomb, the bot regrets it ----
 const STAGE = { c: null, t0: 0, n: 0, p: [] };
-function stageInit() { const el = $('.stage'); if (!el) return; const [c, g] = cv(150, 44); c.className = 'px'; c.setAttribute('aria-hidden', 'true'); el.replaceChildren(c); STAGE.c = c; STAGE.g = g; STAGE.f = -1; }
+function stageInit() { const el = $('.stage'); if (!el) return; const [c, g] = cv(150, 54); c.className = 'px'; c.setAttribute('aria-hidden', 'true'); el.replaceChildren(c); STAGE.c = c; STAGE.g = g; STAGE.f = -1; }
 function stageTick() {
   if (!STAGE.c || !STAGE.c.isConnected) return; const f = V.t * 30 | 0; if (f === STAGE.f) return; const dt = STAGE.f < 0 ? 0 : Math.min(.1, (f - STAGE.f) / 30); STAGE.f = f;
   const g = STAGE.g, L = 9.4, A = V.calm ? 5.2 : V.t - STAGE.t0, t = A % L, n = A / L | 0, bot = BOTMIX[(n + STAGE.n) % BOTMIX.length], me = SKINS[save.skin].k, wk = (V.t * 10 | 0) % 4, th = THEME[SAR];
-  for (let y = 0; y < 3; y++) for (let x = 0; x < 10; x++) { px(g, (x + y) & 1 ? th.a : th.b, x * 16 - 4, y * 16 - 4, 16, 16); px(g, th.l, x * 16 - 4, y * 16 - 4, 16, 1); px(g, th.gr, x * 16 + 11, y * 16 - 4, 1, 16); }
+  g.setTransform(1, 0, 0, 1, 0, 10); for (let y = -1; y < 3; y++) for (let x = 0; x < 10; x++) { px(g, (x + y) & 1 ? th.a : th.b, x * 16 - 4, y * 16 - 4, 16, 16); px(g, th.l, x * 16 - 4, y * 16 - 4, 16, 1); px(g, th.gr, x * 16 + 11, y * 16 - 4, 1, 16); }
   g.drawImage(tile(S, 1), 4, -3); g.drawImage(tile(H, 2), 20, -3); g.drawImage(tile(S, 2), 112, -3); g.drawImage(tile(H, 5), 128, -3);
-  const sh = (x, w = 12) => px(g, 'rgba(38,48,130,.3)', x + 3, 38, w, 3), put = (im, x, y) => { sh(x); g.drawImage(im, x, y); }, B = 76;
-  const ride = n & 1 ? PETK[(n >> 1) % 5] : '', rider = (d, fr, x, y) => { if (!ride) return put(hero(me, d, fr), x, y); const p = PETA(ride, d, (V.t * 9 | 0) & 1); sh(x); if (d !== 2) g.drawImage(p, x - 4, y + 2); g.drawImage(hero(me, d, d === 2 ? fr : 0), x - DX[d] * 3, y - 9); if (d === 2) g.drawImage(p, x - 4, y + 2); };
+  const sh = (x, w = 12) => px(g, 'rgba(38,48,130,.3)', x + 3, 38, w, 3), put = (im, x, y) => { sh(x); HI(g, im, x, y, V.t); }, B = 76;
+  const ride = n & 1 ? PETK[(n >> 1) % 5] : '', rider = (d, fr, x, y) => { if (!ride) return put(hero(me, d, fr), x, y); const p = PETA(ride, d, (V.t * 9 | 0) & 1); sh(x); if (d !== 2) g.drawImage(p, x - 4, y + 2); HI(g, hero(me, d, d === 2 ? fr : 0), x - DX[d] * 3, y - 9, V.t); if (d === 2) g.drawImage(p, x - 4, y + 2); };
   if (t < 3.6) { // running right
     const hx = t < 2.2 ? -20 + t * 52 : Math.min(122, 94 + (t - 2.2) * 40), bx = t < 2.9 ? rd(-64 + t * 46) : 69; if (t > 1.75) { sh(B - 9); g.drawImage(bombArt(save.bomb, (t * 10 | 0) & 1), B - 9, 22); }
     put(hero(bot, 1, t < 2.9 ? wk : 0), rd(bx) - 12, 16); if (t > 2.9) { px(g, INK, 62, 2, 6, 12); px(g, '#ffd02e', 63, 3, 4, 6); px(g, '#ffd02e', 63, 11, 4, 2); }

@@ -4,7 +4,7 @@ const AEROC = ['#c9f5ff', '#8fe3ff', '#55c8f8', '#2fabec', '#1f95dd', '#24a5c8',
 function heroX(g, kind, dir, fr, Y, X, sp, C) { // body of a new hero; the face is drawn later like everybody else's
   const [m, sh, li] = C, up = fr === 1 || fr === 3 || fr === 'w1' ? 1 : 0, row = (i, c, a, b) => px(g, c, X + a, Y + i, b - a + 1, 1);
   if (kind === 'bee') { const w = '#dff7ff', k = '#9fd8f0'; if (dir === 1) { px(g, k, 2, Y - 3 - up, 6, 5); px(g, w, 3, Y - 3 - up, 4, 4); } else { px(g, k, 1, Y - 3 - up, 5, 6); px(g, k, 12, Y - 3 - up, 5, 6); px(g, w, 2, Y - 3 - up, 3, 4); px(g, w, 13, Y - 3 - up, 3, 4); } }
-  if (kind === 'dolph') { if (dir === 1) { px(g, sh, 5, Y - 3, 3, 4); px(g, sh, 4, Y - 3, 2, 2); px(g, sh, 1, 15, 4, 2); px(g, sh, 1, 13 + up, 2, 2); } else { px(g, sh, 8, Y - 3, 2, 4); px(g, sh, 7, Y - 1, 4, 2); } }
+  if (kind === 'dolph') { if (dir === 1) { px(g, sh, 5, Y - 3, 3, 4); px(g, sh, 4, Y - 3, 2, 2); px(g, sh, 1, 14, 3, 2); px(g, sh, 1, 12 + up, 2, 2); } else { px(g, sh, 8, Y - 3, 2, 4); px(g, sh, 7, Y - 1, 4, 2); } }
   sp.forEach(([a, b], i) => {
     if (kind === 'aero') { row(i, AEROC[i], a, b); px(g, i < 6 ? '#1b7fcb' : '#3f9e2a', X + b, Y + i, 1, 1); if (i > 0 && i < 4) row(i, i === 1 ? '#ffffff' : i === 2 ? '#e4faff' : '#a9e8ff', a + 2, b - 3); return; }
     row(i, m, a, b); px(g, sh, X + b - 1, Y + i, 2, 1); if (i > 8) row(i, sh, a, b); if (i > 0 && i < 5) px(g, li, X + a + 1, Y + i, i < 3 ? 3 : 1, 1);
@@ -13,13 +13,12 @@ function heroX(g, kind, dir, fr, Y, X, sp, C) { // body of a new hero; the face 
   if (kind === 'dolph') {
     if (dir === 2) { px(g, '#eefaff', 5, Y + 7, 8, 4); px(g, '#eefaff', 4, Y + 8, 10, 2); px(g, '#b9e2fb', 6, Y + 6, 6, 2); }
     if (dir === 1) { px(g, '#eefaff', 9, Y + 8, 6, 2); px(g, '#eefaff', 8, Y + 9, 5, 2); px(g, '#b9e2fb', 14, Y + 6, 3, 2); px(g, '#eefaff', 13, Y + 8, 3, 1); }
-    if (!dir) { px(g, sh, 8, Y + 1, 2, 6); px(g, sh, 5, 17, 3, 2); px(g, sh, 10, 17, 3, 2); px(g, sh, 8, 15, 2, 3); }
+    if (!dir) { px(g, sh, 8, Y + 1, 2, 6); }
   }
   if (kind === 'bee') {
     const S = '#3a2c28'; if (dir === 0) for (const i of [2, 5, 8]) row(i, S, sp[i][0], sp[i][1]); else if (dir === 1) { px(g, S, 3, Y + 2, 2, 8); px(g, S, 6, Y + 1, 1, 9); } else { row(10, S, sp[10][0], sp[10][1]); px(g, S, 2, Y + 4, 1, 4); px(g, S, 15, Y + 4, 1, 4); px(g, S, 7, Y, 4, 1); }
     for (const [a, b] of dir === 1 ? [[9, 11], [12, 14]] : [[6, 5], [11, 12]]) { px(g, S, a, Y - 2, 1, 2); px(g, S, b, Y - 4, 1, 2); px(g, '#ff8a2b', b, Y - 4, 1, 1); }
-    px(g, '#ffd02e', 5, 15, 8, 5); px(g, S, 5, 16, 8, 1); px(g, S, 5, 18, 8, 1);
-  }
+     }
 }
 const PUDA = () => memo('puda', 16, 16, g => { const P = PP(g); P('#7fdcf8', [2, 3, 12, 10], [1, 5, 14, 6], [4, 2, 8, 12]); P('#c4f4ff', [3, 4, 7, 2], [2, 6, 2, 3]); P('#fff', [4, 4, 4, 1], [10, 9, 2, 1], [6, 11, 1, 1]); P('#3fb4e4', [4, 13, 8, 1], [12, 10, 2, 2], [13, 7, 1, 3]); });
 const BUBA = r => memo('bub' + r, r * 2 + 2, r * 2 + 2, g => { const c = r + .5; for (let y = 0; y < r * 2 + 2; y++) for (let x = 0; x < r * 2 + 2; x++) { const d = Math.hypot(x - c, y - c); if (d < r + .3) px(g, d > r - .8 ? 'rgba(255,255,255,.85)' : y > c + r * .3 ? 'rgba(150,255,190,.3)' : 'rgba(170,235,255,.28)', x, y); } px(g, '#fff', Math.max(1, r - (r >> 1)), Math.max(1, r - (r >> 1)), Math.max(1, r >> 1), Math.max(1, r >> 2)); });

@@ -1,6 +1,6 @@
 // Screens, input, game loop
 const $ = q => document.querySelector(q), esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
-let save = { n: '', skin: 6, bomb: 'classic', tool: 'trap', med: {}, best: {}, rec: 0, vm: 70, vs: 70, mm: 0, ms: 0 };
+let save = { n: '', skin: 6, bomb: 'classic', tool: 'trap', med: {}, best: {}, rec: 0, vm: 70, vs: 70, mm: 0, ms: 0, con: 0 };
 try {
   const old = JSON.parse(localStorage.getItem('blastmania') || '{}'); if (!old.lv) for (const k of ['med', 'best']) if (old[k]) old[k] = Object.fromEntries(Object.entries(old[k]).map(([i, v]) => [i in OLDLV ? OLDLV[i] : isNaN(i) ? i : +i + 3, v])); // levels moved in 3.4, medals follow them
   if (old.mute) old.mm = old.ms = 1; delete old.mute; Object.assign(save, old, { lv: 2 });
@@ -59,7 +59,7 @@ function touchUI() {
 
 // ---------- screens ----------
 const pic = (c, z = 2, cls = '') => `<img class="px ${cls}" alt="" width="${c.width * z}" height="${c.height * z}" src="${c.dataURL || (c.dataURL = c.toDataURL())}">`;
-const face = (s, z = 3) => pic(hero(SKINS[s % SKINS.length].k, 2, 0), z);
+const face = (s, z = 3) => z > 5 ? pic(PORTA(SKINS[s % SKINS.length].k, 1), 3) : z < 3 ? pic(ICONA(SKINS[s % SKINS.length].k), z) : pic(FULLA(hero(SKINS[s % SKINS.length].k, 2, 0)), z); // the winner gets a portrait
 const medal = (b, i) => `<i class="medal m${i} ${b >> i & 1 ? 'on' : ''}" title="${['Бронза', 'Серебро', 'Золото'][i]}"></i>`;
 const MEDTXT = ['Бронза', 'Серебро', 'Золото'];
 function thumb(ar) { return memo('th' + ar, 64, 40, g => { if (ar === 'xmas') { const th = THEME.xmas; for (let y = 0; y < 3; y++) for (let x = 0; x < 4; x++) { px(g, (x + y) & 1 ? th.a : th.b, x * 16, y * 16, 16, 16); px(g, th.gr, x * 16, y * 16 + 15, 16, 1); } g.drawImage(GDA('ice'), 0, 0); g.drawImage(tile(S, 0), 0, 23); g.drawImage(tile(S, 1), 16, 23); g.drawImage(TREEA(0), 28, -3); g.drawImage(tile(H, 5), 48, 0); g.drawImage(tile(S, 2), 48, 23); return; } const th = THEME[ar], k = ar === 'fall' ? D : ar === 'shift' ? T : S; for (let y = 0; y < 3; y++) for (let x = 0; x < 4; x++) { px(g, (x + y) & 1 ? th.a : th.b, x * 16, y * 16, 16, 16); px(g, th.l, x * 16, y * 16, 16, 1); } g.drawImage(tile(H, ar === 'carrot' ? 1 : 2), 16, 0); g.drawImage(tile(H, ar === 'carrot' ? 1 : 5), 48, 0); g.drawImage(tile(k, 0), 0, 24); g.drawImage(tile(k, ar === 'fall' || ar === 'shift' ? 0 : 3), 16, 24); if (ar === 'snake') { g.drawImage(snakeArt('b', 0, 1), 44, 18); g.drawImage(snakeArt('h', 3, 0), 30, 18); } else if (ar === 'carrot') { g.drawImage(BED(CAR), 32, 22); g.drawImage(BED(CAR), 48, 22); g.drawImage(BED(HOLE), 32, 8); } else if (ar === 'mech') { px(g, '#4a5488', 32, 24, 32, 14); for (let i = 0; i < 4; i++) px(g, '#ffd02e', 35 + i * 8, 29, 4, 4); g.drawImage(bombArt('classic', 0), 40, 18); } else if (THEX[ar]) THEX[ar](g); else if (ar === 'market') g.drawImage(CARTA(), 40, 18); else for (const [x, y] of ar === 'fall' ? [[32, 8], [48, 8], [48, 24]] : [[32, 24], [48, 24], [32, 8]]) g.drawImage(tile(k, ar === 'fall' ? 4 : 6), x, y); }); }
@@ -72,15 +72,17 @@ const VOLS = [['vm', 'mm', 'Музыка'], ['vs', 'ms', 'Звуки']];
 const volHTML = () => `<div class="vols">${VOLS.map(([k, o, t]) => `<button data-a="snd" data-v="${o}"></button><label><span>${t}</span><input type="range" min="0" max="100" step="5" data-vol="${k}" value="${save[k]}" aria-label="Громкость: ${t.toLowerCase()}"></label><output></output>`).join('')}</div>`;
 function volDraw() { const u = $('.vols'); if (!u) return; VOLS.forEach(([k, o, t], i) => { const on = !save[o] && save[k] > 0, b = u.querySelectorAll('button')[i], r = u.querySelectorAll('input')[i]; b.innerHTML = pic(volArt(i, on), 2); b.setAttribute('aria-pressed', on); b.setAttribute('aria-label', (on ? 'Выключить: ' : 'Включить: ') + t.toLowerCase()); r.value = save[k]; r.style.setProperty('--v', save[k] + '%'); r.classList.toggle('off', !on); u.querySelectorAll('output')[i].textContent = on ? save[k] : 'выкл'; }); }
 const volArt = (i, on) => memo('vol' + i + on, 14, 14, g => { const P = PP(g), c = on ? '#1d1b45' : '#8d97b8'; if (i) P(c, [1, 5, 3, 4], [4, 4, 1, 6], [5, 3, 1, 8], [6, 2, 1, 10]); else P(c, [5, 1, 7, 2], [5, 1, 1, 9], [11, 1, 1, 7], [2, 9, 4, 3], [8, 7, 4, 3]); if (i && on) P(c, [8, 5, 1, 4], [10, 3, 1, 8], [12, 2, 1, 10]); if (!on) for (let q = 0; q < 12; q++) P('#ff3d63', [1 + q, 1 + q, 2, 1]); });
+const conBtn = c => btn('con', `<span>Контраст: ${save.con ? 'вкл' : 'выкл'}</span>`, c + ' ic', '', pic(EYEA(save.con), 2));
+const EYEA = on => memo('eye' + (on ? 1 : 0), 14, 12, g => { px(g, INK, 0, 0, 14, 12); px(g, on ? RIMF : '#8d97b8', 1, 1, 6, 10); px(g, on ? RIMO : '#c3cce2', 7, 1, 6, 10); px(g, INK, 4, 3, 6, 6); px(g, '#fff', 5, 4, 4, 4); });
 const btn = (a, t, cls = '', v = '', ic = '') => `<button class="b ${cls}" data-a="${a}" data-v="${v}">${ic}${t}</button>`;
 const ibtn = (a, t, cls) => btn(a, `<span>${t}</span>`, cls + ' ic', '', pic(MICO[a](), 2));
 function menu() {
   const still = App.scr === 'menu' && $('.logo'); leaveNet(); App.run = null; App.role = 'solo'; demo();
-  show('menu', `<div class="logo"></div>${SEAR ? btn('season', `<span>${(SEA ? 'Убрать ' : 'Вернуть ') + { winter: 'новогодний', hween: 'хэллоуинский', easter: 'пасхальный' }[SEAR]} вид</span>`, 'sm ic sea', '', pic(HATS[SEAR](), 2)) : ''}
-  <section class="card hero"><div class="stage"></div><div class="who"><div><label for="nm">Имя игрока</label><input id="nm" maxlength="${NICKMAX}" aria-describedby="nw" placeholder="Игрок" value="${esc(save.n)}" autocomplete="off"><p id="nw" role="status">${SKINS[save.skin].n}, медалей: ${medals()}</p></div></div>
+  show('menu', `<div class="logo"></div>${SEAR ? btn('season', `<span>${(SEA ? 'Убрать ' : 'Вернуть ') + { winter: 'новогодний', hween: 'хэллоуинский', easter: 'пасхальный' }[SEAR]} вид</span>`, 'sm ic sea', '', pic(HATS[SEAR](), 2)) : ''}${conBtn('sm sea con' + (SEAR ? '' : ' one'))}
+  <section class="card hero"><div class="stage"></div><div class="who"><div class="por" aria-hidden="true"></div><div><label for="nm">Имя игрока</label><input id="nm" maxlength="${NICKMAX}" aria-describedby="nw" placeholder="Игрок" value="${esc(save.n)}" autocomplete="off"><p id="nw" role="status">${SKINS[save.skin].n}, медалей: ${medals()}</p></div></div>
   <div class="skins">${[6, 11, 12, 13, 7, 8, 9, 10, 0, 1, 2, 3, 4, 5].map(i => [SKINS[i], i]).map(([s, i]) => `<button data-a="skin" data-v="${i}" class="${i === save.skin ? 'sel' : ''}" ${medals() < s.need ? 'disabled' : ''} aria-label="${s.n}">${face(i, 2)}${medals() < s.need ? `<small>${s.need} мед.</small>` : ''}</button>`).join('')}</div>${volHTML()}</section>
-  <nav class="card go">${ibtn('host', 'Создать комнату', 'red')}<form id="jf"><input id="code" maxlength="4" placeholder="КОД" aria-label="Код комнаты" autocomplete="off" spellcheck="false" value="${esc(hashCode())}"><button class="b yel">Войти</button></form>${ibtn('map', 'Забег с медалями', 'blue')}${ibtn('solo', 'Битва и режимы', 'grn')}${ibtn('school', 'Обучение', save.tut ? '' : 'yel new')}<div class="two">${ibtn('gearup', 'Снаряжение', '')}${ibtn('help', 'Помощь', '')}</div><p id="msg" role="status">${esc(App.msg || '')}</p></nav><p class="ver">Версия 3.4.1${SEA === 'hween' ? ', весёлого Хэллоуина!' : SEA === 'easter' ? ', светлой Пасхи!' : SEASON && (d => d.getMonth() === 11 && d.getDate() > 19 || d.getMonth() === 0 && d.getDate() < 15)(new Date()) ? ', с Новым годом!' : ''}</p>`);
-  if (!still) { LOGO.t0 = STAGE.t0 = V.t; LOGO.hue = 0; LOGO.p = []; STAGE.n = rnd(8); } App.msg = ''; drawLogo(); stageInit();
+  <nav class="card go">${ibtn('host', 'Создать комнату', 'red')}<form id="jf"><input id="code" maxlength="4" placeholder="КОД" aria-label="Код комнаты" autocomplete="off" spellcheck="false" value="${esc(hashCode())}"><button class="b yel">Войти</button></form>${ibtn('map', 'Забег с медалями', 'blue')}${ibtn('solo', 'Битва и режимы', 'grn')}${ibtn('school', 'Обучение', save.tut ? '' : 'yel new')}<div class="two">${ibtn('gearup', 'Снаряжение', '')}${ibtn('help', 'Помощь', '')}</div><p id="msg" role="status">${esc(App.msg || '')}</p></nav><p class="ver">Версия 3.5${SEA === 'hween' ? ', весёлого Хэллоуина!' : SEA === 'easter' ? ', светлой Пасхи!' : SEASON && (d => d.getMonth() === 11 && d.getDate() > 19 || d.getMonth() === 0 && d.getDate() < 15)(new Date()) ? ', с Новым годом!' : ''}</p>`);
+  if (!still) { LOGO.t0 = STAGE.t0 = V.t; LOGO.hue = 0; LOGO.p = []; STAGE.n = rnd(8); } App.msg = ''; drawLogo(); stageInit(); porInit();
   const nmsg = $('#nw').textContent;
   $('#nm').oninput = e => { const v = e.target.value, bad = nickBad(v); save.n = bad ? '' : nickTidy(v); store(); e.target.classList.toggle('bad', !!bad); $('#nw').classList.toggle('bad', !!bad); $('#nw').textContent = bad === 'link' ? 'Ссылки и контакты в имени нельзя' : bad ? 'Рекламу в имени нельзя' : nmsg; };
   $('#nm').onchange = e => { if (!nickBad(e.target.value)) e.target.value = save.n; };
@@ -134,7 +136,7 @@ function resultVs(o, w, names, x = {}) {
 }
 function pause() {
   if (App.scr === 'pause') { return ACT.resume(); } if (App.scr !== 'game') return; App.paused = !online();
-  show('pause', `<section class="card pop"><h2>${online() ? 'Меню' : 'Пауза'}</h2>${btn('resume', 'Продолжить', 'red')}${volHTML()}${document.body.classList.contains('touch') ? '' : btn('hints', save.hint === 0 ? 'Показать кнопки на экране' : 'Скрыть кнопки на экране')}${document.documentElement.requestFullscreen ? btn('full', 'Во весь экран') : ''}${btn('menu', 'Выйти в меню')}</section>`);
+  show('pause', `<section class="card pop"><h2>${online() ? 'Меню' : 'Пауза'}</h2>${btn('resume', 'Продолжить', 'red')}${volHTML()}${conBtn('')}${document.body.classList.contains('touch') ? '' : btn('hints', save.hint === 0 ? 'Показать кнопки на экране' : 'Скрыть кнопки на экране')}${document.documentElement.requestFullscreen ? btn('full', 'Во весь экран') : ''}${btn('menu', 'Выйти в меню')}</section>`);
 }
 const ACT = {
   menu, map: () => { leaveNet(); App.role = 'solo'; demo(); mapScr(); }, solo: soloScr, help: helpScr, gearup: gearScr, lvl: v => levelCard(+v),
@@ -144,6 +146,7 @@ const ACT = {
   go: v => { App.role = 'solo'; App.roster = [myInfo()]; startRun(+v, []); }, retry: () => startRun(App.run.li, App.run.up, 0), up: k => { App.run.up.push(k); const s = {}; App.G.hud && App.G.hud.forEach(a => s[a.slot] = a.sc); App.run.sc = s; startRun(App.run.li + 1, App.run.up, 1); },
   startvs: () => { App.role = 'solo'; App.roster = [myInfo()]; again(); startVs(); }, startnet: () => { again(); if (App.cfg.md === 'run') startRun(0, []); else startVs(); },
   tolobby: () => { demo(); App.G.off = 1; lobby(); pushLobby(); }, host, resume: () => { App.paused = false; show('game'); }, snd: v => { save[v] = +!save[v]; const k = v === 'mm' ? 'vm' : 'vs'; if (!save[v] && !save[k]) save[k] = 50; store(); Snd.vol(save); volDraw(); if (v === 'ms') Snd.fx('pick'); }, school,
+  con: () => { save.con = save.con ? 0 : 1; store(); if (App.scr === 'pause') { App.scr = 'game'; pause(); } else menu(); },
   hints: () => { hintSwitch(); App.scr = 'game'; pause(); },
   full: () => { (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => { }); },
   copy: (v, e) => { const t = ['peer', 'ws'].includes(Net.kind()) ? location.href.split('#')[0] + '#' + Net.code : Net.code; (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => e.textContent = 'Скопировано', () => e.textContent = t); }
@@ -250,9 +253,9 @@ function tick(now) {
 }
 function frame(now) {
   requestAnimationFrame(frame); const dt = tick(now), G = App.G; if (!G) return;
-  const me = G.a.find(a => a.slot === App.me && !a.bot); V.names = App.roster; draw(G, App.paused ? 0 : dt, me); if (App.scr === 'menu') { logoTick(); stageTick(); } if (!G.demo && me && me.tool !== App.tl) { App.tl = me.tool; $('#tr').innerHTML = pic(GDA(me.tool, 1), 1) + '<small>сменить</small>'; if (save.tool !== me.tool) { save.tool = me.tool; store(); } } if (!G.demo) hud(G, me, { w: App.wins }); hint(G, me);
+  const me = G.a.find(a => a.slot === App.me && !a.bot); V.names = App.roster; draw(G, App.paused ? 0 : dt, me); if (App.scr === 'menu') { logoTick(); stageTick(); porTick(); } if (!G.demo && me && me.tool !== App.tl) { App.tl = me.tool; $('#tr').innerHTML = pic(GDA(me.tool, 1), 1) + '<small>сменить</small>'; if (save.tool !== me.tool) { save.tool = me.tool; store(); } } if (!G.demo) hud(G, me, { w: App.wins }); hint(G, me);
 }
-V.c = $('#cv'); V.g = V.c.getContext('2d'); addEventListener('resize', resize); touchUI(); resize(); Snd.vol(save); $('#gear').onclick = pause;
+V.c = $('#cv'); V.g = V.c.getContext('2d'); addEventListener('resize', resize); touchUI(); resize(); curInit(); dragInit(); Snd.vol(save); $('#gear').onclick = pause;
 menu(); Net.find(); requestAnimationFrame(frame);
 if (document.fonts) document.fonts.load('16px "Press Start 2P"', 'BLASTMANIA').then(drawLogo).catch(() => { });
 // a hidden tab must keep hosting, so a worker keeps time when the browser stops drawing
