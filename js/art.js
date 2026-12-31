@@ -44,7 +44,6 @@ function white(c) { return c.wh || (c.wh = (() => { const [o, g] = cv(c.width, c
 // ---- characters: groceries as heroes, machines as pests ----
 const SHAPES = {
   round: [[5, 10], [3, 12], [2, 13], [1, 14], [1, 14], [1, 14], [1, 14], [1, 14], [2, 13], [3, 12], [5, 10]],
-  milk: [[5, 10], [5, 10], [4, 11], [3, 12], [2, 13], [2, 13], [2, 13], [2, 13], [2, 13], [2, 13], [4, 11]],
   berry: [[4, 11], [2, 13], [1, 14], [1, 14], [1, 14], [1, 14], [1, 14], [2, 13], [2, 13], [3, 12], [5, 10]],
   avo: [[6, 9], [5, 10], [4, 11], [3, 12], [2, 13], [1, 14], [1, 14], [1, 14], [1, 14], [2, 13], [4, 11]],
   toast: [[3, 12], [1, 14], [1, 14], [1, 14], [2, 13], [2, 13], [2, 13], [2, 13], [2, 13], [3, 12], [4, 11]],
@@ -70,11 +69,16 @@ function heroA(kind, dir, fr, el) {
     if (bot) { px(body, '#3a3f6b', 5, 18, 8, 3); px(body, ac, 5 + (fr & 1), 19, 2, 1); px(body, ac, 9 + (fr & 1), 19, 2, 1); px(body, sh, 6, 15, 6, 3); }
     else limbs(body, kind, dir, fr, m, ac, win, arms);
     if (CREW[kind]) { heroMan(g, kind, dir, fr, Y, win, body); done(); return; }
-    if (!bot && ['aero', 'dolph', 'bee'].includes(kind)) heroX(g, kind, dir, fr, Y, X, sp, HERO[kind]); else sp.forEach(([a, b], i) => {
+    if (!bot && ['aero', 'dolph', 'bee'].includes(kind)) heroX(g, kind, dir, fr, Y, X, sp, HERO[kind]); else if (kind !== 'milk') sp.forEach(([a, b], i) => {
       const y = Y + i; px(g, m, X + a, y, b - a + 1, 1); px(g, sh, X + b - 1, y, 2, 1); if (i > 8) px(g, sh, X + a, y, b - a + 1, 1);
       if (i > 0 && i < 5) px(g, li, X + a + 1, y, i < 3 ? 3 : 1, 1);
     });
-    if (kind === 'milk') { px(g, '#3d8bff', 3, Y + 4, 14 - 2, 1); px(g, '#ff4d6d', 6, Y, 6, 1); px(g, '#ffffff', 6, Y - 1, 6, 1); px(g, '#c3d6f2', 6, Y + 1, 6, 1); }
+    if (kind === 'milk') { // a tall carton with a folded roof
+      const P = PP(g), W = '#f7fbff', S = '#c3d6f2', B = '#3d8bff', D = '#2566cf'; P(W, [5, Y - 3, 8, 2]); P(S, [5, Y - 2, 8, 1]);
+      P(B, [5, Y - 1, 8, 1], [4, Y, 10, 1], [3, Y + 1, 12, 1]); P(D, [12, Y - 1, 1, 1], [12, Y, 2, 1], [12, Y + 1, 3, 1]); if (dir) P('#ff4d6d', [8, Y - 1, 2, 2]);
+      P(W, [3, Y + 2, 12, 8]); P(S, [13, Y + 2, 2, 8]); if (dir === 1) P(S, [3, Y + 2, 3, 8]); P(B, [4, Y + 10, 10, 1]);
+      if (!dir) P(B, [8, Y + 3, 2, 1], [7, Y + 4, 4, 3], [8, Y + 7, 2, 1]);
+    }
     if (kind === 'berry') { px(g, '#2fbf71', 4, Y - 1, 10, 2); px(g, '#2fbf71', 3, Y + 1, 2, 1); px(g, '#2fbf71', 8, Y + 1, 2, 1); px(g, '#2fbf71', 12, Y + 1, 2, 1); px(g, '#86efa0', 6, Y - 1, 3, 1); px(g, '#1f8a50', 8, Y - 3, 2, 2); for (const [a, b] of [[4, 3], [13, 4], [9, 2], [5, 8], [12, 8]]) px(g, '#ffe37a', a, Y + b); }
     if (kind === 'avo') { px(g, '#eefcb0', 5, Y + 4, 8, 5); px(g, '#eefcb0', 6, Y + 3, 6, 7); px(g, '#7a4a24', 8, Y - 2, 1, 2); px(g, '#2fbf71', 9, Y - 2, 3, 1); }
     if (kind === 'lemon') { px(g, '#1f8a50', 8, Y - 2, 1, 2); px(g, '#40cf5e', 9, Y - 3, 4, 2); px(g, '#abf5a8', 10, Y - 3, 2, 1); }

@@ -3,7 +3,6 @@ const bands = (g, cols, x, y, w, h) => cols.forEach((c, i) => { const a = Math.r
 const AEROC = ['#c9f5ff', '#8fe3ff', '#55c8f8', '#2fabec', '#1f95dd', '#24a5c8', '#3cc191', '#66d850', '#8bee3e', '#7bdc30', '#59bb22'], AFISH = ['#ff8a2b', '#ff5a7a', '#ffd02e', '#b45cff'];
 function heroX(g, kind, dir, fr, Y, X, sp, C) { // body of a new hero; the face is drawn later like everybody else's
   const [m, sh, li] = C, up = fr === 1 || fr === 3 || fr === 'w1' ? 1 : 0, row = (i, c, a, b) => px(g, c, X + a, Y + i, b - a + 1, 1);
-  if (kind === 'bee') { const w = '#dff7ff', k = '#9fd8f0'; if (dir === 1) { px(g, k, 2, Y - 3 - up, 6, 5); px(g, w, 3, Y - 3 - up, 4, 4); } else { px(g, k, 1, Y - 3 - up, 5, 6); px(g, k, 12, Y - 3 - up, 5, 6); px(g, w, 2, Y - 3 - up, 3, 4); px(g, w, 13, Y - 3 - up, 3, 4); } }
   if (kind === 'dolph') { if (dir === 1) { px(g, sh, 5, Y - 3, 3, 4); px(g, sh, 4, Y - 3, 2, 2); px(g, sh, 1, 14, 3, 2); px(g, sh, 1, 12 + up, 2, 2); } else { px(g, sh, 8, Y - 3, 2, 4); px(g, sh, 7, Y - 1, 4, 2); } }
   sp.forEach(([a, b], i) => {
     if (kind === 'aero') { row(i, AEROC[i], a, b); px(g, i < 6 ? '#1b7fcb' : '#3f9e2a', X + b, Y + i, 1, 1); if (i > 0 && i < 4) row(i, i === 1 ? '#ffffff' : i === 2 ? '#e4faff' : '#a9e8ff', a + 2, b - 3); return; }
