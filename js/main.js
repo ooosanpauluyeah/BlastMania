@@ -2,11 +2,12 @@
 const $ = q => document.querySelector(q), esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 let save = { n: '', skin: 6, bomb: 'classic', tool: 'trap', med: {}, best: {}, mute: 0, rec: 0 };
 try { Object.assign(save, JSON.parse(localStorage.getItem('blastmania') || '{}')); } catch (e) { }
+if (save.n && nick(save.n) !== save.n) save.n = '';
 const store = () => { try { localStorage.setItem('blastmania', JSON.stringify(save)); } catch (e) { } };
 const pop = b => (b & 1) + (b >> 1 & 1) + (b >> 2 & 1), medals = () => Object.values(save.med).reduce((s, b) => s + pop(b), 0);
 const PID = Math.random().toString(36).slice(2, 8);
 const App = { scr: 'menu', G: null, role: 'solo', run: null, vs: null, me: -1, roster: [], cfg: { md: 'vs', ar: 'random', bots: 3, lim: 120, need: 3, gm: 'std', ch: 1, sz: 'auto' }, paused: false, wins: {} };
-const myInfo = () => ({ pid: PID, n: (save.n || 'Игрок').slice(0, 10), s: save.skin, b: save.bomb, o: save.tool });
+const myInfo = () => ({ pid: PID, n: nick(save.n), s: save.skin, b: save.bomb, o: save.tool });
 const online = () => App.role !== 'solo';
 const sizeNow = () => { const n = App.roster.filter(r => !r.gone).length, z = App.cfg.sz, q = SIZES[z] ? z : n > 7 ? 'l' : n > 4 ? 'm' : 's'; return n > 4 && q === 's' ? 'm' : q; }; // more than four players never squeeze into the small arena
 const fits = (ar, z = sizeNow()) => z === 's' || !ONLYS.includes(ar);
@@ -67,11 +68,13 @@ const ibtn = (a, t, cls) => btn(a, `<span>${t}</span>`, cls + ' ic', '', pic(MIC
 function menu() {
   const still = App.scr === 'menu' && $('.logo'); leaveNet(); App.run = null; App.role = 'solo'; demo();
   show('menu', `<div class="logo"></div>
-  <section class="card hero"><div class="stage"></div><div class="who"><div><label for="nm">Имя игрока</label><input id="nm" maxlength="10" placeholder="Игрок" value="${esc(save.n)}" autocomplete="off"><p>${SKINS[save.skin].n}, медалей: ${medals()}</p></div></div>
+  <section class="card hero"><div class="stage"></div><div class="who"><div><label for="nm">Имя игрока</label><input id="nm" maxlength="${NICKMAX}" aria-describedby="nw" placeholder="Игрок" value="${esc(save.n)}" autocomplete="off"><p id="nw" role="status">${SKINS[save.skin].n}, медалей: ${medals()}</p></div></div>
   <div class="skins">${[6, 7, 0, 1, 2, 3, 4, 5].map(i => [SKINS[i], i]).map(([s, i]) => `<button data-a="skin" data-v="${i}" class="${i === save.skin ? 'sel' : ''}" ${medals() < s.need ? 'disabled' : ''} aria-label="${s.n}">${face(i, 2)}${medals() < s.need ? `<small>${s.need} мед.</small>` : ''}</button>`).join('')}</div></section>
   <nav class="card go">${ibtn('host', 'Создать комнату', 'red')}<form id="jf"><input id="code" maxlength="4" placeholder="КОД" aria-label="Код комнаты" autocomplete="off" spellcheck="false" value="${esc(hashCode())}"><button class="b yel">Войти</button></form>${ibtn('map', 'Забег с медалями', 'blue')}${ibtn('solo', 'Битва и режимы', 'grn')}<div class="two">${ibtn('gearup', 'Снаряжение', '')}${ibtn('help', 'Помощь', '')}</div><p id="msg" role="status">${esc(App.msg || '')}</p></nav><p class="ver">Версия 3.1${SEA === 'hween' ? ', весёлого Хэллоуина!' : SEA === 'easter' ? ', светлой Пасхи!' : SEASON && (d => d.getMonth() === 11 && d.getDate() > 19 || d.getMonth() === 0 && d.getDate() < 15)(new Date()) ? ', с Новым годом!' : ''}</p>`);
   if (!still) { LOGO.t0 = STAGE.t0 = V.t; LOGO.hue = 0; LOGO.p = []; STAGE.n = rnd(8); } App.msg = ''; drawLogo(); stageInit();
-  $('#nm').oninput = e => { save.n = e.target.value.trim(); store(); };
+  const nmsg = $('#nw').textContent;
+  $('#nm').oninput = e => { const v = e.target.value, bad = nickBad(v); save.n = bad ? '' : nickTidy(v); store(); e.target.classList.toggle('bad', !!bad); $('#nw').classList.toggle('bad', !!bad); $('#nw').textContent = bad === 'link' ? 'Ссылки и контакты в имени нельзя' : bad ? 'Рекламу в имени нельзя' : nmsg; };
+  $('#nm').onchange = e => { if (!nickBad(e.target.value)) e.target.value = save.n; };
   $('#code').oninput = e => { e.target.value = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''); };
   $('#jf').onsubmit = e => { e.preventDefault(); Snd.start(); join($('#code').value); };
 }
@@ -173,7 +176,7 @@ async function host() {
 function hostData(peer, d) {
   const m = d && d.P; if (!m || typeof m !== 'object' || typeof m.pid !== 'string') return;
   let p = App.roster.find(r => r.pid === m.pid);
-  if (!p) { if (App.roster.length >= MAXP) { return; } p = { pid: m.pid.slice(0, 8), peer, n: String(m.n || 'Игрок').slice(0, 10), s: abs(m.s | 0) % SKINS.length, b: BTYPES.includes(m.b) ? m.b : 'classic', o: TOOLK.includes(m.o) ? m.o : 'trap' }; if (p.pid !== m.pid) return; App.roster.push(p); Snd.fx('pick'); if (App.scr === 'modal' && !App.res) lobby(); pushLobby(); }
+  if (!p) { if (App.roster.length >= MAXP) { return; } p = { pid: m.pid.slice(0, 8), peer, n: nick(m.n), s: abs(m.s | 0) % SKINS.length, b: BTYPES.includes(m.b) ? m.b : 'classic', o: TOOLK.includes(m.o) ? m.o : 'trap' }; if (p.pid !== m.pid) return; App.roster.push(p); Snd.fx('pick'); if (App.scr === 'modal' && !App.res) lobby(); pushLobby(); }
   p.peer = peer; const q = m.q; if (!q) return; const n = v => +v || 0; p.q = { d: q.d >= 0 && q.d < 4 ? q.d | 0 : -1, b: n(q.b), u: n(q.u), q: n(q.q), r: n(q.r), em: n(q.em), ek: n(q.ek) & 3, x: n(q.x), y: n(q.y), e: n(q.e) }; if (q.g !== App.G.uid) p.q.e = -1;
   const a = !App.G.demo && App.G.a.find(a => a.remote && App.seats && App.seats[a.slot] === p.pid); if (a) { a.in = p.q; }
 }
@@ -197,7 +200,7 @@ function clientData(peer, d) {
   if (!d || !d.h || !d.L) return; if (App.hostPeer && peer !== App.hostPeer) return;
   try {
     const L = d.L; App.hostPeer = peer; clearTimeout(App.jt); App.heard = performance.now();
-    App.roster = L.R.slice(0, MAXP).map(r => ({ pid: String(r[0]), n: String(r[1]).slice(0, 10), s: r[2] | 0 })); App.wins = L.w; App.cfg = L.cfg; App.me = App.roster.findIndex(r => r.pid === PID);
+    App.roster = L.R.slice(0, MAXP).map(r => ({ pid: String(r[0]), n: nick(r[1]), s: r[2] | 0 })); if (L.res && L.res.x && L.res.x.tx && nickBad(L.res.x.tx)) L.res.x.tx = ''; App.wins = L.w; App.cfg = L.cfg; App.me = App.roster.findIndex(r => r.pid === PID);
     if (App.me < 0 && App.roster.length >= MAXP) return fail(new Error('full'));
     if (d.G) { if (!App.G || !App.G.client || App.G.uid !== d.G.uid) { setSize(d.G.sz); const G = new Game({ client: 1 }); G.uid = d.G.uid; App.G = G; G.unpack(d.G, -2); } else App.G.unpack(d.G, App.me); App.run = L.li >= 0 ? { li: L.li, up: [] } : null; }
     const key = L.s === 'lobby' ? JSON.stringify([L.R, L.cfg]) : L.s + (L.res ? L.res.id : ''); if (key === App.ls) return; App.ls = key;

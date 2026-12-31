@@ -97,7 +97,7 @@ dl>div{display:flex;justify-content:space-between;border-bottom:4px dotted #b7c4
 .logo{padding:12px;background:#2350b8;min-height:auto!important;overflow:visible}
 #ui{overflow-x:hidden}.go,.hero{overflow:clip}
 .stage{border:4px solid var(--ink);background:#e4f0fc;line-height:0;overflow:hidden}.stage canvas{width:100%;height:auto;display:block}
-.who>div{flex:1}
+.who>div{flex:1}#nm.bad{border-color:#d81f4a;background:#ffe3e9}#nw.bad{color:#b3123a;font-weight:700}
 .b.ic{display:flex;align-items:center;gap:12px;text-align:left}.b.ic img{flex:none;height:36px;width:auto;margin:-4px 0}.two .b.ic{gap:6px;font-size:20px}.two .b.ic img{height:28px}
 .b.ic span{flex:1}
 .gms button{padding:6px 2px}.gd{font-size:21px}.one{grid-template-columns:1fr!important}
