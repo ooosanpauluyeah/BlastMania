@@ -24,7 +24,7 @@ const emote = k => { inp.ek = k; act('em'); };
 addEventListener('keydown', e => {
   Snd.start(); if (e.target.matches && e.target.matches('input')) return;
   if (App.scr !== 'game') return;
-  const d = KEYD[e.code]; if (d !== undefined) { e.preventDefault(); if (!held.includes(d)) held.push(d); return; }
+  const d = KEYD[e.code]; if (d !== undefined || /^(Space|Key[EXQCRH])$/.test(e.code)) keysBack(); if (d !== undefined) { e.preventDefault(); if (!held.includes(d)) held.push(d); return; }
   if (e.repeat) return; GP.used = 0; if (e.code === 'KeyH') return hintSwitch();
   if (e.code === 'Space') { e.preventDefault(); act('b'); } else if (e.code === 'KeyE' || e.code === 'KeyX') act('u'); else if (e.code === 'KeyQ' || e.code === 'KeyC') act('q'); else if (e.code === 'KeyR' || e.code === 'Tab') { e.preventDefault(); act('r'); } else if (/^(Digit|Numpad)[1-4]$/.test(e.code)) emote(+e.code.slice(-1) - 1); else if (e.code === 'Escape') pause();
 });
@@ -81,7 +81,7 @@ function thumb(ar, th = THEMES[ar] ? ar : 'market') { // a trick of an arena in 
   });
 }
 function show(scr, html) {
-  App.scr = scr; const u = $('#ui'); u.className = scr + (u.classList.contains(scr) ? ' still' : ''); u.innerHTML = html || ''; u.hidden = scr === 'game'; $('#pad').hidden = scr !== 'game'; $('#gear').hidden = scr !== 'game'; u.scrollTop = 0; held.length = 0; stickD = -1;
+  App.scr = scr; const u = $('#ui'); u.className = scr + (u.classList.contains(scr) ? ' still' : ''); u.innerHTML = html || ''; u.hidden = scr === 'game'; $('#pad').hidden = scr !== 'game'; $('#gear').hidden = scr !== 'game'; if (scr !== 'game') $('#hb').hidden = true; u.scrollTop = 0; held.length = 0; stickD = -1;
   for (const e of u.querySelectorAll('[data-a]')) e.onclick = () => { Snd.start(); Snd.fx('ui'); ACT[e.dataset.a](e.dataset.v, e); };
   for (const e of u.querySelectorAll('[data-vol]')) { const k = e.dataset.vol, off = k === 'vm' ? 'mm' : 'ms'; e.oninput = () => { Snd.start(); save[k] = +e.value; save[off] = +e.value ? 0 : 1; store(); Snd.vol(save); volDraw(); }; e.onchange = () => { if (k === 'vs') Snd.fx('pick'); }; } volDraw();
 }
@@ -98,7 +98,7 @@ function menu() {
   show('menu', `<div class="logo"></div>${SEAR ? btn('season', `<span>${(SEA ? 'Убрать ' : 'Вернуть ') + { winter: 'новогодний', hween: 'хэллоуинский', easter: 'пасхальный' }[SEAR]} вид</span>`, 'sm ic sea', '', pic(HATS[SEAR](), 2)) : ''}${conBtn('sm sea con' + (SEAR ? '' : ' one'))}
   <section class="card hero"><div class="stage"></div><div class="who"><div class="por" aria-hidden="true"></div><div><label for="nm">Имя игрока</label><input id="nm" maxlength="${NICKMAX}" aria-describedby="nw" placeholder="Игрок" value="${esc(save.n)}" autocomplete="off"><p id="nw" role="status">${SKINS[save.skin].n}, медалей: ${medals()}</p></div></div>
   <div class="skins">${[6, 11, 12, 13, 7, 8, 9, 10, 0, 1, 2, 3, 4, 5].map(i => [SKINS[i], i]).map(([s, i]) => `<button data-a="skin" data-v="${i}" class="${i === save.skin ? 'sel' : ''}" ${medals() < s.need ? 'disabled' : ''} aria-label="${s.n}">${face(i, 2)}${medals() < s.need ? `<small>${s.need} мед.</small>` : ''}</button>`).join('')}</div>${volHTML()}</section>
-  <nav class="card go">${ibtn('host', 'Создать комнату', 'red')}<form id="jf"><input id="code" maxlength="4" placeholder="КОД" aria-label="Код комнаты" autocomplete="off" spellcheck="false" value="${esc(hashCode())}"><button class="b yel">Войти</button></form>${ibtn('map', 'Забег с медалями', 'blue')}${ibtn('solo', 'Битва и режимы', 'grn')}${ibtn('school', 'Обучение', save.tut ? '' : 'yel new')}<div class="two">${ibtn('gearup', 'Снаряжение', '')}${ibtn('help', 'Помощь', '')}</div><p id="msg" role="status">${esc(App.msg || '')}</p></nav><p class="ver">Версия 3.6${SEA === 'hween' ? ', весёлого Хэллоуина!' : SEA === 'easter' ? ', светлой Пасхи!' : SEASON && (d => d.getMonth() === 11 && d.getDate() > 19 || d.getMonth() === 0 && d.getDate() < 15)(new Date()) ? ', с Новым годом!' : ''}</p>`);
+  <nav class="card go">${ibtn('host', 'Создать комнату', 'red')}<form id="jf"><input id="code" maxlength="4" placeholder="КОД" aria-label="Код комнаты" autocomplete="off" spellcheck="false" value="${esc(hashCode())}"><button class="b yel">Войти</button></form>${ibtn('map', 'Забег с медалями', 'blue')}${ibtn('solo', 'Битва и режимы', 'grn')}${ibtn('school', 'Обучение', save.tut ? '' : 'yel new')}<div class="two">${ibtn('gearup', 'Снаряжение', '')}${ibtn('help', 'Помощь', '')}</div><p id="msg" role="status">${esc(App.msg || '')}</p></nav><p class="ver">Версия 3.6.1${SEA === 'hween' ? ', весёлого Хэллоуина!' : SEA === 'easter' ? ', светлой Пасхи!' : SEASON && (d => d.getMonth() === 11 && d.getDate() > 19 || d.getMonth() === 0 && d.getDate() < 15)(new Date()) ? ', с Новым годом!' : ''}</p>`);
   if (!still) { LOGO.t0 = STAGE.t0 = V.t; LOGO.hue = 0; LOGO.p = []; STAGE.n = rnd(8); } App.msg = ''; drawLogo(); stageInit(); porInit();
   const nmsg = $('#nw').textContent;
   $('#nm').oninput = e => { const v = e.target.value, bad = nickBad(v); save.n = bad ? '' : nickTidy(v); store(); e.target.classList.toggle('bad', !!bad); $('#nw').classList.toggle('bad', !!bad); $('#nw').textContent = bad === 'link' ? 'Ссылки и контакты в имени нельзя' : bad ? 'Рекламу в имени нельзя' : nmsg; };
@@ -155,7 +155,7 @@ function resultVs(o, w, names, x = {}) {
 }
 function pause() {
   if (App.scr === 'pause') { return ACT.resume(); } if (App.scr !== 'game') return; App.paused = !online();
-  show('pause', `<section class="card pop"><h2>${online() ? 'Меню' : 'Пауза'}</h2>${btn('resume', 'Продолжить', 'red')}${volHTML()}${conBtn('')}${document.body.classList.contains('touch') ? '' : btn('hints', save.hint === 0 ? 'Показать кнопки на экране' : 'Скрыть кнопки на экране')}${document.documentElement.requestFullscreen ? btn('full', 'Во весь экран') : ''}${btn('menu', 'Выйти в меню')}</section>`);
+  show('pause', `<section class="card pop"><h2>${online() ? 'Меню' : 'Пауза'}</h2>${btn('resume', 'Продолжить', 'red')}${volHTML()}${conBtn('')}${document.body.classList.contains('touch') ? '' : btn('hints', save.hk === 0 ? 'Показать кнопки на экране' : 'Скрыть кнопки на экране')}${document.documentElement.requestFullscreen ? btn('full', 'Во весь экран') : ''}${btn('menu', 'Выйти в меню')}</section>`);
 }
 const ACT = {
   menu, map: () => { leaveNet(); App.role = 'solo'; demo(); mapScr(); }, solo: soloScr, help: helpScr, gearup: gearScr, lvl: v => levelCard(+v),
@@ -274,7 +274,7 @@ function frame(now) {
   requestAnimationFrame(frame); const dt = tick(now), G = App.G; if (!G) return;
   const me = G.a.find(a => a.slot === App.me && !a.bot); V.names = App.roster; draw(G, App.paused ? 0 : dt, me); if (App.scr === 'menu') { logoTick(); stageTick(); porTick(); } if (!G.demo && me && me.tool !== App.tl) { App.tl = me.tool; $('#tr').innerHTML = pic(GDA(me.tool, 1), 1) + '<small>сменить</small>'; if (save.tool !== me.tool) { save.tool = me.tool; store(); } } if (!G.demo) hud(G, me, { w: App.wins }); hint(G, me);
 }
-V.c = $('#cv'); V.g = V.c.getContext('2d'); addEventListener('resize', resize); touchUI(); resize(); curInit(); dragInit(); Snd.vol(save); $('#gear').onclick = pause;
+V.c = $('#cv'); V.g = V.c.getContext('2d'); addEventListener('resize', resize); touchUI(); resize(); curInit(); dragInit(); Snd.vol(save); $('#gear').onclick = pause; $('#hb').onclick = e => { e.currentTarget.blur(); hintSwitch(); };
 menu(); Net.find(); requestAnimationFrame(frame);
 if (document.fonts) document.fonts.load('16px "Press Start 2P"', 'BLASTMANIA').then(drawLogo).catch(() => { });
 // a hidden tab must keep hosting, so a worker keeps time when the browser stops drawing
