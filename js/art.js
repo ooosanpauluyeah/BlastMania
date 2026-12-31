@@ -18,6 +18,11 @@ const THEME = {
   hween: { a: '#a48fc8', b: '#9782be', l: '#b9a7d8', gr: '#7a66a4', wall: '#ff8a2b', wl: '#ffc07a', wd: '#c4581a', out: '#7a5fae', out2: '#6e54a2', ol: '#8d73be' },
   easter: { a: '#d9f6bd', b: '#c9efaa', l: '#efffdc', gr: '#a4d884', wall: '#ff9ecb', wl: '#ffd3e8', wd: '#d9649c', out: '#c9f0ea', out2: '#b5e6df' },
   aero: { a: '#e6f8fd', b: '#d2f1fa', l: '#ffffff', gr: '#a5dcec', wall: '#eaf7fc', wl: '#ffffff', wd: '#9ccfe2', out: '#dcf4e2', out2: '#cdeed8', ol: '#f0fff2' },
+  meadow: { a: '#c5f59a', b: '#b2ec84', l: '#e4ffc8', gr: '#8fd45e', wall: '#eaf7fc', wl: '#ffffff', wd: '#8fd0ea', out: '#8fe04a', out2: '#86d844', ol: '#97e654' },
+  ocean: { a: '#a8ecf5', b: '#93e2f0', l: '#d6fbff', gr: '#62c3db', wall: '#0f6fb8', wl: '#6fd8ff', wd: '#0a4a86', out: '#1b86cc', out2: '#1a80c4', ol: '#1f8cd2' },
+  pool: { a: '#ffffff', b: '#e6f8ff', l: '#ffffff', gr: '#b5dff0', wall: '#1fb3e6', wl: '#a9f0ff', wd: '#1478b8', out: '#fff0cf', out2: '#ffe8bd', ol: '#fff8e6' },
+  candy: { a: '#ffe3f1', b: '#ffd2e8', l: '#fff6fb', gr: '#f7aed2', wall: '#ff7fb8', wl: '#ffd0e6', wd: '#d4498a', out: '#d9f7ea', out2: '#c9f1e0', ol: '#ebfdf5' },
+  choc: { a: '#f3d9b8', b: '#eacaa3', l: '#fdeed8', gr: '#cfa275', wall: '#7a452a', wl: '#b97a50', wd: '#4a2616', out: '#dcb48c', out2: '#d3a87e', ol: '#e6c39f' },
   field: { a: '#6fd06a', b: '#5fc25d', l: '#7fdc78', gr: '#55b553', wall: '#2f7fe6', wl: '#7fb8ff', wd: '#1c55ab', out: '#c4eef7', out2: '#aee3f0' }
 };
 const PROD = ['#ff4d6d', '#ffb01f', '#2fbf71', '#3d8bff', '#b15cff', '#ff7a2f', '#ff8ecf'];

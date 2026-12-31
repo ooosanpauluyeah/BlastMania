@@ -23,7 +23,10 @@ class Game {
   cartAt(x, y) { return this.ct.find(b => rd(b.x) === x && rd(b.y) === y); }
   snakeAt(x, y) { return this.sn && this.sn.s.some(s => s[0] === x && s[1] === y); }
   actAt(x, y, not) { return this.a.find(a => a.hp > 0 && a !== not && rd(a.x) === x && rd(a.y) === y); }
-  belt(x, y) { if (this.ar !== 'mech' || this.at(x, y)) return -1; return y === 3 && x > 1 && x < MX ? 1 : y === MY - 2 && x > 1 && x < MX ? 3 : -1; }
+  belt(x, y) { // where the floor carries things: 0 up, 1 right, 2 down, 3 left
+    const ar = this.ar; if (ar !== 'mech' && ar !== 'pool' && ar !== 'choc' || this.at(x, y)) return -1; const R = MX - 2, B = MY - 2;
+    if (ar === 'pool') return y > 1 && y < MY ? x === 3 ? 2 : x === R ? 0 : -1 : -1;
+    if (ar === 'choc') return y === 3 && x > 2 && x < R ? 1 : x === R && y > 2 && y < B ? 2 : y === B && x > 3 && x <= R ? 3 : x === 3 && y > 3 && y <= B ? 0 : -1; return y === 3 && x > 1 && x < MX ? 1 : y === MY - 2 && x > 1 && x < MX ? 3 : -1; }
   free(x, y) { return !this.at(x, y) && !this.bombAt(x, y) && !this.cartAt(x, y) && !this.snakeAt(x, y) && !this.solidAt(x, y) && this.gl[I(x, y)] !== 3; }
   blocked(a, x, y) {
     const c = this.at(x, y); if (!this.inside(x, y) || a.bot && this.gl[I(x, y)] === 3) return true;
@@ -33,7 +36,7 @@ class Game {
 
   // ---------- setup ----------
   build() {
-    const { ar, md } = this, gm = this.gm, dens = { race: .97, chain: .8, boss: .3, last: .42 }[gm] || { market: .5, fall: .34, shift: .3, snake: .2, carrot: .5, mech: .42, xmas: .5, glass: .3, cave: .42, village: .45, hween: .5, easter: .5, aero: .45 }[ar] || 0;
+    const { ar, md } = this, gm = this.gm, dens = { race: .97, chain: .8, boss: .3, last: .42 }[gm] || { market: .5, fall: .34, shift: .3, snake: .2, carrot: .5, mech: .42, xmas: .5, glass: .3, cave: .42, village: .45, hween: .5, easter: .5, aero: .45, meadow: .45, ocean: .45, pool: .42, candy: .5, choc: .5 }[ar] || 0;
     const near = (x, y) => starts(gm).slice(0, Math.max(4, this.np || 0)).some(([a, b]) => abs(a - x) + abs(b - y) < 3);
     for (let y = 0; y < GH; y++) for (let x = 0; x < GW; x++) {
       let k = F;
@@ -249,11 +252,11 @@ class Game {
       this.v0 = this.v[n]; this.emit('brk', x, y, c, this.v[n]); this.set(x, y, F);
       const own = this.own[n]; delete this.own[n];
       const a = this.by(q.o); if (a && !a.bot) { a.sc += 10; if (Math.random() < .25 && a.br < 9) a.br++; }
-      if (c === S && this.ar === 'aero' && this.v0 % 4 === 0) this.splash(x, y);
+      if (c === S && this.ar === 'aero' && this.v0 % 4 === 0) this.splash(x, y); if (c === S && (this.ar === 'candy' && this.v0 % 4 === 1 || this.ar === 'choc' && this.v0 % 4 === 2)) this.splash(x, y, 'glue');
       if (c === S && this.v0 === 7) this.b.push({ id: this.seq++, x, y, o: q.o, po: -1, t: .13, r: 2, k: 'classic', vx: 0, vy: 0, root: q.root });
       if (c === S && this.gm === 'treasure' && Math.random() < .4) this.dropItem(x, y, 'gem');
       if (c === B && own) this.b.push({ id: this.seq++, x, y, o: own, po: -1, t: .1, r: 1, k: 'classic', vx: 0, vy: 0, root: q.root });
-      if (c !== B && this.v0 !== 7 && Math.random() < (['xmas', 'easter', 'hween'].includes(this.ar) ? .5 : this.gm === 'treasure' || this.gm === 'chain' ? .15 : .42)) this.dropItem(x, y);
+      if (c !== B && this.v0 !== 7 && Math.random() < (['xmas', 'easter', 'hween', 'candy', 'choc'].includes(this.ar) ? .5 : this.gm === 'treasure' || this.gm === 'chain' ? .15 : .42)) this.dropItem(x, y);
       if (c === S && this.ar === 'carrot') this.regrow.push([x, y, this.t + 12]);
     } else if (c === F && this.it.some(i => i.x === x && i.y === y && i.k === 'egg' && i.t > .6)) { this.it = this.it.filter(i => i.x !== x || i.y !== y); this.emit('txt', x, y, 'ЯИЧНИЦА!', 'o'); this.emit('grow', x, y); }
     else if (c === F) this.it = this.it.filter(i => !(i.x === x && i.y === y && i.t > .6 && i.k !== 'cup' && i.k !== 'gem'));
@@ -406,7 +409,7 @@ class Game {
       }
       b.t -= dt; this.bombKind(b, dt); if (b.fl) continue; this.slide(b, dt);
       const x = rd(b.x), y = rd(b.y), d = this.belt(x, y);
-      if (d >= 0 && !b.vx && !b.vy) { const nx = x + DX[d]; if (this.free(nx, y) && !this.actAt(nx, y) || (b.x - x) * DX[d] < 0) b.x += DX[d] * 1.6 * dt; }
+      if (d >= 0 && !b.vx && !b.vy) { const nx = x + DX[d], ny = y + DY[d], q = d & 1 ? 'y' : 'x', o = rd(b[q]) - b[q], m = 1.6 * dt; b[q] += Math.max(-m, Math.min(m, o)); if (this.free(nx, ny) && !this.actAt(nx, ny) || (b.x - x) * DX[d] + (b.y - y) * DY[d] < 0) { b.x += DX[d] * m; b.y += DY[d] * m; } }
       if (b.pl && b.pl !== x + ',' + y) b.pl = 0;
       if (!b.pl) this.portal(b, x, y);
       if (b.t <= 0) this.explode(b);

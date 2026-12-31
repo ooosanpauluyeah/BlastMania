@@ -7,9 +7,12 @@ Object.assign(Game.prototype, {
     const patch = n => { for (let i = 0, q = 0; i < n * AK && q < 1200; q++) { const x = 1 + rnd(MX), y = 1 + rnd(MY); if (this.at(x, y) !== H && !corner(x, y) && !this.gdAt(x, y)) { this.set(x, y, F); this.addToy(x, y, 'ice'); i++; } } };
     if (ar === 'cave') patch(14);
     if (ar === 'village') { const e = SZ === 's' ? 0 : SZ === 'm' ? 1 : 2; for (let y = CY - 1 - e; y < CY + 2 + e; y++) for (let x = CX - 2 - e; x < CX + 3 + e; x++) { this.set(x, y, F); this.addToy(x, y, 'ice'); } for (let i = 0; i < 4 * AK; i++) this.snowball(); }
-    if (ar === 'hween') this.gs = Array.from({ length: rd(1 + AK) }, (_, i) => ({ id: this.seq++, x: CX + (i >> 1) * 3 * (i & 2 ? 1 : -1), y: CY + (i & 1 ? 2 : -2), t: 0 }));
+    if (ar === 'pool') for (let i = 0; i < 4 * AK; i++) this.snowball();
+    if (ar === 'pool' || ar === 'choc') for (let y = 1; y <= MY; y++) for (let x = 1; x <= MX; x++) { const w = this.v[I(x, y)]; if (this.at(x, y) === S) { this.set(x, y, F); if (this.belt(x, y) < 0) this.set(x, y, S, w); } }
+    if (ar === 'choc') this.set(CX, CY, H, 6);
+    if (ar === 'hween' || ar === 'ocean') this.gs = Array.from({ length: rd(1 + AK) }, (_, i) => ({ id: this.seq++, x: CX + (i >> 1) * 3 * (i & 2 ? 1 : -1), y: CY + (i & 1 ? 2 : -2), t: 0 }));
   },
-  snowball() { for (let q = 0; q < 40; q++) { const x = 2 + rnd(MX - 2), y = 2 + rnd(MY - 2); if (this.at(x, y) !== H && this.at(x, y) !== D && !this.cartAt(x, y) && !this.bombAt(x, y) && !this.actAt(x, y) && !this.solidAt(x, y) && (x !== CX || y !== CY)) { this.set(x, y, F); this.ct.push({ id: this.seq++, x, y, vx: 0, vy: 0, o: -1, k: 3 }); return; } } },
+  snowball() { for (let q = 0; q < 40; q++) { const x = 2 + rnd(MX - 2), y = 2 + rnd(MY - 2); if (this.at(x, y) !== H && this.at(x, y) !== D && !this.cartAt(x, y) && !this.bombAt(x, y) && !this.actAt(x, y) && !this.solidAt(x, y) && this.belt(x, y) < 0 && (x !== CX || y !== CY)) { this.set(x, y, F); this.ct.push({ id: this.seq++, x, y, vx: 0, vy: 0, o: -1, k: 3 }); return; } } },
   // ---------- glass ----------
   crack(x, y, t = 2.2) { const i = I(x, y); if (this.ar !== 'glass' || this.at(x, y) || this.gl[i] > 2) return; if (this.gl[i] === 2) { this.gt[i] = Math.min(this.gt[i], .9); return; } if (++this.gl[i] === 2) this.gt[i] = t; this.emit('crack', x, y); },
   hole(i) {
@@ -46,8 +49,9 @@ Object.assign(Game.prototype, {
     for (const a of this.a) if (a.hp > 0 && a.el < 2 && abs(a.x - x) < .6 && abs(a.y - y) < .6) this.hurt(a, 'icicle', -1);
   },
   // ---------- village ----------
+  ballStep(dt) { if ((this.sbT = (this.sbT === undefined ? 12 : this.sbT) - dt) < 0) { this.sbT = 10 / AK; if (this.ct.filter(c => c.k === 3).length < 4 * AK) this.snowball(); } },
   villageStep(dt) {
-    if ((this.sbT = (this.sbT === undefined ? 12 : this.sbT) - dt) < 0) { this.sbT = 10 / AK; if (this.ct.filter(c => c.k === 3).length < 4 * AK) this.snowball(); }
+    this.ballStep(dt);
     if (this.gm !== 'race' && (this.crT = (this.crT === undefined ? 9 : this.crT) - dt) < 0) { // a door opens and the villagers hand out treats
       this.crT = 17 / Math.sqrt(AK); const l = []; for (let y = 2; y < MY; y++) for (let x = 2; x < MX; x++) if (this.at(x, y) === H) { const n = [0, 1, 2, 3].map(d => [x + DX[d], y + DY[d]]).filter(c => this.free(c[0], c[1])); if (n.length > 1) l.push([x, y, n]); }
       if (!l.length) return; const [x, y, n] = pick(l); this.emit('carol', x, y); this.emit('banner', 0, 0, 'КОЛЯДКИ!'); n.slice(0, 3).forEach((c, i) => this.dropItem(c[0], c[1], i ? undefined : 'fruit'));
@@ -60,9 +64,23 @@ Object.assign(Game.prototype, {
       if (q.t > 0) { q.t -= dt; continue; } if (this.over) continue;
       const h = this.a.filter(a => !a.bot && a.hp > 0 && !(a.cu > 0)).sort((a, b) => Math.hypot(a.x - q.x, a.y - q.y) - Math.hypot(b.x - q.x, b.y - q.y))[0], dx = h ? h.x - q.x : CX - q.x, dy = h ? h.y - q.y : CY - q.y, l = Math.hypot(dx, dy) || 1, w = Math.sin(this.t * 2 + q.id) * .8, v = 1.15 * dt;
       q.x = Math.max(1, Math.min(MX, q.x + (dx / l - dy / l * w) * v)); q.y = Math.max(1, Math.min(MY, q.y + (dy / l + dx / l * w) * v));
-      if (h && l < .6 && h.inv <= 0 && !(h.star > 0)) { h.cu = 4; this.emit('boo', h.x, h.y); this.emit('txt', h.x, h.y - .4, 'БУ!', 'p'); q.x = h.x > CX ? 1 : MX; q.y = h.y > CY ? 1 : MY; q.t = 2; continue; }
-      const f = this.f.find(f => abs(f.x - q.x) < .7 && abs(f.y - q.y) < .7); if (f) { this.emit('poof', q.x, q.y); this.award(this.by(f.o), 80, 'ИЗГНАН!', q.x, q.y, 'p'); this.dropItem(rd(q.x), rd(q.y), 'fruit'); q.t = 8; q.x = pick([1, MX]); q.y = pick([1, MY]); }
+      if (h && l < .6 && h.inv <= 0 && !(h.star > 0)) { h.cu = 4; const sea = this.ar === 'ocean'; this.emit(sea ? 'sting' : 'boo', h.x, h.y); this.emit('txt', h.x, h.y - .4, sea ? 'ЖЖЖ!' : 'БУ!', 'p'); q.x = h.x > CX ? 1 : MX; q.y = h.y > CY ? 1 : MY; q.t = 2; continue; }
+      const f = this.f.find(f => abs(f.x - q.x) < .7 && abs(f.y - q.y) < .7); if (f) { this.emit('poof', q.x, q.y); this.award(this.by(f.o), 80, this.ar === 'ocean' ? 'ЛОПНУЛА!' : 'ИЗГНАН!', q.x, q.y, 'p'); this.dropItem(rd(q.x), rd(q.y), 'fruit'); q.t = 8; q.x = pick([1, MX]); q.y = pick([1, MY]); }
     }
   },
-  arenaMore(dt) { const ar = this.ar; if (ar === 'glass') this.glassStep(dt); else if (ar === 'cave') this.caveStep(dt); else if (ar === 'village') this.villageStep(dt); else if (ar === 'hween') this.ghostStep(dt); else if (ar === 'aero') this.aeroStep(dt); }
+  // ---------- hills, sweets and chocolate ----------
+  meadowStep(dt) { // the windmills speed up and blow everybody one way
+    if (this.demo || this.over || this.evk || (this.mwT = (this.mwT === undefined ? 9 : this.mwT) - dt) > 0) return;
+    this.mwT = 12; this.evk = 'wind'; this.evp = 0; this.evt = 1.8; this.evd = rnd(4); this.emit('banner', 0, 0, 'ПОРЫВ ВЕТРА!'); this.emit('alarm');
+  },
+  candyStep(dt) {
+    if (this.over || this.gm === 'race' || (this.cnT = (this.cnT === undefined ? 10 : this.cnT) - dt) > 0) return; this.cnT = 15;
+    this.emit('banner', 0, 0, 'КОНФЕТНЫЙ ДОЖДЬ!'); for (let i = 0; i < 5 * AK; i++) { const c = this.safeCell(); if (c) { this.dropItem(c[0], c[1], i % 5 ? 'fruit' : undefined); this.emit('land', c[0], c[1]); } }
+  },
+  chocStep(dt) { // the fountain in the middle spits chocolate around
+    if (this.over || this.at(CX, CY) !== H || (this.cfT = (this.cfT === undefined ? 7 : this.cfT) - dt) > 0) return; this.cfT = 11; this.emit('goo', CX, CY - 1);
+    for (let i = 0, q = 0; i < 6 * AK && q < 60; q++) { const x = CX + rnd(9) - 4, y = CY + rnd(9) - 4; if (this.inside(x, y) && !this.at(x, y) && !this.gdAt(x, y) && this.belt(x, y) < 0) { this.addToy(x, y, 'glue').w = 7; this.emit('goo', x, y, 1); i++; } }
+  },
+  arenaMore(dt) { const ar = this.ar; if (ar === 'meadow') this.meadowStep(dt); else if (ar === 'pool') this.ballStep(dt); else if (ar === 'ocean') this.ghostStep(dt); else if (ar === 'candy') { this.candyStep(dt); this.aeroStep(dt); } else if (ar === 'choc') { this.chocStep(dt); this.aeroStep(dt); }
+    if (ar === 'glass') this.glassStep(dt); else if (ar === 'cave') this.caveStep(dt); else if (ar === 'village') this.villageStep(dt); else if (ar === 'hween') this.ghostStep(dt); else if (ar === 'aero') this.aeroStep(dt); }
 });

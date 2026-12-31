@@ -32,6 +32,11 @@ const ARENAS = {
   glass: { n: 'Стекло', d: 'Стеклянный пол трескается под ногами и проваливается' },
   cave: { n: 'Ледяная пещера', d: 'С потолка падают ледышки, смотри на тени' },
   aero: { n: 'Квартира Aero', d: 'Аквариумы лопаются, на мокром полу скользко' },
+  meadow: { n: 'Холмы Aero', d: 'Ветряки гонят порывы ветра, держись крепче' },
+  ocean: { n: 'Океан Aero', d: 'Медузы путают управление, взрыв их лопает' },
+  pool: { n: 'Аквапарк Aero', d: 'Водные горки несут игроков и бомбы, мячи сбивают с ног' },
+  candy: { n: 'Леденцовая страна', d: 'Из банок льётся липкая карамель, с неба падают конфеты' },
+  choc: { n: 'Шоколадная фабрика', d: 'Шоколадная река течёт по кругу, а фонтан брызгается' },
   xmas: { n: 'Новый год', d: 'Лёд, подарки и сани Деда Мороза', se: 'winter' },
   village: { n: 'Новогодняя деревня', d: 'Каток, снежные комы и колядки', se: 'winter' },
   hween: { n: 'Хэллоуин', d: 'Привидения путают управление, огонь их прогоняет', se: 'hween' },
@@ -52,7 +57,7 @@ const GMODES = {
 const MODEAR = {}, MODEAR0 = { soccer: ['field'], treasure: ['market', 'mech', 'xmas', 'snake'], last: ['market', 'mech', 'xmas', 'snake'], race: ['market', 'mech', 'xmas'], chain: ['market', 'mech', 'xmas'], boss: ['market', 'mech', 'xmas', 'glass'] };
 function setSeason(on) { // rebuilds everything that depends on the holiday
   SEA = on ? SEAR : ''; SEASON = SEA === 'winter'; ARKEYS = Object.keys(ARENAS).filter(k => inSeason(ARENAS[k]));
-  for (const k in MODEAR0) MODEAR[k] = k === 'soccer' ? ['field'] : [...MODEAR0[k], 'aero', 'cave', 'village', 'hween', 'easter'].filter(q => inSeason(ARENAS[q]));
+  for (const k in MODEAR0) MODEAR[k] = k === 'soccer' ? ['field'] : [...MODEAR0[k], 'aero', 'meadow', 'ocean', 'pool', 'candy', 'choc', 'cave', 'village', 'hween', 'easter'].filter(q => inSeason(ARENAS[q]));
 }
 setSeason(1);
 const MODELIM = { treasure: 75, race: 90, chain: 60, boss: 600, last: 200 };
@@ -128,7 +133,12 @@ const LEVELS = [
   { a: 'village', n: 'Новогодняя деревня', open: 1, se: 'winter', g: ['cart', 3, 'Сбей 3 ботов снежным комом'], s: ['kills', 6, 'Победи 6 ботов'], m: ['dmg', 0, 'Без урона'], b: ['thief', 'fatso', 'panic'] },
   { a: 'hween', n: 'Ночь привидений', open: 1, se: 'hween', g: ['kills', 6, 'Победи 6 ботов'], s: ['fruit', 5, 'Собери 5 сладостей'], m: ['dmg', 0, 'Без урона'], b: ['saboteur', 'panic', 'hunter'] },
   { a: 'easter', n: 'Охота за яйцами', open: 1, se: 'easter', g: ['fruit', 8, 'Собери 8 угощений'], s: ['kills', 5, 'Победи 5 ботов'], m: ['dmg', 0, 'Без урона'], b: ['thief', 'grab', 'panic'] },
-  { a: 'aero', n: 'Квартира мечты', open: 1, g: ['kills', 6, 'Победи 6 ботов'], s: ['fruit', 5, 'Собери 5 фруктов'], m: ['chain', 3, 'Цепь из 3 бомб'], b: ['fatso', 'grab', 'hunter'] }
+  { a: 'aero', n: 'Квартира мечты', open: 1, g: ['kills', 6, 'Победи 6 ботов'], s: ['fruit', 5, 'Собери 5 фруктов'], m: ['chain', 3, 'Цепь из 3 бомб'], b: ['fatso', 'grab', 'hunter'] },
+  { a: 'meadow', n: 'Ветреный день', open: 1, g: ['kills', 6, 'Победи 6 ботов'], s: ['dmg', 1, 'Не больше 1 урона'], m: ['dbl', 1, 'Два бота одним взрывом'], b: ['hunter', 'panic', 'bomber'] },
+  { a: 'ocean', n: 'Двадцать тысяч бомб под водой', open: 1, g: ['survive', 60, 'Продержись 60 секунд'], s: ['kills', 5, 'Победи 5 ботов'], m: ['dmg', 0, 'Без урона'], b: ['grab', 'saboteur', 'hunter'] },
+  { a: 'pool', n: 'Вечеринка у бассейна', open: 1, g: ['kills', 6, 'Победи 6 ботов'], s: ['cart', 1, 'Сбей бота мячом'], m: ['time', 90, 'Быстрее 90 секунд'], b: ['panic', 'fatso', 'thief'] },
+  { a: 'candy', n: 'Сладкоежки', open: 1, g: ['fruit', 10, 'Собери 10 сладостей'], s: ['kills', 5, 'Победи 5 ботов'], m: ['chain', 3, 'Цепь из 3 бомб'], b: ['thief', 'panic', 'fatso'] },
+  { a: 'choc', n: 'Шоколадный цех', open: 1, g: ['kills', 7, 'Победи 7 ботов'], s: ['fruit', 5, 'Собери 5 сладостей'], m: ['dmg', 0, 'Без урона'], b: ['engineer', 'bomber', 'fatso'] }
 ];
 // garden map: F fence, c carrot, p spike plate, o target, comma = bare soil, dot = grass
 const GARDEN = ['###############', '#.....,o,.....#', '#.F...,,,...F.#', '#..FFFFpFFFF..#', '#.,Fccc,cccF,.#', '#.,FcFc,cFcF,.#', '#,,p,,,,,,,p,,#', '#.,FcFc,cFcF,.#', '#.,Fccc,cccF,.#', '#..FFFFpFFFF..#', '#.F...,,,...F.#', '#.....,,,.....#', '###############'];

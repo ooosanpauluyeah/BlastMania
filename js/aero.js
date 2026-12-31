@@ -69,7 +69,7 @@ function wallAero(g, ox, oy) { // glass panel above, little lamps and plants on 
   for (let x = 1; x < GW - 1; x++) { const X = ox + x * 16, Y = oy + (GH - 1) * 16; px(g, INK, X + 1, Y + 3, 14, 9); bands(g, ['#e9fcff', '#8fe3ff', '#2fabec'], X + 2, Y + 4, 12, 7); px(g, '#fff', X + 3 + x * 5 % 7, Y + 6, 2, 2); px(g, x & 1 ? '#8dff3a' : '#ffffff', X + 11, Y + 8, 2, 1); }
 }
 Object.assign(Game.prototype, {
-  splash(x, y) { this.emit('splash', x, y); for (const [X, Y] of [[x, y], ...[0, 1, 2, 3].map(d => [x + DX[d], y + DY[d]])]) if (this.inside(X, Y) && !this.at(X, Y) && (!this.gdAt(X, Y) || this.gdAt(X, Y).w)) this.addToy(X, Y, 'ice').w = 9; }, // a burst aquarium makes the floor wet for a while
+  splash(x, y, k = 'ice') { this.emit(k === 'ice' ? 'splash' : 'goo', x, y); for (const [X, Y] of [[x, y], ...[0, 1, 2, 3].map(d => [x + DX[d], y + DY[d]])]) if (this.inside(X, Y) && !this.at(X, Y) && this.belt(X, Y) < 0 && (!this.gdAt(X, Y) || this.gdAt(X, Y).w)) this.addToy(X, Y, k).w = 9; }, // a burst aquarium makes the floor wet for a while
   aeroStep(dt) { let dry = 0; for (const q of this.gd) if (q.w && (q.w -= dt) <= 0) { q.w = -1; dry = 1; } if (dry) this.gd = this.gd.filter(q => !(q.w < 0)); }
 });
 function bubbles(g, t) { for (let i = 0; i < 22; i++) { const h = hash(i * 7, i + 11), r = [2, 3, 3, 5, 7][h % 5], y = V.h + 20 - (h * 5 + t * (9 + h % 17)) % (V.h + 50), x = ((h * 13 + Math.sin(t * .9 + i) * 10) % V.w + V.w) % V.w; if (y > 24) g.drawImage(BUBA(r), x | 0, y | 0); } }

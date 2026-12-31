@@ -71,7 +71,7 @@ function menu() {
   show('menu', `<div class="logo"></div>${SEAR ? btn('season', `<span>${(SEA ? 'Убрать ' : 'Вернуть ') + { winter: 'новогодний', hween: 'хэллоуинский', easter: 'пасхальный' }[SEAR]} вид</span>`, 'sm ic sea', '', pic(HATS[SEAR](), 2)) : ''}
   <section class="card hero"><div class="stage"></div><div class="who"><div><label for="nm">Имя игрока</label><input id="nm" maxlength="${NICKMAX}" aria-describedby="nw" placeholder="Игрок" value="${esc(save.n)}" autocomplete="off"><p id="nw" role="status">${SKINS[save.skin].n}, медалей: ${medals()}</p></div></div>
   <div class="skins">${[6, 7, 8, 9, 10, 0, 1, 2, 3, 4, 5].map(i => [SKINS[i], i]).map(([s, i]) => `<button data-a="skin" data-v="${i}" class="${i === save.skin ? 'sel' : ''}" ${medals() < s.need ? 'disabled' : ''} aria-label="${s.n}">${face(i, 2)}${medals() < s.need ? `<small>${s.need} мед.</small>` : ''}</button>`).join('')}</div></section>
-  <nav class="card go">${ibtn('host', 'Создать комнату', 'red')}<form id="jf"><input id="code" maxlength="4" placeholder="КОД" aria-label="Код комнаты" autocomplete="off" spellcheck="false" value="${esc(hashCode())}"><button class="b yel">Войти</button></form>${ibtn('map', 'Забег с медалями', 'blue')}${ibtn('solo', 'Битва и режимы', 'grn')}<div class="two">${ibtn('gearup', 'Снаряжение', '')}${ibtn('help', 'Помощь', '')}</div><p id="msg" role="status">${esc(App.msg || '')}</p></nav><p class="ver">Версия 3.2${SEA === 'hween' ? ', весёлого Хэллоуина!' : SEA === 'easter' ? ', светлой Пасхи!' : SEASON && (d => d.getMonth() === 11 && d.getDate() > 19 || d.getMonth() === 0 && d.getDate() < 15)(new Date()) ? ', с Новым годом!' : ''}</p>`);
+  <nav class="card go">${ibtn('host', 'Создать комнату', 'red')}<form id="jf"><input id="code" maxlength="4" placeholder="КОД" aria-label="Код комнаты" autocomplete="off" spellcheck="false" value="${esc(hashCode())}"><button class="b yel">Войти</button></form>${ibtn('map', 'Забег с медалями', 'blue')}${ibtn('solo', 'Битва и режимы', 'grn')}<div class="two">${ibtn('gearup', 'Снаряжение', '')}${ibtn('help', 'Помощь', '')}</div><p id="msg" role="status">${esc(App.msg || '')}</p></nav><p class="ver">Версия 3.3${SEA === 'hween' ? ', весёлого Хэллоуина!' : SEA === 'easter' ? ', светлой Пасхи!' : SEASON && (d => d.getMonth() === 11 && d.getDate() > 19 || d.getMonth() === 0 && d.getDate() < 15)(new Date()) ? ', с Новым годом!' : ''}</p>`);
   if (!still) { LOGO.t0 = STAGE.t0 = V.t; LOGO.hue = 0; LOGO.p = []; STAGE.n = rnd(8); } App.msg = ''; drawLogo(); stageInit();
   const nmsg = $('#nw').textContent;
   $('#nm').oninput = e => { const v = e.target.value, bad = nickBad(v); save.n = bad ? '' : nickTidy(v); store(); e.target.classList.toggle('bad', !!bad); $('#nw').classList.toggle('bad', !!bad); $('#nw').textContent = bad === 'link' ? 'Ссылки и контакты в имени нельзя' : bad ? 'Рекламу в имени нельзя' : nmsg; };
@@ -143,7 +143,7 @@ const ACT = {
 // ---------- starting games ----------
 let uid = rnd(1e6);
 function newGame(o) { setSize(o.sz); const G = new Game(Object.assign({ uid: ++uid }, o)); G.build(); App.G = G; App.acc = 0; return G; }
-function demo() { const G = newGame({ md: 'vs', ar: pick(SEASON ? ['xmas', 'village', 'cave'] : SEA ? [SEA] : ['market', 'glass', 'carrot', 'mech', 'aero', 'aero']), demo: 1, cd: 0, ph: 2, bots: 0, limit: 999 }); for (let i = 0, k = rnd(8); i < 5; i++) G.addBot(BOTMIX[(k + i * 3) % 8]); App.me = -1; Snd.mode = 'menu'; }
+function demo() { const G = newGame({ md: 'vs', ar: pick(SEASON ? ['xmas', 'village', 'cave'] : SEA ? [SEA] : ['market', 'glass', 'carrot', 'mech', 'aero', 'meadow', 'ocean', 'pool', 'candy', 'choc']), demo: 1, cd: 0, ph: 2, bots: 0, limit: 999 }); for (let i = 0, k = rnd(8); i < 5; i++) G.addBot(BOTMIX[(k + i * 3) % 8]); App.me = -1; Snd.mode = 'menu'; }
 function dropGone() { // players who left free their seat; scores follow the players who stay
   if (!App.roster.some(r => r.gone)) return; const w = { '-1': App.wins[-1] || 0 }, sc = []; let n = 0;
   App.roster.forEach((r, i) => { if (!r.gone) { w[n] = App.wins[i] || 0; if (App.run && App.run.sc) sc[n] = App.run.sc[i]; n++; } });
@@ -227,7 +227,7 @@ function tick(now) {
       if (App.role === 'client' && (App.hb = (App.hb || 0) + dt) > .5) { App.hb = 0; sendMe(); }
     }
   }
-  if (!App.G.demo) Snd.mode = App.G.ph > 2 ? 'hot' : 'game'; Snd.tune = App.G.demo ? (SEA ? SAR : 'menu') : App.G.gm === 'boss' || App.G.ph === 4 ? 'boss' : App.G.ar; Snd.quiet = !!App.G.demo && App.scr !== 'game'; Snd.music();
+  if (!App.G.demo) Snd.mode = App.G.ph > 2 ? 'hot' : 'game'; Snd.tune = App.G.demo ? (SEA ? SAR : 'menu') : App.G.gm === 'boss' || App.G.ph === 4 ? 'boss' : look(App.G); Snd.quiet = !!App.G.demo && App.scr !== 'game'; Snd.music();
   return dt;
 }
 function frame(now) {
