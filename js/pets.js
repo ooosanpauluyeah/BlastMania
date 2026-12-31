@@ -31,7 +31,7 @@ Object.assign(Game.prototype, {
     a.mc = PETS[k].cd;
   },
   eggs(dt) { // one egg shows up now and then
-    if (this.demo || this.over || this.gm === 'soccer' || this.gm === 'chain') return; if ((this.eggT = (this.eggT === undefined ? 9 : this.eggT) - dt) > 0) return; const E = this.ar === 'easter'; this.eggT = E ? 13 : 30;
-    if (this.it.filter(i => i.k === 'egg').length > (E ? 2 : 0)) return; const c = this.safeCell(); if (c) { this.dropItem(c[0], c[1], 'egg'); this.emit('spawn', c[0], c[1]); }
+    if (this.demo || this.over || this.gm === 'soccer' || this.gm === 'chain') return; if ((this.eggT = (this.eggT === undefined ? 9 : this.eggT) - dt) > 0) return; const E = this.ar === 'easter'; this.eggT = (E ? 13 : 30) / AK;
+    if (this.it.filter(i => i.k === 'egg').length > (E ? 3 : 1) * AK - 1) return; const c = this.safeCell(); if (c) { this.dropItem(c[0], c[1], 'egg'); this.emit('spawn', c[0], c[1]); }
   }
 });

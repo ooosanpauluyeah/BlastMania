@@ -23,7 +23,7 @@ class Game {
   cartAt(x, y) { return this.ct.find(b => rd(b.x) === x && rd(b.y) === y); }
   snakeAt(x, y) { return this.sn && this.sn.s.some(s => s[0] === x && s[1] === y); }
   actAt(x, y, not) { return this.a.find(a => a.hp > 0 && a !== not && rd(a.x) === x && rd(a.y) === y); }
-  belt(x, y) { if (this.ar !== 'mech' || this.at(x, y)) return -1; return y === 3 && x > 1 && x < 13 ? 1 : y === 9 && x > 1 && x < 13 ? 3 : -1; }
+  belt(x, y) { if (this.ar !== 'mech' || this.at(x, y)) return -1; return y === 3 && x > 1 && x < MX ? 1 : y === MY - 2 && x > 1 && x < MX ? 3 : -1; }
   free(x, y) { return !this.at(x, y) && !this.bombAt(x, y) && !this.cartAt(x, y) && !this.snakeAt(x, y) && !this.solidAt(x, y) && this.gl[I(x, y)] !== 3; }
   blocked(a, x, y) {
     const c = this.at(x, y); if (!this.inside(x, y) || a.bot && this.gl[I(x, y)] === 3) return true;
@@ -34,7 +34,7 @@ class Game {
   // ---------- setup ----------
   build() {
     const { ar, md } = this, gm = this.gm, dens = { race: .97, chain: .8, boss: .3, last: .42 }[gm] || { market: .5, fall: .34, shift: .3, snake: .2, carrot: .5, mech: .42, xmas: .5, glass: .3, cave: .42, village: .45, hween: .5, easter: .5 }[ar] || 0;
-    const near = (x, y) => [[1, 1], [13, 1], [1, 11], [13, 11]].some(([a, b]) => abs(a - x) + abs(b - y) < 3);
+    const near = (x, y) => starts(gm).slice(0, Math.max(4, this.np || 0)).some(([a, b]) => abs(a - x) + abs(b - y) < 3);
     for (let y = 0; y < GH; y++) for (let x = 0; x < GW; x++) {
       let k = F;
       if (!this.inside(x, y)) k = H;
@@ -46,21 +46,25 @@ class Game {
       else if (!near(x, y) && Math.random() < dens) k = S;
       this.set(x, y, k, k === S && ar !== 'carrot' && Math.random() < (gm === 'chain' ? .42 : gm === 'race' ? .05 : .07) ? 7 : rnd(7));
     }
-    if (ar === 'field') for (const y of [5, 6, 7]) { this.g[I(0, y)] = F; this.g[I(14, y)] = F; }
-    if (ar === 'xmas') { this.set(7, 6, H, 6); for (let i = 0, q = 0; i < 9 && q < 200; q++) { const x = 1 + rnd(13), y = 1 + rnd(11); if (this.at(x, y) !== H && !near(x, y) && !this.gdAt(x, y)) { this.set(x, y, F); this.addToy(x, y, 'ice'); i++; } } }
+    if (ar === 'field') for (const y of [CY - 1, CY, CY + 1]) { this.g[I(0, y)] = F; this.g[I(GW - 1, y)] = F; }
+    if (ar === 'xmas') { this.set(CX, CY, H, 6); for (let i = 0, q = 0; i < 9 * AK && q < 900; q++) { const x = 1 + rnd(MX), y = 1 + rnd(MY); if (this.at(x, y) !== H && !near(x, y) && !this.gdAt(x, y)) { this.set(x, y, F); this.addToy(x, y, 'ice'); i++; } } }
     this.arenaInit();
     if (ar === 'mech') {
-      this.po = [[3, 5, 0, -1], [11, 7, 0, -1]];
-      for (const x of [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]) { this.set(x, 3, F); this.set(x, 9, F); }
-      this.set(3, 5, F); this.set(11, 7, F);
+      this.po = [[3, 5, 0, -1], [MX - 2, MY - 4, 0, -1]];
+      for (let x = 2; x < MX; x++) { this.set(x, 3, F); this.set(x, MY - 2, F); }
+      this.set(3, 5, F); this.set(MX - 2, MY - 4, F);
     }
-    if (gm !== 'race' && (ar === 'market' || ar === 'mech')) for (const [x, y] of ar === 'market' ? [[5, 3], [9, 9], [7, 7], [3, 9], [11, 3]] : [[7, 5], [7, 7]]) { this.set(x, y, F); this.ct.push({ id: this.seq++, x, y, vx: 0, vy: 0, o: -1 }); }
+    if (gm !== 'race' && (ar === 'market' || ar === 'mech')) for (const [x, y] of this.carts0(ar)) { this.set(x, y, F); this.ct.push({ id: this.seq++, x, y, vx: 0, vy: 0, o: -1 }); }
     if (ar === 'snake') { this.sn = { s: [], p: 0, d: 1, m: .3, hp: 6, grow: 0, belly: 0 }; for (let i = 0; i < 4; i++) { this.sn.s.push([9 - i, 5]); this.set(9 - i, 5, F); } }
-    if (md === 'run' && this.lv.g[0] === 'safe') { for (const [x, y] of [[7, 6], [7, 5], [7, 7], [6, 7], [8, 7], [6, 5], [8, 5]]) if (this.at(x, y) !== H || (x === 7 && y === 6)) { this.set(x, y, S, 1); this.bed[I(x, y)] = 0; } this.ct = this.ct.filter(c => c.x !== 7); this.set(7, 6, X, 3); }
-    if (this.mod === 'fuse') this.fuse = 1.5; else this.fuse = 2.3; if (gm === 'race') this.set(7, 6, F); if (gm !== 'soccer' && gm !== 'race' && md) this.presets();
+    if (md === 'run' && this.lv.g[0] === 'safe') { for (const [x, y] of [[0, 0], [0, -1], [0, 1], [-1, 1], [1, 1], [-1, -1], [1, -1]].map(q => [q[0] + CX, q[1] + CY])) if (this.at(x, y) !== H || (x === CX && y === CY)) { this.set(x, y, S, 1); this.bed[I(x, y)] = 0; } this.ct = this.ct.filter(c => abs(c.x - CX) > 1 || abs(c.y - CY) > 1); this.set(CX, CY, X, 3); }
+    if (this.mod === 'fuse') this.fuse = 1.5; else this.fuse = 2.3; if (gm === 'race') this.set(CX, CY, F); if (gm !== 'soccer' && gm !== 'race' && md) this.presets();
+  }
+  carts0(ar) { // the small arena keeps its hand-made places, the bigger ones get more at random
+    const l = ar === 'market' ? [[5, 3], [9, 9], [7, 7], [3, 9], [11, 3]] : [[7, 5], [7, 7]]; if (SZ === 's') return l;
+    const out = []; for (let q = 0; q < 300 && out.length < l.length * AK; q++) { const x = 3 + rnd(MX - 4), y = 3 + rnd(MY - 4); if (this.at(x, y) !== H && this.belt(x, y) < 0 && !out.some(c => c[0] === x && c[1] === y) && !this.po.some(p => p[0] === x && p[1] === y) && !starts(this.gm).some(c => abs(c[0] - x) + abs(c[1] - y) < 3)) out.push([x, y]); } return out;
   }
   addHuman(o) {
-    const n = this.a.filter(a => !a.bot).length, [x, y] = [[1, 1], [13, 11], [13, 1], [1, 11]][n];
+    const n = this.a.filter(a => !a.bot).length; let [x, y] = starts(this.gm)[n % MAXP]; if (!this.free(x, y)) [x, y] = this.safeCell() || [x, y];
     const a = this.mk({ x, y, slot: o.slot, skin: o.skin, name: o.name, bt: o.bt || 'classic', tool: o.tool || 'trap', up: o.up || [], hp: this.md === 'run' ? 3 : 2, mb: 2, r: 2, sp: 4.3, br: 3, tn: 2, tm: this.md === 'run' ? 1 : n + 1 });
     if (a.up.includes('trapper')) a.tn += 3;
     if (a.up.includes('magnet')) a.mg = 1e4;
@@ -68,7 +72,7 @@ class Game {
     return a;
   }
   mk(o) {
-    const a = Object.assign({ id: this.seq++, x: 1, y: 1, dir: 2, mv: 0, hp: 1, mhp: 3, mb: 1, r: 2, sp: 3, br: 0, tn: 0, tm: 9, sc: 0, inv: 0, sh: 0, gh: 0, mg: 0, cu: 0, fz: 0, tp: 0, st: 0, stt: 0, bot: '', skin: 0, name: '', bt: 'classic', tool: 'trap', up: [], in: { d: -1, b: 0, u: 0, q: 0, em: 0, ek: 0 }, le: 0, gw: 0, gc: 0, lb: 0, lu: 0, lq: 0, el: 0, slot: -1, cool: 0, fr: 0, wt: 0 }, o);
+    const a = Object.assign({ id: this.seq++, x: 1, y: 1, dir: 2, mv: 0, hp: 1, mhp: 3, mb: 1, r: 2, sp: 3, br: 0, tn: 0, tm: 15, sc: 0, inv: 0, sh: 0, gh: 0, mg: 0, cu: 0, fz: 0, tp: 0, st: 0, stt: 0, bot: '', skin: 0, name: '', bt: 'classic', tool: 'trap', up: [], in: { d: -1, b: 0, u: 0, q: 0, em: 0, ek: 0 }, le: 0, gw: 0, gc: 0, lb: 0, lu: 0, lq: 0, el: 0, slot: -1, cool: 0, fr: 0, wt: 0 }, o);
     a.rx = a.x; a.ry = a.y; this.a.push(a); return a;
   }
   addBot(type, el) {
@@ -292,16 +296,16 @@ class Game {
     if (a.left || this.over) return;
     if (!a.gw) {
       if ((a.gwT = (a.gwT || 0) + dt) < 1.3) return; a.gw = 1; a.gwT = 0; a.gc = 1; a.lb = a.in.b; a.fz = a.inv = a.sh = 0;
-      const x = Math.max(0, Math.min(14, a.x)), y = Math.max(0, Math.min(12, a.y)), m = Math.min(x, 14 - x, y, 12 - y);
-      if (m === y) this.warp(a, x, 0); else if (m === 12 - y) this.warp(a, x, 12); else this.warp(a, m === x ? 0 : 14, y);
+      const x = Math.max(0, Math.min(GW - 1, a.x)), y = Math.max(0, Math.min(GH - 1, a.y)), m = Math.min(x, GW - 1 - x, y, GH - 1 - y);
+      if (m === y) this.warp(a, x, 0); else if (m === GH - 1 - y) this.warp(a, x, GH - 1); else this.warp(a, m === x ? 0 : GW - 1, y);
       this.emit('warp', a.x, a.y); this.emit('txt', a.x, a.y, 'МЕСТЬ!', 'p'); return;
     }
     if (a.gc > 0) a.gc -= dt;
-    const d = a.in.d, q = 6.5 * dt, edge = a.y === 0 || a.y === 12, side = a.x === 0 || a.x === 14; a.mv = 0;
-    if (d >= 0) { if (d & 1 && edge) { a.x = Math.max(0, Math.min(14, a.x + DX[d] * q)); a.mv = 1; } else if (!(d & 1) && side) { a.y = Math.max(0, Math.min(12, a.y + DY[d] * q)); a.mv = 1; } }
-    const e = a.y === 0 ? 2 : a.y === 12 ? 0 : a.x === 0 ? 1 : 3; a.dir = e;
+    const d = a.in.d, q = 6.5 * dt, edge = a.y === 0 || a.y === GH - 1, side = a.x === 0 || a.x === GW - 1; a.mv = 0;
+    if (d >= 0) { if (d & 1 && edge) { a.x = Math.max(0, Math.min(GW - 1, a.x + DX[d] * q)); a.mv = 1; } else if (!(d & 1) && side) { a.y = Math.max(0, Math.min(GH - 1, a.y + DY[d] * q)); a.mv = 1; } }
+    const e = a.y === 0 ? 2 : a.y === GH - 1 ? 0 : a.x === 0 ? 1 : 3; a.dir = e;
     if (a.lb === a.in.b) return; a.lb = a.in.b; if (a.gc > 0) return;
-    const x0 = Math.max(1, Math.min(13, rd(a.x))), y0 = Math.max(1, Math.min(11, rd(a.y))); let to = null;
+    const x0 = Math.max(1, Math.min(MX, rd(a.x))), y0 = Math.max(1, Math.min(MY, rd(a.y))); let to = null;
     for (let i = 3; i < 9 && !to; i++) { const x = e & 1 ? rd(a.x) + DX[e] * i : x0, y = e & 1 ? y0 : rd(a.y) + DY[e] * i; if (this.inside(x, y) && this.free(x, y)) to = [x, y]; }
     if (!to) return; a.gc = 3.5;
     this.b.push({ id: this.seq++, x: a.x, y: a.y, o: a.id, po: -1, t: this.fuse, r: 2, k: 'classic', vx: 0, vy: 0, fl: { x0: a.x, y0: a.y, x1: to[0], y1: to[1], t: 0, T: .55 } }); this.emit('throw', a.x, a.y);
@@ -325,7 +329,7 @@ class Game {
     else {
       const q = a.in;
       if (a.remote) {
-        if (q.e === a.tp && q.x !== undefined && a.fz <= 0) { const x = Math.max(1, Math.min(13, q.x)), y = Math.max(1, Math.min(11, q.y)); if (abs(x - a.x) + abs(y - a.y) < 2.5 && (!this.blocked(a, rd(x), rd(y)) || (rd(x) === rd(a.x) && rd(y) === rd(a.y)))) { a.x = x; a.y = y; } }
+        if (q.e === a.tp && q.x !== undefined && a.fz <= 0) { const x = Math.max(1, Math.min(MX, q.x)), y = Math.max(1, Math.min(MY, q.y)); if (abs(x - a.x) + abs(y - a.y) < 2.5 && (!this.blocked(a, rd(x), rd(y)) || (rd(x) === rd(a.x) && rd(y) === rd(a.y)))) { a.x = x; a.y = y; } }
         if (q.d >= 0) a.dir = q.d; a.mv = q.d >= 0 && a.fz <= 0 ? 1 : 0;
       } else this.move(a, this.steer(a, q.d, dt), dt);
       if (a.lb !== q.b) { a.lb = q.b; this.putBomb(a); }
@@ -424,18 +428,18 @@ class Game {
     }
     this.arenaMore(dt);
     if (SLEIGH[ar] && (this.ev -= dt * s) < 0) { // the sleigh drops presents along its way
-      this.ev = SLEIGH[ar][1]; const y = 2 + rnd(9), d = rnd(2) ? 1 : -1; this.emit('santa', d, y); this.emit('banner', 0, 0, SLEIGH[ar][0]); this.gift = [3, 6, 9, 12].map((x, i) => [d > 0 ? x : 14 - x, y, .5 + i * .42]);
+      this.ev = SLEIGH[ar][1]; const y = 2 + rnd(GH - 4), d = rnd(2) ? 1 : -1; this.emit('santa', d, y); this.emit('banner', 0, 0, SLEIGH[ar][0]); this.gift = Array.from({ length: (GW - 3) / 3 | 0 }, (_, i) => i * 3 + 3).map((x, i) => [d > 0 ? x : GW - 1 - x, y, .5 + i * .42]);
     }
     if (this.gift) { for (const q of this.gift) if ((q[2] -= dt) < 0 && !q[3]) { q[3] = 1; for (const [X, Y] of [0, 1, -1, 2, -2, 3, -3, 4, -4].flatMap(o => [[q[0], q[1] + o], [q[0] + 1, q[1] + o]])) if (this.inside(X, Y) && !this.at(X, Y) && !this.it.some(i => i.x === X && i.y === Y)) { this.dropItem(X, Y, ar === 'easter' && Math.random() < .3 ? 'egg' : Math.random() < .5 ? 'fruit' : undefined); this.emit('land', X, Y); break; } } this.gift = this.gift.filter(q => !q[3]); if (!this.gift.length) this.gift = null; }
     if (ar === 'mech' || this.rows.length) {
-      if (ar === 'mech' && (this.ev -= dt * s) < 0) { this.ev = 9; const y = 1 + rnd(6) * 2; this.rows.push({ y, t: 1.6 }); this.emit('warn', 7, y); }
-      for (const r of this.rows) if ((r.t -= dt) < 0) { const root = 'r' + this.seq++; this.emit('boom', 7, r.y, 'classic', 9); for (let x = 1; x < GW - 1; x++) if (this.at(x, r.y) !== H && this.at(x, r.y) !== D && this.at(x, r.y) !== X) this.burn(x, r.y, 1, { o: -1, k: 'classic', root, life: .5 }); }
+      if (ar === 'mech' && (this.ev -= dt * s) < 0) { this.ev = 9; const y = 1 + rnd(GH >> 1) * 2; this.rows.push({ y, t: 1.6 }); this.emit('warn', CX, y); }
+      for (const r of this.rows) if ((r.t -= dt) < 0) { const root = 'r' + this.seq++; this.emit('boom', CX, r.y, 'classic', 9); for (let x = 1; x < GW - 1; x++) if (this.at(x, r.y) !== H && this.at(x, r.y) !== D && this.at(x, r.y) !== X) this.burn(x, r.y, 1, { o: -1, k: 'classic', root, life: .5 }); }
       this.rows = this.rows.filter(r => r.t >= 0);
     }
     if (ar === 'market' && this.gm !== 'race' && this.gm !== 'chain' && (this.ev -= dt * s) < 0) {
       this.ev = 16; this.emit('banner', 0, 0, 'РАСПРОДАЖА!');
       for (let i = 0; i < 5; i++) { const c = this.safeCell(); if (c) { this.dropItem(c[0], c[1], i < 3 ? 'fruit' : undefined); this.emit('land', c[0], c[1]); } }
-      if (this.ct.length < 6) { const c = this.safeCell(); if (c && !this.a.some(a => abs(a.x - c[0]) + abs(a.y - c[1]) < 2)) this.ct.push({ id: this.seq++, x: c[0], y: c[1], vx: 0, vy: 0, o: -1 }); }
+      if (this.ct.length < 6 * AK) { const c = this.safeCell(); if (c && !this.a.some(a => abs(a.x - c[0]) + abs(a.y - c[1]) < 2)) this.ct.push({ id: this.seq++, x: c[0], y: c[1], vx: 0, vy: 0, o: -1 }); }
     }
     if (this.mod === 'rain' && (this.ev2 -= dt) < 0) { this.ev2 = 2.5; const c = this.safeCell(); if (c) this.dropItem(c[0], c[1], 'fruit'); }
     if (this.lv && this.lv.g[0] === 'fruit' && this.it.filter(i => i.k === 'fruit').length < 3) { const c = this.safeCell(); if (c) this.dropItem(c[0], c[1], 'fruit'); }
@@ -443,14 +447,14 @@ class Game {
   fallRate() { return this.sudden && this.ar !== 'fall' ? 2.2 : Math.min(this.sp, 1.25); }
   fallStep(dt) { // tetrominoes come down from above and stay for good
     if ((this.fallT = (this.fallT === undefined ? 3 : this.fallT) - dt) < 0) {
-      this.fallT = Math.max(1.6, 3.3 - this.t * .012);
+      this.fallT = Math.max(1.6, 3.3 - this.t * .012) / AK;
       let best = null;
       const taken = (x, y) => !this.inside(x, y) || this.g[I(x, y)] === D || this.pc.some(p => p.c.some(c => c[0] === x && c[1] === y));
       for (let i = 0; i < 60; i++) {
-        const k = rnd(7), r = rnd(4), ox = rnd(15) - 1, oy = rnd(13) - 1;
+        const k = rnd(7), r = rnd(4), ox = rnd(GW) - 1, oy = rnd(GH) - 1;
         const c = TETRO[k].map(([x, y]) => { for (let q = 0; q < r; q++) [x, y] = [-y, x]; return [x + ox, y + oy]; }).filter(([x, y]) => !taken(x, y));
         if (!c.length) continue;
-        const edge = c.reduce((m, [x, y]) => m + Math.min(x, 14 - x, y, 12 - y), 0) / c.length;
+        const edge = c.reduce((m, [x, y]) => m + Math.min(x, GW - 1 - x, y, GH - 1 - y), 0) / c.length;
         const sc = c.length * 10 - edge * 3 + Math.random() * 9;
         if (!best || sc > best.sc) best = { sc, k, c };
       }
@@ -591,7 +595,7 @@ class Game {
       if (this.modeRules(dt, hum, live, bots)) return;
       if (this.ph === 1 && this.t > 1) { this.ph = 2; for (let i = 0; i < this.bots; i++) this.addBot(Math.random() < .05 ? 'copy' : BOTMIX[(i * 3 + (this.bseed || 0)) % BOTMIX.length]); this.had = this.bots; return; }
       if (this.t > this.limit * .55 && this.ph === 2) { this.ph = 3; this.sp = 1.6; this.emit('banner', 0, 0, 'АРЕНА УСКОРЯЕТСЯ'); }
-      if (this.t > this.limit && !this.sudden && this.gm === 'std') { this.sudden = 1; this.emit('banner', 0, 0, 'ВНЕЗАПНАЯ СМЕРТЬ'); this.fallT = 1; }
+      if (this.t > this.limit && !this.sudden && this.gm === 'std') { this.sudden = 1; this.emit('banner', 0, 0, 'ВНЕЗАПНАЯ СМЕРТЬ'); this.fallT = 1 / AK; }
       if (this.demo) { if (this.t > 40 || bots.length < 2 && this.t > 3) this.over = { w: -1, t: 0 }; return; }
       if (hum.length > 1 ? live.length < 2 : (!live.length || (this.had && this.ph > 1 && !bots.length))) this.finish({ w: live.length ? live[0].slot : -1 });
       return;
@@ -599,24 +603,24 @@ class Game {
     const L = this.lv, crowd = this.mod === 'crowd' ? 2 : 0;
     if (this.ph === 1 && this.t > 5) { this.ph = 2; this.emit('banner', 0, 0, 'БОТЫ ИДУТ!'); }
     if (this.ph === 2 && this.t > 30) { this.ph = 3; this.sp = 1.5; this.emit('banner', 0, 0, 'АРЕНА УСКОРЯЕТСЯ'); }
-    const cap = this.ph === 1 ? 1 : this.ph === 4 ? 1 : (this.ph === 3 ? 4 : 3) + crowd + (hum.length > 1 ? 1 : 0);
+    const cap = this.ph === 1 ? 1 : this.ph === 4 ? 1 : (this.ph === 3 ? 4 : 3) + crowd + (hum.length > 1 ? 1 : 0) + (hum.length > 4 ? 3 : 0);
     if ((this.spawnT -= dt) < 0 && bots.length < cap) { this.spawnT = this.ph === 1 ? 2 : 3; this.addBot(this.ph === 1 ? L.b[0] : pick(L.b)); }
     if (!live.length) return this.finish({ ok: 0 });
     if (this.t > 200) return this.finish({ ok: 0, late: 1 });
     if (this.met(L.g) && this.ph < 4) {
       if (L.nofinal) return this.win();
-      this.ph = 4; this.goalT = this.t; const e = this.addBot(pick(L.b), 1); this.boss = e ? e.id : 0; this.emit('banner', 0, 0, 'ФИНАЛ: БОСС!');
+      this.ph = 4; this.goalT = this.t; const e = this.addBot(pick(L.b), 1); this.boss = e ? e.id : 0; this.emit('banner', 0, 0, 'ФИНАЛ: БОСС!'); this.emit('boss');
     } else if (this.ph === 4 && !(this.by(this.boss) && this.by(this.boss).hp > 0)) this.win();
   }
   win() { const t = this.t; this.finish({ ok: 1, md: 1 + (this.met(this.lv.s) ? 2 : 0) + (this.met(this.lv.m) ? 4 : 0), T: rd(t) }); }
   finish(o) { for (const a of this.a) if (!a.bot && a.hp > 0 && !a.dm && this.t > 8 && (o.ok || o.w === a.slot)) this.award(a, 300, 'ИДЕАЛЬНО!', a.x, a.y - .5, 'g'); this.over = Object.assign({ t: 0 }, o); this.emit(o.ok || o.w >= 0 ? 'win' : 'lose'); }
 
-  // ---------- snapshots (must stay under 4 KB) ----------
+  // ---------- snapshots (under 4 KB on the small arena, under 15 KB on the biggest) ----------
   pack() {
     const n = v => rd(v * 100), c = v => B36[v] || '0', self = this; let g = '';
     for (let i = 0; i < N; i++) g += String.fromCharCode(40 + this.g[i] * 8 + this.v[i]);
     const o = {
-      ar: this.ar, md: this.md, mod: this.mod, li: this.li, t: n(this.t), cd: n(this.cd), ph: this.ph, g, su: this.sudden, lm: this.limit, uid: this.uid,
+      ar: this.ar, md: this.md, mod: this.mod, li: this.li, t: n(this.t), cd: n(this.cd), ph: this.ph, sz: SZ, g, su: this.sudden, lm: this.limit, uid: this.uid,
       a: this.a.map(a => [a.id, a.bot ? BOTKEYS.indexOf(a.bot) : -1, a.slot, a.skin, n(a.x), n(a.y), a.dir, a.mv, a.hp, a.el | (a.tm & 15) << 2, (a.inv > 0) | a.sh << 1 | (a.gh > 0) << 2 | (a.cu > 0) << 3 | (a.fz > 0) << 4 | (a.mg > 0) << 5 | (a.gw && a.hp <= 0) << 6 | (a.gc > 0) << 7 | (a.rv ? 1 : 0) << 8 | (a.ck > 0) << 9 | (a.star > 0) << 10 | (a.kg ? 1 : 0) << 11 | (a.mt || 0) << 12 | (a.ic ? 1 : 0) << 15 | (a.mc > 0) << 16, a.tp].concat(a.bot ? [] : [a.sc, a.mb, a.r, rd(a.sp * 100), a.br, a.tn, BTYPES.indexOf(a.bt), a.st, Math.max(0, TOOLK.indexOf(a.tool)), a.pt || 0, rd(a.sty || 0), a.brk || 0])),
       b: this.b.map(b => [b.id, n(b.x), n(b.y), rd(b.t * 10), BTYPES.indexOf(b.k), rd((b.z || 0) * 10)]),
       f: this.f.slice(-150).map(f => c(f.x) + c(f.y) + f.s + Math.max(0, FKEYS.indexOf(f.k))).join(''),
@@ -627,11 +631,12 @@ class Game {
       te: this.tet.map(t => [t.id, t.k, t.x, t.y, n(t.m), t.c.map(q => c(q[0]) + c(q[1])).join('')]),
       sn: this.sn && [n(this.sn.p), n(this.sn.m), this.sn.d || 0, this.sn.belly > 0 ? 1 : 0, this.sn.s.map(q => c(q[0]) + c(q[1])).join('')],
       bd: this.ar === 'carrot' ? this.bed.join('') : '', gl: this.ar === 'glass' ? this.gl.join('') : '', gs: this.gs.filter(q => !(q.t > 0)).map(q => [q.id, n(q.x), n(q.y)]), rw: this.rows.map(r => r.y), st: this.stat, ov: this.over,
-      fx: this.fx.slice(-16).map(f => [f.i, f.k, f.x, f.y, f.s, f.c])
+      fx: this.fx.slice(SZ === 's' ? -16 : -30).map(f => [f.i, f.k, f.x, f.y, f.s, f.c])
     };
     return o;
   }
   unpack(o, mySlot) {
+    if ((o.sz || 's') !== SZ || this.g.length !== N) { setSize(o.sz); this.g = new Uint8Array(N); this.v = new Uint8Array(N); this.bed = new Uint8Array(N); this.gl = new Uint8Array(N); }
     const p = s => parseInt(s, 36), pairs = s => (s.match(/../g) || []).map(q => [p(q[0]), p(q[1])]);
     Object.assign(this, { ar: o.ar, md: o.md, mod: o.mod, t: o.t / 100, cd: o.cd / 100, ph: o.ph, sudden: o.su, limit: o.lm, gm: o.gm, evk: EVK[o.ev[0]] || '', evp: o.ev[1], evt: o.ev[2] / 100, evd: o.ev[3], party: o.pa, s2: o.s2, stat: o.st, over: o.ov, lv: o.li >= 0 ? LEVELS[o.li] : null, li: o.li, uid: o.uid });
     for (let i = 0; i < N; i++) { const q = o.g.charCodeAt(i) - 40; this.g[i] = q >> 3; this.v[i] = q & 7; }

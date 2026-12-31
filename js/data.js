@@ -1,5 +1,9 @@
 // BLAST MANIA: constants, arenas, levels, upgrades
-const GW = 15, GH = 13, N = GW * GH;
+// The arena comes in three sizes. MX, MY: last inner column and row; CX, CY: the middle; AK: how many times bigger than the small one
+const SIZES = { s: [15, 13, 'Обычная'], m: [23, 17, 'Большая'], l: [31, 21, 'Огромная'] }, ONLYS = ['shift', 'carrot'], MAXP = 10;
+let SZ = 's', GW = 15, GH = 13, N = GW * GH, MX = 13, MY = 11, CX = 7, CY = 6, AK = 1;
+function setSize(k) { SZ = SIZES[k] ? k : 's'; [GW, GH] = SIZES[SZ]; N = GW * GH; MX = GW - 2; MY = GH - 2; CX = GW >> 1; CY = GH >> 1; AK = MX * MY / 143; }
+const starts = gm => [[1, 1], [MX, MY], [MX, 1], [1, MY], ...(gm === 'race' ? [[3, 1], [MX - 2, MY], [MX - 2, 1], [3, MY], [1, 3], [MX, MY - 2]] : [[CX, 1], [CX, MY], [1, CY], [MX, CY], [CX - 4, CY - 1], [CX + 4, CY + 1]])];
 const I = (x, y) => y * GW + x;
 const DX = [0, 1, 0, -1], DY = [-1, 0, 1, 0]; // up right down left
 // cell kinds: floor, hard, soft, built, tetris (breakable), dead block (unbreakable), safe

@@ -5,9 +5,11 @@ try { Object.assign(save, JSON.parse(localStorage.getItem('blastmania') || '{}')
 const store = () => { try { localStorage.setItem('blastmania', JSON.stringify(save)); } catch (e) { } };
 const pop = b => (b & 1) + (b >> 1 & 1) + (b >> 2 & 1), medals = () => Object.values(save.med).reduce((s, b) => s + pop(b), 0);
 const PID = Math.random().toString(36).slice(2, 8);
-const App = { scr: 'menu', G: null, role: 'solo', run: null, vs: null, me: -1, roster: [], cfg: { md: 'vs', ar: 'random', bots: 3, lim: 120, need: 3, gm: 'std', ch: 1 }, paused: false, wins: {} };
+const App = { scr: 'menu', G: null, role: 'solo', run: null, vs: null, me: -1, roster: [], cfg: { md: 'vs', ar: 'random', bots: 3, lim: 120, need: 3, gm: 'std', ch: 1, sz: 'auto' }, paused: false, wins: {} };
 const myInfo = () => ({ pid: PID, n: (save.n || 'Игрок').slice(0, 10), s: save.skin, b: save.bomb, o: save.tool });
 const online = () => App.role !== 'solo';
+const sizeNow = () => { const n = App.roster.filter(r => !r.gone).length, z = App.cfg.sz, q = SIZES[z] ? z : n > 7 ? 'l' : n > 4 ? 'm' : 's'; return n > 4 && q === 's' ? 'm' : q; }; // more than four players never squeeze into the small arena
+const fits = (ar, z = sizeNow()) => z === 's' || !ONLYS.includes(ar);
 
 // ---------- input ----------
 const held = [], inp = { d: -1, b: 0, u: 0, q: 0, r: 0, em: 0, ek: 0 };
@@ -18,7 +20,7 @@ addEventListener('keydown', e => {
   Snd.start(); if (e.target.matches && e.target.matches('input')) return;
   if (App.scr !== 'game') return;
   const d = KEYD[e.code]; if (d !== undefined) { e.preventDefault(); if (!held.includes(d)) held.push(d); return; }
-  if (e.repeat) return;
+  if (e.repeat) return; GP.used = 0; if (e.code === 'KeyH') return hintSwitch();
   if (e.code === 'Space') { e.preventDefault(); act('b'); } else if (e.code === 'KeyE' || e.code === 'KeyX') act('u'); else if (e.code === 'KeyQ' || e.code === 'KeyC') act('q'); else if (e.code === 'KeyR' || e.code === 'Tab') { e.preventDefault(); act('r'); } else if (/^(Digit|Numpad)[1-4]$/.test(e.code)) emote(+e.code.slice(-1) - 1); else if (e.code === 'Escape') pause();
 });
 addEventListener('keyup', e => { const d = KEYD[e.code], i = held.indexOf(d); if (i >= 0) held.splice(i, 1); });
@@ -29,7 +31,7 @@ function gamepad() { // any standard pad: stick or arrows, A bomb, X throw, B tr
   const l = navigator.getGamepads ? [...navigator.getGamepads()].filter(p => p && p.connected && p.buttons.length > 9) : []; const p = l[0]; if (!p) { GP.d = -1; return; }
   const b = i => !!(p.buttons[i] && p.buttons[i].pressed), [x, y] = [p.axes[0] || 0, p.axes[1] || 0];
   GP.d = b(12) ? 0 : b(15) ? 1 : b(13) ? 2 : b(14) ? 3 : Math.max(abs(x), abs(y)) < .45 ? -1 : abs(x) > abs(y) ? (x > 0 ? 1 : 3) : y > 0 ? 2 : 0;
-  const edge = (i, f) => { const v = b(i); if (v && !GP.was[i]) f(); GP.was[i] = v; }, game = App.scr === 'game';
+  if (p.buttons.some(q => q.pressed) || GP.d >= 0) GP.used = 1; const edge = (i, f) => { const v = b(i); if (v && !GP.was[i]) f(); GP.was[i] = v; }, game = App.scr === 'game';
   edge(0, () => game && act('b')); edge(2, () => game && act('u')); edge(1, () => game && act('q')); edge(4, () => game && act('r')); edge(5, () => game && act('r')); edge(3, () => game && emote(rnd(4))); edge(9, () => (game || App.scr === 'pause') && pause());
 }
 function dirNow(G, a) { // newest key wins; if it is blocked, an older one still works
@@ -86,7 +88,7 @@ function gearScr() {
   const m = medals(); show('modal', `<section class="card pop wide"><h2>Снаряжение</h2><p>Открывается за медали. У тебя ${m}.</p><h3>Первая бомба</h3><div class="opts">${BTYPES.map(k => `<button data-a="bomb" data-v="${k}" class="${save.bomb === k ? 'sel' : ''}" ${m < BOMBNEED[k] ? 'disabled' : ''}>${pic(bombArt(k, 0), 2)}<b>${BNAMES[k]}</b><small>${m < BOMBNEED[k] ? BOMBNEED[k] + ' мед.' : BDESC[k]}</small></button>`).join('')}</div><h3>Первый механизм</h3><p>В бою его можно сменить клавишей R.</p><div class="opts">${TOOLS.map(t => `<button data-a="tool" data-v="${t.k}" class="${save.tool === t.k ? 'sel' : ''}">${pic(GDA(t.k, 1), 2)}<b>${t.n}</b><small>${t.d}</small></button>`).join('')}</div>${btn('menu', 'Готово', 'red')}</section>`);
 }
 function helpScr() {
-  show('modal', `<section class="card pop wide"><h2>Как играть</h2><div class="keys"><p><kbd>WASD</kbd> или стрелки</p><p>Ходить. Упрись в бомбу, ящик, тележку или мяч, чтобы пнуть.</p><p><kbd>Пробел</kbd></p><p>Поставить бомбу.</p><p><kbd>E</kbd> или X</p><p>Бросить бомбу рядом или отбить летящую. Если бомбы нет, построить кирпич.</p><p><kbd>Q</kbd> или C</p><p>Поставить механизм.</p><p><kbd>R</kbd></p><p>Сменить механизм.</p><p><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> <kbd>4</kbd></p><p>Реакция над головой.</p></div><p>Геймпад тоже работает: A бомба, X бросок, B механизм, LB сменить механизм, Y реакция.</p>
+  show('modal', `<section class="card pop wide"><h2>Как играть</h2><div class="keys"><p><kbd>WASD</kbd> или стрелки</p><p>Ходить. Упрись в бомбу, ящик, тележку или мяч, чтобы пнуть.</p><p><kbd>Пробел</kbd></p><p>Поставить бомбу.</p><p><kbd>E</kbd> или X</p><p>Бросить бомбу рядом или отбить летящую. Если бомбы нет, построить кирпич.</p><p><kbd>Q</kbd> или C</p><p>Поставить механизм.</p><p><kbd>R</kbd></p><p>Сменить механизм.</p><p><kbd>H</kbd></p><p>Показать или скрыть кнопки на экране боя.</p><p><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> <kbd>4</kbd></p><p>Реакция над головой.</p></div><p>Геймпад тоже работает: A бомба, X бросок, B механизм, LB сменить механизм, Y реакция.</p>
   <h3>Всё можно пнуть</h3><p>Ящик улетает и сбивает ботов. Замороженный бот катится, как шар в боулинге. Красный ящик TNT взрывается и продолжает цепь. Приёмы заполняют полоску стиля: от бронзы до хаоса.</p>
   <h3>Зверята</h3><p>Найди яйцо и садись верхом. Клавиша E включает трюк, а от первого удара зверёк спасёт тебя и убежит.</p><div class="bots">${PETK.map(k => `<p>${pic(PETA(k, 1, 0), 2)}<span><b>${PETS[k].n}</b> ${PETS[k].d}</span></p>`).join('')}</div>
   <h3>Механизмы</h3><div class="bots">${TOOLS.map(t => `<p>${pic(GDA(t.k, 1), 2)}<span><b>${t.n}</b> ${t.d}</span></p>`).join('')}<p>${pic(GDA('btn'), 2)}<span><b>Кнопка</b> нажми и узнаешь</span></p></div>
@@ -96,13 +98,13 @@ function helpScr() {
   <h3>Месть</h3><p>Выбыл в классике с друзьями? Катайся по краю и кидай бомбы. Попадёшь в игрока или в трёх ботов, и вернёшься на арену. Так можно один раз за раунд.</p><h3>Тетрис</h3><p>Полосатая зона с тенью показывает, куда упадёт фигура. Чем уже рамка, тем меньше времени.</p>
   <h3>Боты</h3><div class="bots">${BOTKEYS.map(k => `<p>${pic(hero(k, 2, 0), 2)}<span><b>${BOTS[k].n}</b> ${BOTS[k].d}</span></p>`).join('')}</div><h3>Предметы</h3><div class="its">${ITKEYS.map(k => `<p>${pic(item(k, 0), 2)}${ITEMS[k].n}</p>`).join('')}</div>${btn('menu', 'Понятно', 'red')}</section>`);
 }
-const cfgHTML = (on) => { const c = App.cfg, dis = on ? '' : 'disabled'; const seg = (k, l) => `<div class="seg">${l.map(([v, t]) => `<button data-a="cfg" data-v="${k}:${v}" class="${String(c[k]) === String(v) ? 'sel' : ''}" ${dis}>${t}</button>`).join('')}</div>`;
-  return `${online() ? `<h3>Режим</h3>${seg('md', [['vs', 'Все против всех'], ['run', 'Вместе на ботов']])}` : ''}${c.md === 'vs' || !online() ? `${online() ? '' : '<h3>Режим</h3>'}<div class="ars gms">${Object.keys(GMODES).map(k => `<button data-a="cfg" data-v="gm:${k}" class="${c.gm === k ? 'sel' : ''}" ${dis}>${pic(MODEICO(k), 2)}<b>${GMODES[k].n}</b></button>`).join('')}</div><p class="gd">${GMODES[c.gm].d}.</p>${c.gm === 'soccer' ? '' : `<h3>Арена</h3><div class="ars"><button data-a="cfg" data-v="ar:random" class="${c.ar === 'random' ? 'sel' : ''}" ${dis}><span class="q">?</span><b>Случайная</b></button>${(MODEAR[c.gm] || ARKEYS).map(k => `<button data-a="cfg" data-v="ar:${k}" class="${c.ar === k ? 'sel' : ''}" ${dis}>${pic(thumb(k), 1, 'th')}<b>${ARENAS[k].n}</b></button>`).join('')}</div>`}<div class="row"><div><h3>Боты</h3>${seg('bots', [[0, '0'], [2, '2'], [3, '3'], [4, '4'], [6, '6']].slice(online() ? 0 : 1))}</div><div><h3>Раунд</h3>${seg('lim', [[60, '1 мин'], [120, '2 мин'], [180, '3 мин']])}</div></div><h3>События на арене</h3>${seg('ch', [[1, 'Пусть чудит'], [0, 'Без сюрпризов']])}` : `<p>Общий забег с первого уровня: цели и очки общие, после победы хозяин комнаты выбирает улучшение для всех.</p>`}`; };
-function soloScr() { App.role = 'solo'; App.cfg.md = 'vs'; if (!App.cfg.bots) App.cfg.bots = 3; show('modal', `<section class="card pop wide"><h2>Битва и режимы</h2>${cfgHTML(1)}${btn('startvs', 'В бой', 'red')}${btn('menu', 'Назад')}</section>`); }
+const cfgHTML = (on) => { const c = App.cfg, z = sizeNow(), dis = on ? '' : 'disabled'; const seg = (k, l) => `<div class="seg">${l.map(([v, t]) => `<button data-a="cfg" data-v="${k}:${v}" class="${String(c[k]) === String(v) ? 'sel' : ''}" ${dis}>${t}</button>`).join('')}</div>`;
+  return `${online() ? `<h3>Режим</h3>${seg('md', [['vs', 'Все против всех'], ['run', 'Вместе на ботов']])}` : ''}${c.md === 'vs' || !online() ? `${online() ? '' : '<h3>Режим</h3>'}<div class="ars gms">${Object.keys(GMODES).map(k => `<button data-a="cfg" data-v="gm:${k}" class="${c.gm === k ? 'sel' : ''}" ${dis}>${pic(MODEICO(k), 2)}<b>${GMODES[k].n}</b></button>`).join('')}</div><p class="gd">${GMODES[c.gm].d}.</p>${c.gm === 'soccer' ? '' : `<h3>Арена</h3><div class="ars"><button data-a="cfg" data-v="ar:random" class="${c.ar === 'random' ? 'sel' : ''}" ${dis}><span class="q">?</span><b>Случайная</b></button>${(MODEAR[c.gm] || ARKEYS).map(k => `<button data-a="cfg" data-v="ar:${k}" class="${c.ar === k ? 'sel' : ''}" ${fits(k) ? dis : 'disabled'}>${pic(thumb(k), 1, 'th')}<b>${ARENAS[k].n}</b>${fits(k) ? '' : '<small>только обычная</small>'}</button>`).join('')}</div>`}<h3>Размер арены</h3>${seg('sz', [['auto', 'Сама'], ...Object.keys(SIZES).map(k => [k, SIZES[k][2]])])}<p class="gd">Сейчас будет ${SIZES[z].slice(0, 2).join('×')} клеток${z === 's' ? ', до 4 игроков' : ', до 10 игроков'}.</p><div class="row"><div><h3>Боты</h3>${seg('bots', [[0, '0'], [2, '2'], [3, '3'], [4, '4'], [6, '6'], [10, '10']].slice(online() ? 0 : 1))}</div><div><h3>Раунд</h3>${seg('lim', [[60, '1 мин'], [120, '2 мин'], [180, '3 мин']])}</div></div><h3>События на арене</h3>${seg('ch', [[1, 'Пусть чудит'], [0, 'Без сюрпризов']])}` : `<p>Общий забег с первого уровня: цели и очки общие, после победы хозяин комнаты выбирает улучшение для всех.</p>`}`; };
+function soloScr() { App.role = 'solo'; App.roster = []; App.cfg.md = 'vs'; if (!App.cfg.bots) App.cfg.bots = 3; show('modal', `<section class="card pop wide"><h2>Битва и режимы</h2>${cfgHTML(1)}${btn('startvs', 'В бой', 'red')}${btn('menu', 'Назад')}</section>`); }
 function lobby() {
-  const H1 = App.role === 'host', R = App.roster; const inv = ['peer', 'ws'].includes(Net.kind());
+  const H1 = App.role === 'host', R = App.roster; if (H1 && App.cfg.ar !== 'random' && !fits(App.cfg.ar)) App.cfg.ar = 'random'; const inv = ['peer', 'ws'].includes(Net.kind());
   show('modal', `<section class="card pop wide lob"><div class="tick"><p>Код комнаты</p><strong>${esc(Net.code)}</strong><div class="bar">${[...Net.code + Net.code + Net.code].map((c, i) => `<i style="width:${2 + (c.charCodeAt(0) * (i + 3)) % 5}px"></i>`).join('')}</div>${btn('copy', inv ? 'Скопировать ссылку' : 'Скопировать код', 'sm')}</div>
-  <div class="seats">${[0, 1, 2, 3].map(i => R[i] ? `<div class="on s${i}">${face(R[i].s, 3)}<b>${esc(R[i].n)}</b><small>${i ? (R[i].pid === PID ? 'это ты' : 'в игре') : 'хозяин'}</small></div>` : `<div><span class="q">+</span><small>ждём друга</small></div>`).join('')}</div>
+  <p class="gd">Игроков: ${R.length} из ${MAXP}</p><div class="seats">${Array.from({ length: Math.min(MAXP, Math.max(4, R.length + 1)) }, (_, i) => i).map(i => R[i] ? `<div class="on s${i}">${face(R[i].s, 3)}<b>${esc(R[i].n)}</b><small>${i ? (R[i].pid === PID ? 'это ты' : 'в игре') : 'хозяин'}</small></div>` : `<div><span class="q">+</span><small>ждём друга</small></div>`).join('')}</div>
   ${H1 ? btn('startnet', 'Начать', 'red') : '<p class="wait">Ждём, когда хозяин нажмёт «Начать».</p>'}${cfgHTML(H1)}${btn('menu', 'Выйти')}</section>`);
 }
 function resultRun(o) {
@@ -119,22 +121,23 @@ function resultVs(o, w, names, x = {}) {
 }
 function pause() {
   if (App.scr === 'pause') { return ACT.resume(); } if (App.scr !== 'game') return; App.paused = !online();
-  show('pause', `<section class="card pop"><h2>${online() ? 'Меню' : 'Пауза'}</h2>${btn('resume', 'Продолжить', 'red')}${btn('mute', save.mute ? 'Включить звук' : 'Выключить звук')}${document.documentElement.requestFullscreen ? btn('full', 'Во весь экран') : ''}${btn('menu', 'Выйти в меню')}</section>`);
+  show('pause', `<section class="card pop"><h2>${online() ? 'Меню' : 'Пауза'}</h2>${btn('resume', 'Продолжить', 'red')}${btn('mute', save.mute ? 'Включить звук' : 'Выключить звук')}${document.body.classList.contains('touch') ? '' : btn('hints', save.hint === 0 ? 'Показать кнопки на экране' : 'Скрыть кнопки на экране')}${document.documentElement.requestFullscreen ? btn('full', 'Во весь экран') : ''}${btn('menu', 'Выйти в меню')}</section>`);
 }
 const ACT = {
   menu, map: () => { leaveNet(); App.role = 'solo'; demo(); mapScr(); }, solo: soloScr, help: helpScr, gearup: gearScr, lvl: v => levelCard(+v),
   skin: v => { save.skin = +v; store(); menu(); }, bomb: v => { save.bomb = v; store(); gearScr(); }, tool: v => { save.tool = v; store(); gearScr(); },
-  cfg: v => { const [k, x] = v.split(':'); App.cfg[k] = isNaN(+x) ? x : +x; if (k === 'gm') { App.cfg.need = GMODES[x].need; if (App.cfg.ar !== 'random' && !(MODEAR[x] || ARKEYS).includes(App.cfg.ar)) App.cfg.ar = 'random'; } const y = $('#ui').scrollTop; if (online()) { lobby(); pushLobby(); } else soloScr(); $('#ui').scrollTop = y; },
+  cfg: v => { const [k, x] = v.split(':'); App.cfg[k] = isNaN(+x) ? x : +x; if (k === 'gm') { App.cfg.need = GMODES[x].need; if (App.cfg.ar !== 'random' && !(MODEAR[x] || ARKEYS).includes(App.cfg.ar)) App.cfg.ar = 'random'; } if (App.cfg.ar !== 'random' && !fits(App.cfg.ar)) App.cfg.ar = 'random'; const y = $('#ui').scrollTop; if (online()) { lobby(); pushLobby(); } else soloScr(); $('#ui').scrollTop = y; },
   go: v => { App.role = 'solo'; App.roster = [myInfo()]; startRun(+v, []); }, retry: () => startRun(App.run.li, App.run.up, 0), up: k => { App.run.up.push(k); const s = {}; App.G.hud && App.G.hud.forEach(a => s[a.slot] = a.sc); App.run.sc = s; startRun(App.run.li + 1, App.run.up, 1); },
   startvs: () => { App.role = 'solo'; App.roster = [myInfo()]; App.wins = {}; startVs(); }, startnet: () => { App.wins = {}; if (App.cfg.md === 'run') startRun(0, []); else startVs(); },
   tolobby: () => { demo(); App.G.off = 1; lobby(); pushLobby(); }, host, resume: () => { App.paused = false; show('game'); }, mute: () => { save.mute = +!save.mute; store(); Snd.mute(save.mute); App.scr = 'game'; pause(); },
+  hints: () => { hintSwitch(); App.scr = 'game'; pause(); },
   full: () => { (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => { }); },
   copy: (v, e) => { const t = ['peer', 'ws'].includes(Net.kind()) ? location.href.split('#')[0] + '#' + Net.code : Net.code; (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => e.textContent = 'Скопировано', () => e.textContent = t); }
 };
 
 // ---------- starting games ----------
 let uid = rnd(1e6);
-function newGame(o) { const G = new Game(Object.assign({ uid: ++uid }, o)); G.build(); App.G = G; App.acc = 0; return G; }
+function newGame(o) { setSize(o.sz); const G = new Game(Object.assign({ uid: ++uid }, o)); G.build(); App.G = G; App.acc = 0; return G; }
 function demo() { const G = newGame({ md: 'vs', ar: pick(SEASON ? ['xmas', 'village', 'cave'] : SEA ? [SEA] : ['market', 'glass', 'carrot', 'mech', 'shift']), demo: 1, cd: 0, ph: 2, bots: 0, limit: 999 }); for (let i = 0, k = rnd(8); i < 5; i++) G.addBot(BOTMIX[(k + i * 3) % 8]); App.me = -1; Snd.mode = 'menu'; }
 function dropGone() { // players who left free their seat; scores follow the players who stay
   if (!App.roster.some(r => r.gone)) return; const w = { '-1': App.wins[-1] || 0 }, sc = []; let n = 0;
@@ -144,9 +147,9 @@ function dropGone() { // players who left free their seat; scores follow the pla
 function seat(G) { dropGone();  App.roster.forEach((p, i) => { const a = G.addHuman({ slot: i, skin: p.s, name: p.n, bt: p.b, tool: p.o, up: App.run ? App.run.up : [], sc: App.run && App.run.sc ? App.run.sc[i] : 0 }); if (p.pid !== PID) { a.remote = 1; a.in = Object.assign({ d: -1, b: 0, u: 0, q: 0, r: 0, em: 0, ek: 0 }, p.q); a.lb = a.in.b; a.lu = a.in.u; a.lq = a.in.q; } else { a.in = inp; a.lb = inp.b; a.lu = inp.u; a.lq = inp.q; App.me = i; } a.le = a.in.em || 0; a.lr = a.in.r || 0; if (!App.run && App.king === i) a.kg = 1; }); G.modeStart(); }
 function startRun(li, up, keep) {
   App.run = { li, up, sc: keep ? App.run.sc : null }; const L = LEVELS[li], mod = L.mod || (li > 2 && Math.random() < .35 ? pick(['fuse', 'rain', 'crowd', 'dark']) : null);
-  const G = newGame({ md: 'run', ar: L.a, lv: L, li, mod, chaos: li > 2 && !mod && L.a !== 'carrot' ? 1 : 0 }); seat(G); Snd.mode = 'game'; show('game'); pushLobby();
+  dropGone(); const G = newGame({ md: 'run', np: App.roster.length, sz: App.roster.length > 4 && fits(L.a, 'm') ? 'm' : 's', ar: L.a, lv: L, li, mod, chaos: li > 2 && !mod && L.a !== 'carrot' ? 1 : 0 }); seat(G); Snd.mode = 'game'; show('game'); pushLobby();
 }
-function startVs() { App.run = null; const c = App.cfg, ok = MODEAR[c.gm] || ARKEYS, ar = c.gm === 'soccer' ? 'field' : ok.includes(c.ar) ? c.ar : pick(ok.filter(k => k !== App.lastAr)), G = newGame({ md: 'vs', li: -1, ar, gm: c.gm, chaos: c.ch, bots: c.bots, bseed: rnd(8), limit: MODELIM[c.gm] || c.lim }); App.lastAr = G.ar; seat(G); Snd.mode = 'game'; show('game'); G.emit('banner', 0, 0, (c.gm === 'std' ? ARENAS[G.ar] : GMODES[c.gm]).n.toUpperCase()); pushLobby(); }
+function startVs() { App.run = null; dropGone(); const c = App.cfg, z = sizeNow(), ok = (MODEAR[c.gm] || ARKEYS).filter(k => fits(k, z)), ar = c.gm === 'soccer' ? 'field' : ok.includes(c.ar) ? c.ar : pick(ok.filter(k => k !== App.lastAr)), G = newGame({ md: 'vs', li: -1, sz: z, np: App.roster.length, ar, gm: c.gm, chaos: c.ch, bots: c.bots, bseed: rnd(8), limit: MODELIM[c.gm] || c.lim }); App.lastAr = G.ar; seat(G); Snd.mode = 'game'; show('game'); G.emit('banner', 0, 0, (c.gm === 'std' ? ARENAS[G.ar] : GMODES[c.gm]).n.toUpperCase()); pushLobby(); }
 function overCheck() {
   const G = App.G, o = G.over; if (!o || G.done) return;
   if (G.demo) { demo(); return; }
@@ -157,7 +160,7 @@ function overCheck() {
 }
 
 // ---------- online ----------
-const ERR = { noroom: 'Онлайн не подключился. На claude.ai он работает у тех, кто вошёл в аккаунт и кому открыли доступ.', offline: 'Нет связи с сервером комнат. Проверь интернет и попробуй ещё раз.', lost: 'Связь с комнатой оборвалась. Войди по коду ещё раз.', busy: 'Сервер занят. Попробуй позже.', taken: 'Такой код занят. Создай комнату ещё раз.', none: 'Комната с таким кодом не найдена.', full: 'В комнате уже четыре игрока.', gone: 'Хозяин закрыл комнату.' };
+const ERR = { noroom: 'Онлайн не подключился. На claude.ai он работает у тех, кто вошёл в аккаунт и кому открыли доступ.', offline: 'Нет связи с сервером комнат. Проверь интернет и попробуй ещё раз.', lost: 'Связь с комнатой оборвалась. Войди по коду ещё раз.', busy: 'Сервер занят. Попробуй позже.', taken: 'Такой код занят. Создай комнату ещё раз.', none: 'Комната с таким кодом не найдена.', full: 'В комнате уже десять игроков.', gone: 'Хозяин закрыл комнату.' };
 const fail = e => { leaveNet(); App.msg = ERR[e.message] || ERR.offline; menu(); };
 function leaveNet() { clearTimeout(App.jt); if (Net.t || online()) Net.close(); App.role = 'solo'; App.roster = []; App.hostPeer = null; App.res = null; }
 const busy = t => { const m = $('#msg'); if (m) m.textContent = t; };
@@ -170,7 +173,7 @@ async function host() {
 function hostData(peer, d) {
   const m = d && d.P; if (!m || typeof m !== 'object' || typeof m.pid !== 'string') return;
   let p = App.roster.find(r => r.pid === m.pid);
-  if (!p) { if (App.roster.length > 3) { return; } p = { pid: m.pid.slice(0, 8), peer, n: String(m.n || 'Игрок').slice(0, 10), s: abs(m.s | 0) % SKINS.length, b: BTYPES.includes(m.b) ? m.b : 'classic', o: TOOLK.includes(m.o) ? m.o : 'trap' }; if (p.pid !== m.pid) return; App.roster.push(p); Snd.fx('pick'); if (App.scr === 'modal' && !App.res) lobby(); pushLobby(); }
+  if (!p) { if (App.roster.length >= MAXP) { return; } p = { pid: m.pid.slice(0, 8), peer, n: String(m.n || 'Игрок').slice(0, 10), s: abs(m.s | 0) % SKINS.length, b: BTYPES.includes(m.b) ? m.b : 'classic', o: TOOLK.includes(m.o) ? m.o : 'trap' }; if (p.pid !== m.pid) return; App.roster.push(p); Snd.fx('pick'); if (App.scr === 'modal' && !App.res) lobby(); pushLobby(); }
   p.peer = peer; const q = m.q; if (!q) return; const n = v => +v || 0; p.q = { d: q.d >= 0 && q.d < 4 ? q.d | 0 : -1, b: n(q.b), u: n(q.u), q: n(q.q), r: n(q.r), em: n(q.em), ek: n(q.ek) & 3, x: n(q.x), y: n(q.y), e: n(q.e) }; if (q.g !== App.G.uid) p.q.e = -1;
   const a = !App.G.demo && App.G.a.find(a => a.remote && App.seats && App.seats[a.slot] === p.pid); if (a) { a.in = p.q; }
 }
@@ -182,7 +185,7 @@ function pushLobby() {
   App.L = { s: App.res ? 'res' : play ? 'game' : 'lobby', res: App.res, cfg: App.cfg, w: App.wins, R: App.roster.map(r => [r.pid, r.n, r.s]), li: App.run ? App.run.li : -1 }; Net.send({ h: 1, L: App.L, G: play ? packed() : null });
 }
 const enc = new TextEncoder(), size = o => enc.encode(JSON.stringify(o)).length;
-function packed() { const o = App.G.pack(); let room = 3900 - size(App.L || {}) - 40, n = size(o); while (n > room && o.fx.length) { o.fx.shift(); n = size(o); } if (n > room) { o.f = o.f.slice(0, 160); n = size(o); } if (n > room) { o.i = o.i.slice(0, 80); o.tr = ''; } return o; }
+function packed() { const o = App.G.pack(); let room = (Net.kind() === 'room' ? 3900 : 15000) - size(App.L || {}) - 40, n = size(o); while (n > room && o.fx.length) { o.fx.shift(); n = size(o); } if (n > room) { o.f = o.f.slice(0, 160); n = size(o); } if (n > room) { o.i = o.i.slice(0, 80); o.tr = ''; } return o; }
 async function join(code) {
   code = code.toUpperCase(); if (code.length !== 4) return busy('Код состоит из четырёх букв или цифр.'); if (App.wait) return; App.wait = 1; busy('Ищем комнату ' + code + '…');
   Net.onData = clientData; Net.onLeft = p => { if (p === App.hostPeer) fail(new Error('gone')); }; Net.onDown = e => fail(new Error(e || 'noroom'));
@@ -194,9 +197,9 @@ function clientData(peer, d) {
   if (!d || !d.h || !d.L) return; if (App.hostPeer && peer !== App.hostPeer) return;
   try {
     const L = d.L; App.hostPeer = peer; clearTimeout(App.jt); App.heard = performance.now();
-    App.roster = L.R.slice(0, 4).map(r => ({ pid: String(r[0]), n: String(r[1]).slice(0, 10), s: r[2] | 0 })); App.wins = L.w; App.cfg = L.cfg; App.me = App.roster.findIndex(r => r.pid === PID);
-    if (App.me < 0 && App.roster.length > 3) return fail(new Error('full'));
-    if (d.G) { if (!App.G || !App.G.client || App.G.uid !== d.G.uid) { const G = new Game({ client: 1 }); G.uid = d.G.uid; App.G = G; G.unpack(d.G, -2); } else App.G.unpack(d.G, App.me); App.run = L.li >= 0 ? { li: L.li, up: [] } : null; }
+    App.roster = L.R.slice(0, MAXP).map(r => ({ pid: String(r[0]), n: String(r[1]).slice(0, 10), s: r[2] | 0 })); App.wins = L.w; App.cfg = L.cfg; App.me = App.roster.findIndex(r => r.pid === PID);
+    if (App.me < 0 && App.roster.length >= MAXP) return fail(new Error('full'));
+    if (d.G) { if (!App.G || !App.G.client || App.G.uid !== d.G.uid) { setSize(d.G.sz); const G = new Game({ client: 1 }); G.uid = d.G.uid; App.G = G; G.unpack(d.G, -2); } else App.G.unpack(d.G, App.me); App.run = L.li >= 0 ? { li: L.li, up: [] } : null; }
     const key = L.s === 'lobby' ? JSON.stringify([L.R, L.cfg]) : L.s + (L.res ? L.res.id : ''); if (key === App.ls) return; App.ls = key;
     if (L.s === 'game') { Snd.mode = 'game'; show('game'); } else if (L.s === 'lobby') { if (!App.G || App.G.client) demo(); App.me = App.roster.findIndex(r => r.pid === PID); lobby(); } else if (L.res.k === 'run') resultRun(L.res.o); else resultVs(L.res.o, L.w, App.roster, L.res.x);
   } catch (e) { console.warn('bad packet', e); }
@@ -219,12 +222,12 @@ function tick(now) {
       if (App.role === 'client' && (App.hb = (App.hb || 0) + dt) > .5) { App.hb = 0; sendMe(); }
     }
   }
-  if (!App.G.demo) Snd.mode = App.G.ph > 2 ? 'hot' : 'game'; Snd.tune = App.G.demo ? SAR : App.G.ar; Snd.quiet = !!App.G.demo && App.scr !== 'game'; Snd.music();
+  if (!App.G.demo) Snd.mode = App.G.ph > 2 ? 'hot' : 'game'; Snd.tune = App.G.demo ? (SEA ? SAR : 'menu') : App.G.gm === 'boss' || App.G.ph === 4 ? 'boss' : App.G.ar; Snd.quiet = !!App.G.demo && App.scr !== 'game'; Snd.music();
   return dt;
 }
 function frame(now) {
   requestAnimationFrame(frame); const dt = tick(now), G = App.G; if (!G) return;
-  const me = G.a.find(a => a.slot === App.me && !a.bot); V.names = App.roster; draw(G, App.paused ? 0 : dt, me); if (App.scr === 'menu') { logoTick(); stageTick(); } if (!G.demo && me && me.tool !== App.tl) { App.tl = me.tool; $('#tr').innerHTML = pic(GDA(me.tool, 1), 2); if (save.tool !== me.tool) { save.tool = me.tool; store(); } } if (!G.demo) hud(G, me, { w: App.wins });
+  const me = G.a.find(a => a.slot === App.me && !a.bot); V.names = App.roster; draw(G, App.paused ? 0 : dt, me); if (App.scr === 'menu') { logoTick(); stageTick(); } if (!G.demo && me && me.tool !== App.tl) { App.tl = me.tool; $('#tr').innerHTML = pic(GDA(me.tool, 1), 1) + '<small>сменить</small>'; if (save.tool !== me.tool) { save.tool = me.tool; store(); } } if (!G.demo) hud(G, me, { w: App.wins }); hint(G, me);
 }
 V.c = $('#cv'); V.g = V.c.getContext('2d'); addEventListener('resize', resize); touchUI(); resize(); Snd.mute(save.mute); $('#gear').onclick = pause;
 menu(); Net.find(); requestAnimationFrame(frame);

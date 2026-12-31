@@ -15,9 +15,9 @@ Object.assign(Game.prototype, {
   solidAt(x, y) { return this.gd.find(g => g.x === x && g.y === y && SOLID[g.k]); },
   addToy(x, y, k, d = 0, o = -1, tm = -1) { this.gd = this.gd.filter(g => g.x !== x || g.y !== y); const g = { x, y, k, d, o, tm, t: 0, n: 0 }; this.gd.push(g); return g; },
   presets() { // every shop floor has a few toys of its own
-    const want = { market: ['spring', 'spring', 'btn'], fall: ['spring', 'btn'], snake: ['spring', 'spring', 'btn'], mech: ['fan', 'fan', 'mirror', 'btn'], glass: ['spring', 'spring', 'spring'], cave: ['spring', 'btn'], village: ['spring', 'btn'], hween: ['spring', 'btn', 'fan'], easter: ['spring', 'spring', 'btn'] }[this.ar] || []; if (this.gm === 'chain') want.push('btn');
+    const want = { market: ['spring', 'spring', 'btn'], fall: ['spring', 'btn'], snake: ['spring', 'spring', 'btn'], mech: ['fan', 'fan', 'mirror', 'btn'], glass: ['spring', 'spring', 'spring'], cave: ['spring', 'btn'], village: ['spring', 'btn'], hween: ['spring', 'btn', 'fan'], easter: ['spring', 'spring', 'btn'] }[this.ar] || []; if (this.gm === 'chain') want.push('btn'); for (let i = want.length * (AK - 1) * .7 | 0; i > 0; i--) want.push(pick(want));
     for (const k of want) for (let q = 0; q < 40; q++) {
-      const x = 3 + rnd(9), y = 2 + rnd(9); if (this.at(x, y) === H || this.at(x, y) === X || this.gdAt(x, y) || this.cartAt(x, y) || this.snakeAt(x, y) || this.belt(x, y) >= 0 || this.po.some(p => p[0] === x && p[1] === y) || (x === 7 && y === 6)) continue;
+      const x = 3 + rnd(GW - 6), y = 2 + rnd(GH - 4); if (this.at(x, y) === H || this.at(x, y) === X || this.gdAt(x, y) || this.cartAt(x, y) || this.snakeAt(x, y) || this.belt(x, y) >= 0 || this.po.some(p => p[0] === x && p[1] === y) || (x === CX && y === CY)) continue;
       this.set(x, y, F); this.addToy(x, y, k, rnd(4)); break;
     }
   },
@@ -32,8 +32,8 @@ Object.assign(Game.prototype, {
     if (!to) return 0; this.emit('leap', a.x, a.y, a.id, to[0] + ',' + to[1]); this.warp(a, to[0], to[1]); a.inv = Math.max(a.inv, .45); return 1;
   },
   fly(b, d, n, z) { // send a bomb through the air to the first free cell n steps away
-    const x = Math.max(1, Math.min(13, rd(b.x))), y = Math.max(1, Math.min(11, rd(b.y))); let to = null;
-    for (let i = n; i < 14 && !to; i++) { const X = x + DX[d] * i, Y = y + DY[d] * i; if (!this.inside(X, Y)) break; if (this.free(X, Y)) to = [X, Y]; }
+    const x = Math.max(1, Math.min(MX, rd(b.x))), y = Math.max(1, Math.min(MY, rd(b.y))); let to = null;
+    for (let i = n; i < GW && !to; i++) { const X = x + DX[d] * i, Y = y + DY[d] * i; if (!this.inside(X, Y)) break; if (this.free(X, Y)) to = [X, Y]; }
     for (let i = n - 1; i > 0 && !to; i--) { const X = x + DX[d] * i, Y = y + DY[d] * i; if (this.inside(X, Y) && this.free(X, Y)) to = [X, Y]; }
     if (!to) return 0; const l = abs(to[0] - b.x) + abs(to[1] - b.y); b.fl = { x0: b.x, y0: b.y, x1: to[0], y1: to[1], t: 0, T: .2 + .07 * l, h: z }; b.vx = b.vy = 0; b.bo = null; return 1;
   },
@@ -83,7 +83,7 @@ Object.assign(Game.prototype, {
   },
   // ---------- kicking the furniture ----------
   kickBox(x, y, dx, dy, o, v = 7) {
-    const k = this.at(x, y); if (![S, B, T].includes(k) || !this.free(x + dx, y + dy) || this.ct.length > 11) return 0;
+    const k = this.at(x, y); if (![S, B, T].includes(k) || !this.free(x + dx, y + dy) || this.ct.length > 11 * AK) return 0;
     const vv = this.v[I(x, y)]; this.set(x, y, F); delete this.own[I(x, y)]; this.ct.push({ id: this.seq++, x, y, vx: dx * v, vy: dy * v, o, k: 1, c: k, v: vv }); this.emit('kick', x, y); return 1;
   },
   settle() { // a crate that stopped becomes part of the arena again
@@ -127,10 +127,10 @@ Object.assign(Game.prototype, {
     if (!this.chaos || this.over || this.demo) return;
     if (!this.evk) { if ((this.evT -= dt) < 0) { const l = EVK.filter(k => k !== this.lastEv && !(this.gm === 'boss' && k === 'robots') && !(this.gm === 'soccer' && ['robots', 'dark', 'fruit'].includes(k))); this.evk = this.lastEv = pick(l); this.evp = 0; this.evt = 2.2; this.evd = rnd(4); this.emit('banner', 0, 0, EVENTS[this.evk].n + '!'); this.emit('alarm'); } return; }
     this.evt -= dt;
-    if (this.evp && this.evk === 'rain' && (this.rnT = (this.rnT || 0) - dt) < 0) { this.rnT = .42; this.rainBomb(); }
+    if (this.evp && this.evk === 'rain' && (this.rnT = (this.rnT || 0) - dt) < 0) { this.rnT = .42 / AK; this.rainBomb(); }
     if (this.evp && this.evk === 'wind' && (this.wdT = (this.wdT || 0) - dt) < 0) { this.wdT = .5; const d = this.evd; for (const o of [...this.b, ...this.ct]) if (!o.fl && !o.st && !o.vx && !o.vy && this.free(rd(o.x) + DX[d], rd(o.y) + DY[d])) { o.vx = DX[d] * 3; o.vy = DY[d] * 3; o.rem = 3; o.from = I(rd(o.x), rd(o.y)); } }
     if (this.evt > 0) return; if (this.evp) { this.evk = ''; this.evp = 0; this.evT = 13 + rnd(8); return; }
-    this.evp = 1; this.evt = EVENTS[this.evk].T; if (this.evk === 'fruit') for (let i = 0; i < 10; i++) { const c = this.safeCell(); if (c) this.dropItem(c[0], c[1], i ? 'fruit' : 'star'); }
+    this.evp = 1; this.evt = EVENTS[this.evk].T; if (this.evk === 'fruit') for (let i = 0; i < 10 * AK; i++) { const c = this.safeCell(); if (c) this.dropItem(c[0], c[1], i % 10 ? 'fruit' : 'star'); }
     if (this.evk === 'robots') for (const k of ['panic', 'panic', pick(['fatso', 'grab'])]) this.addBot(k);
   },
   // ---------- modes ----------
@@ -139,10 +139,10 @@ Object.assign(Game.prototype, {
   leader() { const h = this.a.filter(a => !a.bot && !a.left).sort((p, q) => (q.pt || 0) - (p.pt || 0)); return h[0]; },
   modeStart() {
     const g = this.gm, hum = this.a.filter(a => !a.bot);
-    if (g === 'soccer') { this.ct.push({ id: this.seq++, x: 7, y: 6, vx: 0, vy: 0, o: -1, k: 2, rem: 0 }); hum.forEach((a, i) => { a.tm = 1 + (i & 1); this.warp(a, a.tm === 1 ? 3 : 11, i < 2 ? 6 : 3); }); }
+    if (g === 'soccer') { this.ct.push({ id: this.seq++, x: CX, y: CY, vx: 0, vy: 0, o: -1, k: 2, rem: 0 }); hum.forEach((a, i) => { a.tm = 1 + (i & 1); this.warp(a, a.tm === 1 ? 3 : GW - 4, CY + [0, -3, 3, -5, 5][i >> 1]); }); }
     if (g === 'chain') for (const a of hum) { a.mb = 8; a.r = 3; a.tn = 4; a.sp = 5; }
     if (g === 'boss') for (const a of hum) { a.tm = 1; a.hp = 3; a.mb = 3; }
-    if (g === 'race') { this.it.push({ x: 7, y: 6, k: 'cup', t: 0, v: 0 }); for (const a of hum) { a.mb = 3; a.sp = 4.9; } }
+    if (g === 'race') { this.it.push({ x: CX, y: CY, k: 'cup', t: 0, v: 0 }); for (const a of hum) { a.mb = 3; a.sp = 4.9; } }
     if (g === 'treasure') for (const a of hum) a.mb = 3;
   },
   modeRules(dt, hum, live, bots) { // true when the mode decides by itself how the round ends
@@ -151,11 +151,11 @@ Object.assign(Game.prototype, {
     if (!hum.some(a => !a.left)) { this.finish({ w: -1 }); return 1; }
     if (g === 'last') { this.ring(dt); return 0; }
     if (g === 'soccer') {
-      const ball = this.ct.find(c => c.k === 2), size = hum.length > 2 ? 2 : 2;
+      const ball = this.ct.find(c => c.k === 2), size = Math.max({ s: 2, m: 3, l: 4 }[SZ], Math.ceil(hum.length / 2));
       for (const tm of [1, 2]) if (this.a.filter(a => a.tm === tm && a.hp > 0).length + hum.filter(h => h.tm === tm && h.hp <= 0 && !h.left).length < size && (this.spawnT -= dt) < 0) { this.spawnT = 1.5; const b = this.addBot(pick(['hunter', 'panic', 'fatso', 'engineer'])); if (b) { b.tm = tm; b.sb = 1; b.sp = 2.3; b.hp = 1; } }
-      if (this.gT > 0) { if ((this.gT -= dt) <= 0 && ball) { Object.assign(ball, { x: 7, y: 6, vx: 0, vy: 0, rem: 0 }); for (const a of this.a) if (a.hp > 0 && abs(a.x - 7) + abs(a.y - 6) < 1.2) this.warp(a, a.tm === 1 ? 4 : 10, 6); } }
-      else if (ball && (ball.x < .45 || ball.x > 13.55)) {
-        const t = ball.x > 7 ? 0 : 1; this.s2[t]++; this.gT = 1.6; ball.vx = ball.vy = 0; const w = this.by(ball.o); if (w && !w.bot && w.tm === t + 1) this.award(w, 300, 'ГОЛ!', ball.x, ball.y, 'g'); this.emit('banner', 0, 0, 'ГОООЛ! ' + this.s2.join(':')); this.emit('goal', ball.x, ball.y);
+      if (this.gT > 0) { if ((this.gT -= dt) <= 0 && ball) { Object.assign(ball, { x: CX, y: CY, vx: 0, vy: 0, rem: 0 }); for (const a of this.a) if (a.hp > 0 && abs(a.x - CX) + abs(a.y - CY) < 1.2) this.warp(a, CX + (a.tm === 1 ? -3 : 3), CY); } }
+      else if (ball && (ball.x < .45 || ball.x > GW - 1.45)) {
+        const t = ball.x > CX ? 0 : 1; this.s2[t]++; this.gT = 1.6; ball.vx = ball.vy = 0; const w = this.by(ball.o); if (w && !w.bot && w.tm === t + 1) this.award(w, 300, 'ГОЛ!', ball.x, ball.y, 'g'); this.emit('banner', 0, 0, 'ГОООЛ! ' + this.s2.join(':')); this.emit('goal', ball.x, ball.y);
         for (const a of hum) if (a.tm === t + 1) a.pt = (a.pt || 0) + 1;
       }
       if (Math.max(...this.s2) > 2 && !(this.gT > 0) || this.t > this.limit) { const w = this.s2[0] === this.s2[1] ? 0 : this.s2[0] > this.s2[1] ? 1 : 2, h = hum.find(a => a.tm === w && !a.left); this.finish({ w: h ? h.slot : -1, tx: w ? `${w === 1 ? 'Красные' : 'Синие'} победили ${this.s2.join(':')}` : `Ничья ${this.s2.join(':')}` }); }
@@ -163,7 +163,7 @@ Object.assign(Game.prototype, {
     }
     if (g === 'treasure') {
       if (this.t > 1 && bots.length < this.bots && (this.spawnT -= dt) < 0) { this.spawnT = 4; this.addBot(pick(['thief', 'thief', 'panic', 'grab', 'bomber'])); }
-      if ((this.gemT = (this.gemT === undefined ? 1 : this.gemT) - dt) < 0) { this.gemT = 5; const c = this.safeCell(); if (c && this.it.filter(i => i.k === 'gem').length < 6) this.dropItem(c[0], c[1], 'gem'); }
+      if ((this.gemT = (this.gemT === undefined ? 1 : this.gemT) - dt) < 0) { this.gemT = 5 / AK; const c = this.safeCell(); if (c && this.it.filter(i => i.k === 'gem').length < 6 * AK) this.dropItem(c[0], c[1], 'gem'); }
       if (this.t > 30) this.fallStep(dt * .8); if (this.t > 75) this.finish({ w: top.slot, tx: `Самоцветов: ${top.pt || 0}` }); return 1;
     }
     if (g === 'race') {
@@ -171,14 +171,14 @@ Object.assign(Game.prototype, {
       if (this.cup) { const a = this.by(this.cup); this.finish({ w: a.slot, tx: `Кубок за ${this.t.toFixed(1)} с`, n: +this.t.toFixed(1) }); } else if (this.t > 90) this.finish({ w: -1, tx: 'Кубок никто не взял' }); return 1;
     }
     if (g === 'chain') {
-      if ((this.spawnT -= dt) < 0) { this.spawnT = .7; const c = this.safeCell(); if (c && !this.actAt(c[0], c[1]) && !this.gdAt(c[0], c[1])) { this.set(c[0], c[1], S, 7); this.emit('grow', c[0], c[1]); } }
+      if ((this.spawnT -= dt) < 0) { this.spawnT = .7 / AK; const c = this.safeCell(); if (c && !this.actAt(c[0], c[1]) && !this.gdAt(c[0], c[1])) { this.set(c[0], c[1], S, 7); this.emit('grow', c[0], c[1]); } }
       if (this.t > 60) this.finish({ w: top.slot, tx: `Цепь из ${top.pt || 0} взрывов`, n: top.pt || 0 }); return 1;
     }
     if (g === 'boss') {
       if (!live.length) { this.finish({ w: -1, tx: `Боссов побеждено: ${this.bn}` }); return 1; }
       let b = this.by(this.boss); if (b && b.hp > 0) { this.bossStep(b, dt, live); return 1; }
       if (this.boss) { this.boss = 0; this.bn++; this.spawnT = 3; for (const k of ['heart', 'bomb', 'fire', undefined]) { const c = this.safeCell(); if (c) this.dropItem(c[0], c[1], k); } for (const q of bots) this.hurt(q, 'fire', -1, 0, 1); if (this.bn >= BOSSES.length) { this.finish({ w: top.slot, tx: `Все боссы за ${rd(this.t)} с`, n: rd(this.t) }); return 1; } }
-      if ((this.spawnT -= dt) < 0) { const [k, n] = BOSSES[this.bn]; b = this.addBot(k, 1); if (b) { b.el = 2; b.hp = 5 + hum.length; b.r = 3; b.mb = 2; b.sp *= .9; b.ab = 3; b.inv = 2; this.boss = b.id; this.emit('banner', 0, 0, 'БОСС: ' + n); this.emit('alarm'); } }
+      if ((this.spawnT -= dt) < 0) { const [k, n] = BOSSES[this.bn]; b = this.addBot(k, 1); if (b) { b.el = 2; b.hp = 5 + hum.length; b.r = 3; b.mb = 2; b.sp *= .9; b.ab = 3; b.inv = 2; this.boss = b.id; this.emit('banner', 0, 0, 'БОСС: ' + n); this.emit('boss'); } }
       return 1;
     }
     return 0;
@@ -186,14 +186,14 @@ Object.assign(Game.prototype, {
   bossStep(b, dt, live) {
     if (!b.rage && b.hp < 4) { b.rage = 1; b.sp *= 1.3; this.emit('banner', 0, 0, 'ВТОРАЯ ФАЗА!'); this.emit('alarm'); this.addBot('panic'); this.addBot(b.bot === 'bomber' ? 'bomber' : 'hunter'); }
     if ((b.ab -= dt) > 0 || b.fz > 0) return; b.ab = b.rage ? 3.2 : 4.6; const h = pick(live), x = rd(h.x), y = rd(h.y);
-    if (b.bot === 'hunter') { this.rows.push({ y: Math.max(1, Math.min(11, y)), t: 1.5 }); this.emit('warn', 7, y); this.emit('txt', b.x, b.y, 'ОГОНЬ!', 'r'); }
+    if (b.bot === 'hunter') { this.rows.push({ y: Math.max(1, Math.min(MY, y)), t: 1.5 }); this.emit('warn', CX, y); this.emit('txt', b.x, b.y, 'ОГОНЬ!', 'r'); }
     if (b.bot === 'bomber') { for (let i = 0; i < (b.rage ? 5 : 3); i++) { const c = pick(this.around(x, y, 2.6).filter(c => this.free(c[0], c[1])).concat([[x, y]])); this.b.push({ id: this.seq++, x: b.x, y: b.y, o: b.id, po: -1, t: 1.2, r: 2, k: 'classic', vx: 0, vy: 0, fl: { x0: b.x, y0: b.y, x1: c[0], y1: c[1], t: 0, T: .8, h: 3 } }); } this.emit('throw', b.x, b.y); }
     if (b.bot === 'fatso') { const c = [[x, y], [x + 1, y], [x, y + 1], [x - 1, y], [x, y - 1]].filter(([X, Y]) => this.inside(X, Y) && this.at(X, Y) !== H && !this.pc.some(p => p.c.some(q => q[0] === X && q[1] === Y))).slice(0, b.rage ? 5 : 3); if (c.length) { this.pc.push({ id: this.seq++, k: rnd(7), c, t: .8, T: FALL_T, soft: 1 }); this.emit('warn', x, y); } }
     if (b.bot === 'saboteur') { if (!this.evk) { this.evk = pick(['flip', 'slip', 'wind', 'twin']); this.evp = 0; this.evt = 1.2; this.evd = rnd(4); this.emit('banner', 0, 0, EVENTS[this.evk].n + '!'); } for (let i = 0; i < 3; i++) this.rainBomb(); }
   },
   ring(dt) { // last cell: the floor closes in along a spiral
-    if (this.t < 8) return; if (!this.spiral) { this.spiral = []; for (let r = 1; r < 6; r++) { const x0 = r, x1 = 14 - r, y0 = r, y1 = 12 - r; for (let x = x0; x <= x1; x++) this.spiral.push([x, y0]); for (let y = y0 + 1; y <= y1; y++) this.spiral.push([x1, y]); for (let x = x1 - 1; x >= x0; x--) this.spiral.push([x, y1]); for (let y = y1 - 1; y > y0; y--) this.spiral.push([x0, y]); } }
-    if ((this.ringT = (this.ringT || 0) - dt) < 0 && this.spiral.length > 1) { this.ringT = 1.35; const c = this.spiral.splice(0, Math.min(4, this.spiral.length - 1)).filter(([x, y]) => this.at(x, y) !== D); if (c.length) this.pc.push({ id: this.seq++, k: rnd(7), c, t: 0, T: FALL_T }); }
+    if (this.t < 8) return; if (!this.spiral) { this.spiral = []; for (let r = 1; r < CY; r++) { const x0 = r, x1 = GW - 1 - r, y0 = r, y1 = GH - 1 - r; for (let x = x0; x <= x1; x++) this.spiral.push([x, y0]); for (let y = y0 + 1; y <= y1; y++) this.spiral.push([x1, y]); for (let x = x1 - 1; x >= x0; x--) this.spiral.push([x, y1]); for (let y = y1 - 1; y > y0; y--) this.spiral.push([x0, y]); } }
+    if ((this.ringT = (this.ringT || 0) - dt) < 0 && this.spiral.length > 1) { this.ringT = 1.35; const c = this.spiral.splice(0, Math.min(rd(4 * AK), this.spiral.length - 1)).filter(([x, y]) => this.at(x, y) !== D); if (c.length) this.pc.push({ id: this.seq++, k: rnd(7), c, t: 0, T: FALL_T }); }
   }
 });
 
@@ -203,7 +203,7 @@ function botExtra(G, a, cx, cy, dang, r, go, near) { // true when the special be
   if (a.ck > 0) return any(nb);
   if (a.sb) { // football brain: get behind the ball and kick it at the goal
     const b = G.ct.find(c => c.k === 2); if (!b || G.gT > 0) return any(nb.filter(c => dang[c] >= 99)); if (b.vx || b.vy) { a.wt = .12; return true; }
-    const bx = rd(b.x), by = rd(b.y), main = a.tm === 1 ? 1 : 3, ds = by > 4 && by < 8 ? [main] : [by < 5 ? 2 : 0, main]; if (Math.random() < .2) ds.push(rnd(4));
+    const bx = rd(b.x), by = rd(b.y), main = a.tm === 1 ? 1 : 3, ds = abs(by - CY) < 2 ? [main] : [by < CY ? 2 : 0, main]; if (Math.random() < .2) ds.push(rnd(4));
     for (const d of ds) { const x = bx - DX[d], y = by - DY[d]; if (!G.inside(x, y)) continue; if (x === cx && y === cy) { if (!(a.kc > G.t)) { a.kc = G.t + 2.6; a.dir = d; a.mv = 1; G.push(a); a.mv = 0; } a.wt = .3; return true; } if (r.dist[I(x, y)] > 0) { go(I(x, y)); return true; } }
     return any(nb);
   }

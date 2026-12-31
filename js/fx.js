@@ -60,12 +60,12 @@ function blocks(G, g, ex) { // the figures themselves, always above everything e
 }
 // shoppers stroll between the shelves on wide screens and jump when something blows up
 function shoppers(G, g, dt) {
-  const L = []; for (let i = 0; V.ox - 66 - i * 52 > -18; i++) { L.push(V.ox - 66 - i * 52); L.push(V.ox + 288 + i * 52); }
-  if (!V.shop || V.shop.w !== V.w) { V.shop = { w: V.w, l: L.map((x, i) => ({ x, y: 40 + hash(i, 7) % 160, d: i & 1 ? 2 : 0, k: SKINS[(i * 3 + 1) % SKINS.length].k, w: 0, cart: i % 3 === 0 })) }; }
-  const a = V.oy + 6, b = V.oy + 196;
+  const L = []; for (let i = 0; V.ox - 66 - i * 52 > -18; i++) { L.push(V.ox - 66 - i * 52); L.push(V.ox + GW * 16 + 48 + i * 52); }
+  if (!V.shop || V.shop.w !== V.w + SZ) { V.shop = { w: V.w + SZ, l: L.map((x, i) => ({ x, y: 40 + hash(i, 7) % (GH * 16 - 48), d: i & 1 ? 2 : 0, k: SKINS[(i * 3 + 1) % SKINS.length].k, w: 0, cart: i % 3 === 0 })) }; }
+  const a = V.oy + 6, b = V.oy + GH * 16 - 12;
   for (const s of V.shop.l) {
     if (V.scare > 0) s.w = Math.max(s.w, .5 + hash(s.x, 3) % 5 / 10); if (s.w > 0) s.w -= dt; else { s.y += (s.d ? 1 : -1) * 17 * dt; if (hash(s.y | 0, s.x) % 331 === 0) s.w = 1.2; }
-    if (s.y > 190) s.d = 0; if (s.y < 0) s.d = 2; const hop = V.scare > 0 ? rd(abs(Math.sin(V.t * 16 + s.x)) * 5) : 0, Y = rd(Math.max(a, Math.min(b, V.oy + s.y)));
+    if (s.y > GH * 16 - 18) s.d = 0; if (s.y < 0) s.d = 2; const hop = V.scare > 0 ? rd(abs(Math.sin(V.t * 16 + s.x)) * 5) : 0, Y = rd(Math.max(a, Math.min(b, V.oy + s.y)));
     px(g, 'rgba(40,70,150,.28)', s.x + 3, Y + 21, 12, 3); if (s.cart && !s.d) g.drawImage(CARTA(), s.x, Y - 6); g.drawImage(hero(s.k, V.scare > 0 ? 2 : s.d, s.w > 0 ? 0 : (V.t * 6 + s.x | 0) % 4), s.x, Y - hop); if (s.cart && s.d) g.drawImage(CARTA(), s.x, Y + 12);
     if (V.scare > 0) { px(g, INK, s.x + 7, Y - hop - 9, 4, 8); px(g, '#ffd02e', s.x + 8, Y - hop - 8, 2, 4); px(g, '#ffd02e', s.x + 8, Y - hop - 3, 2, 1); }
   }
@@ -73,9 +73,9 @@ function shoppers(G, g, dt) {
 }
 function names(G, g) { // who is who, while the round starts
   if (!V.names || G.demo || G.t > 2.2) return; const hum = G.a.filter(a => !a.bot && a.hp > 0); if (hum.length < 2) return;
-  for (const a of hum) { const r = V.names[a.slot]; if (!r) continue; const im = text(r.n, ['#ffb3cc', '#8dff6a', '#ffe23d', '#deb0ff'][a.slot % 4]), x = Math.max(2, Math.min(238 - im.width, rd(a.rx * 16 + 8 - im.width / 2))); g.drawImage(im, x, rd(a.ry * 16) + (a.ry < 3 ? 17 : -22)); }
+  for (const a of hum) { const r = V.names[a.slot]; if (!r) continue; const im = text(r.n, SEATN[a.slot % 10]), x = Math.max(2 - Math.min(0, V.ox), Math.min(Math.min(GW * 16, V.w - V.ox) - 2 - im.width, rd(a.rx * 16 + 8 - im.width / 2))); g.drawImage(im, x, rd(a.ry * 16) + (a.ry < 3 ? 17 : -22)); }
 }
 function iris(g, dt) { // blocky circle opening on a new round
-  if (!(V.iris > 0)) return; V.iris -= dt; if (V.calm) return; const q = 1 - V.iris / .55, R = q * Math.hypot(V.w, V.h) * .62, cx = V.ox + 120, cy = V.oy + 104;
+  if (!(V.iris > 0)) return; V.iris -= dt; if (V.calm) return; const q = 1 - V.iris / .55, R = q * Math.hypot(V.w, V.h) * .62, cx = V.hx + V.hw / 2, cy = V.hy + V.hh / 2;
   for (let y = 0; y < V.h; y += 8) for (let x = 0; x < V.w; x += 8) if (Math.hypot(x + 4 - cx, y + 4 - cy) > R) px(g, ((x + y) >> 3) & 1 ? INK : '#2b2966', x, y, 8, 8);
 }

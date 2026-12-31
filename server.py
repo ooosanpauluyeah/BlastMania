@@ -13,7 +13,7 @@ from urllib.parse import parse_qs, urlsplit
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 TYPES = {'.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript'}
-MAX_MSG, MAX_ROOMS, MAX_GUESTS = 16 * 1024, 500, 6
+MAX_MSG, MAX_ROOMS, MAX_GUESTS = 16 * 1024, 500, 11
 rooms = {}  # code -> {'host': Conn, 'guests': {id: Conn}}
 
 
@@ -78,7 +78,7 @@ class Conn:
                 return None
             mask = await self.r.readexactly(4)
             data = await self.r.readexactly(n)
-            data = bytes(c ^ mask[i & 3] for i, c in enumerate(data))
+            data = (int.from_bytes(data, 'big') ^ int.from_bytes((mask * (n // 4 + 1))[:n], 'big')).to_bytes(n, 'big')
             if op == 8:
                 return None
             if op == 9:
