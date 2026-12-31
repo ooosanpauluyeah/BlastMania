@@ -14,7 +14,6 @@ function heroMan(g, kind, dir, fr, Y, win) { // a person: clothes over the usual
   });
   const m = { vega: [7, 13, 4], ray: [8, 13, 2], adam: [6, 13, 4] }[kind]; if (win && !side && kind !== 'adam') { P(INK, [m[0], m[1] + o, m[2], 1]); P('#ff4d6d', [8, 14 + o, 2, 1]); }
 }
-const PORTRA = k => memo('por' + k, 58, 58, g => { const C = CREW[k]; let n = 0; for (const [, l, q] of C.p.matchAll(/(.)(.)/g)) { const m = parseInt(q, 36); if (l !== '.') for (let i = n; i < n + m; i++) px(g, C.pc[l.charCodeAt(0) - 65], 1 + i % 56, 1 + (i / 56 | 0)); n += m; } outline(g, 58, 58); });
 // ---------- station EVE ----------
 const PLANETA = r => memo('plan' + r, r * 2 + 28, r * 2 + 4, g => { const cx = r + 13, cy = r + 1; for (let y = -r; y <= r; y++) { const w = rd(Math.sqrt(r * r - y * y)); for (let x = -w; x <= w; x++) { const b = Math.sin(y / r * 7 + Math.sin(x / r * 2.4) * .8), sh = x * .7 + y * .7; px(g, sh > r * .62 ? '#123a78' : b > .45 ? '#6fe3f5' : b > -.3 ? '#2a93d8' : '#1d6bb8', cx + x, cy + y); } } px(g, 'rgba(255,255,255,.7)', cx - rd(r * .5), cy - rd(r * .65), rd(r * .4), 2); });
 const SOLARA = memoH => memo('solar' + memoH, 40, memoH, g => { const P = PP(g); P('#c9d4e6', [18, 0, 4, memoH]); P('#8393ae', [21, 0, 1, memoH]); for (let y = 3; y + 24 < memoH; y += 28) for (const x of [1, 23]) { P('#f3f6fc', [x, y, 16, 24]); P('#1a3f94', [x + 1, y + 1, 14, 22]); for (let i = 0; i < 4; i++) for (let j = 0; j < 5; j++) P((i + j) % 3 ? '#2a62c8' : '#4f93ee', [x + 2 + i * 3, y + 2 + j * 4, 2, 3]); } outline(g, 40, memoH); });
