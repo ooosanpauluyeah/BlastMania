@@ -9,6 +9,14 @@ const TETRO = [
   [[0, 0], [1, 0], [2, 0], [3, 0]], [[0, 0], [1, 0], [0, 1], [1, 1]], [[0, 0], [1, 0], [2, 0], [1, 1]],
   [[0, 0], [0, 1], [0, 2], [1, 2]], [[1, 0], [1, 1], [1, 2], [0, 2]], [[1, 0], [2, 0], [0, 1], [1, 1]], [[0, 0], [1, 0], [1, 1], [2, 1]]];
 
+// Holidays follow the calendar of whoever opens the game: winter from 1 December to 1 March, Halloween 15 October - 3 November, Easter (both dates) a week around
+function seasonOf(d) {
+  const m = d.getMonth(), n = d.getDate(), y = d.getFullYear(); if (m === 11 || m < 2) return 'winter'; if (m === 9 && n > 14 || m === 10 && n < 4) return 'hween';
+  const a = y % 19, b = y / 100 | 0, c = y % 100, h = (19 * a + b - (b >> 2) - ((b - ((b + 8) / 25 | 0) + 1) / 3 | 0) + 15) % 30, l = (32 + 2 * (b % 4) + 2 * (c >> 2) - h - c % 4) % 7, k = (a + 11 * h + 22 * l) / 451 | 0, w = h + l - 7 * k + 114;
+  const e = (19 * a + 15) % 30, f = (2 * (y % 4) + 4 * (y % 7) - e + 34) % 7, o = e + f + 114, day = new Date(y, m, n);
+  return [new Date(y, (w / 31 | 0) - 1, w % 31 + 1), new Date(y, (o / 31 | 0) - 1, o % 31 + 1 + b - (b >> 2) - 2)].some(q => Math.abs(q - day) < 7.5 * 864e5) ? 'easter' : '';
+}
+const SEA = (q => ['winter', 'hween', 'easter'].includes(q) ? q : q === 'none' ? '' : seasonOf(new Date()))(new URLSearchParams(location.search).get('season')), SEASON = SEA === 'winter';
 const ARENAS = {
   market: { n: 'Супермаркет', d: 'Толкай тележки на врагов, лови распродажу' },
   fall: { n: 'Тетрис: обвал', d: 'Фигуры падают из-за экрана, следи за тенью' },
@@ -16,9 +24,15 @@ const ARENAS = {
   snake: { n: 'Змейка', d: 'Змейка ест фрукты, растёт и перекрывает дорогу' },
   carrot: { n: 'Огород', d: 'Собери всю морковь и встань на мишень. Плита с шипами бьёт второго' },
   mech: { n: 'Конвейер', d: 'Ленты, порталы и огненные линии' },
-  xmas: { n: 'Новый год', d: 'Лёд, подарки и сани Деда Мороза' }
+  glass: { n: 'Стекло', d: 'Стеклянный пол трескается под ногами и проваливается' },
+  cave: { n: 'Ледяная пещера', d: 'С потолка падают ледышки, смотри на тени' },
+  xmas: { n: 'Новый год', d: 'Лёд, подарки и сани Деда Мороза', se: 'winter' },
+  village: { n: 'Новогодняя деревня', d: 'Каток, снежные комы и колядки', se: 'winter' },
+  hween: { n: 'Хэллоуин', d: 'Привидения путают управление, огонь их прогоняет', se: 'hween' },
+  easter: { n: 'Пасха', d: 'Кролик разносит яйца, а в них зверята', se: 'easter' }
 };
-const ARKEYS = Object.keys(ARENAS);
+const inSeason = q => !q.se || q.se === SEA;
+const ARKEYS = Object.keys(ARENAS).filter(k => inSeason(ARENAS[k]));
 const GMODES = {
   std: { n: 'Классика', d: 'Последний на арене побеждает', need: 3 },
   soccer: { n: 'Бомбобол', d: 'Забей мяч в чужие ворота. Мяч можно пинать и взрывать', need: 1 },
@@ -29,7 +43,8 @@ const GMODES = {
   boss: { n: 'Боссы подряд', d: 'Четыре босса, у каждого вторая фаза. Играете вместе', need: 1 }
 };
 
-const MODEAR = { soccer: ['field'], treasure: ['market', 'mech', 'xmas', 'snake'], last: ['market', 'mech', 'xmas', 'snake'], race: ['market', 'mech', 'xmas'], chain: ['market', 'mech', 'xmas'], boss: ['market', 'mech', 'xmas'] };
+const MODEAR = { soccer: ['field'], treasure: ['market', 'mech', 'xmas', 'snake'], last: ['market', 'mech', 'xmas', 'snake'], race: ['market', 'mech', 'xmas'], chain: ['market', 'mech', 'xmas'], boss: ['market', 'mech', 'xmas', 'glass'] };
+for (const k in MODEAR) if (k !== 'soccer') MODEAR[k] = [...MODEAR[k], 'cave', 'village', 'hween', 'easter'].filter(q => inSeason(ARENAS[q]));
 const MODELIM = { treasure: 75, race: 90, chain: 60, boss: 600, last: 200 };
 
 const BOTS = {
@@ -51,7 +66,7 @@ const ITEMS = {
   chili: { n: 'Макс. огонь', w: 2 }, pierce: { n: 'Шип-бомба', w: 3 }, ice: { n: 'Лёд-бомба', w: 3 }, mega: { n: 'Мега-бомба', w: 2 },
   magnet: { n: 'Магнит', w: 3 }, skull: { n: 'Тухлятина!', w: 3 }, fruit: { n: 'Фрукт', w: 9 },
   jump: { n: 'Прыг-бомба', w: 2 }, sticky: { n: 'Липучка', w: 2 }, cluster: { n: 'Кассетная', w: 2 }, boomer: { n: 'Бумеранг', w: 2 }, foam: { n: 'Пена', w: 2 }, lure: { n: 'Приманка', w: 2 },
-  smoke: { n: 'Дымовая', w: 2 }, pull: { n: 'Магнит-бомба', w: 2 }, chick: { n: 'Куро-бомба!', w: 1 }, star: { n: 'Золотая звезда', w: 1 }, gem: { n: 'Самоцвет', w: 0 }, cup: { n: 'Кубок', w: 0 }
+  smoke: { n: 'Дымовая', w: 2 }, pull: { n: 'Магнит-бомба', w: 2 }, chick: { n: 'Куро-бомба!', w: 1 }, star: { n: 'Золотая звезда', w: 1 }, gem: { n: 'Самоцвет', w: 0 }, cup: { n: 'Кубок', w: 0 }, egg: { n: 'Яйцо с сюрпризом', w: 6 }
 };
 const ITKEYS = Object.keys(ITEMS);
 const BTYPES = ['classic', 'pierce', 'ice', 'mega', 'jump', 'sticky', 'cluster', 'boomer', 'foam', 'lure', 'smoke', 'pull', 'chick'];
@@ -96,7 +111,12 @@ const LEVELS = [
   { a: 'fall', n: 'Небо падает', g: ['survive', 60, 'Продержись 60 секунд'], s: ['kills', 4, 'Победи 4 ботов'], m: ['block', 2, '2 бота раздавлены блоками'], b: ['hunter', 'bomber'], nofinal: 1 },
   { a: 'fall', n: 'Последний квадрат', g: ['survive', 75, 'Продержись 75 секунд'], s: ['dmg', 1, 'Не больше 1 урона'], m: ['kills', 8, 'Победи 8 ботов'], b: ['hunter', 'panic', 'thief'], nofinal: 1 },
   { a: 'market', n: 'Ночная смена', secret: 1, mod: 'dark', g: ['kills', 9, 'Победи 9 ботов'], s: ['dmg', 1, 'Не больше 1 урона'], m: ['dbl', 2, 'Два двойных взрыва'], b: BOTKEYS },
-  { a: 'xmas', n: 'Новогодняя ночь', open: 1, g: ['kills', 5, 'Победи 5 ботов'], s: ['fruit', 6, 'Собери 6 мандаринов и фруктов'], m: ['dmg', 0, 'Без урона'], b: ['fatso', 'panic', 'grab', 'bomber'] }
+  { a: 'xmas', n: 'Новогодняя ночь', open: 1, se: 'winter', g: ['kills', 5, 'Победи 5 ботов'], s: ['fruit', 6, 'Собери 6 мандаринов и фруктов'], m: ['dmg', 0, 'Без урона'], b: ['fatso', 'panic', 'grab', 'bomber'] },
+  { a: 'glass', n: 'Тонкое стекло', open: 1, g: ['survive', 60, 'Продержись 60 секунд'], s: ['dmg', 1, 'Не больше 1 урона'], m: ['kills', 6, 'Победи 6 ботов'], b: ['hunter', 'panic', 'fatso'] },
+  { a: 'cave', n: 'Ледяная пещера', open: 1, g: ['kills', 6, 'Победи 6 ботов'], s: ['dmg', 1, 'Не больше 1 урона'], m: ['chain', 3, 'Цепь из 3 бомб'], b: ['engineer', 'grab', 'bomber'] },
+  { a: 'village', n: 'Новогодняя деревня', open: 1, se: 'winter', g: ['cart', 3, 'Сбей 3 ботов снежным комом'], s: ['kills', 6, 'Победи 6 ботов'], m: ['dmg', 0, 'Без урона'], b: ['thief', 'fatso', 'panic'] },
+  { a: 'hween', n: 'Ночь привидений', open: 1, se: 'hween', g: ['kills', 6, 'Победи 6 ботов'], s: ['fruit', 5, 'Собери 5 сладостей'], m: ['dmg', 0, 'Без урона'], b: ['saboteur', 'panic', 'hunter'] },
+  { a: 'easter', n: 'Охота за яйцами', open: 1, se: 'easter', g: ['fruit', 8, 'Собери 8 угощений'], s: ['kills', 5, 'Победи 5 ботов'], m: ['dmg', 0, 'Без урона'], b: ['thief', 'grab', 'panic'] }
 ];
 // garden map: F fence, c carrot, p spike plate, o target, comma = bare soil, dot = grass
 const GARDEN = ['###############', '#.....,o,.....#', '#.F...,,,...F.#', '#..FFFFpFFFF..#', '#.,Fccc,cccF,.#', '#.,FcFc,cFcF,.#', '#,,p,,,,,,,p,,#', '#.,FcFc,cFcF,.#', '#.,Fccc,cccF,.#', '#..FFFFpFFFF..#', '#.F...,,,...F.#', '#.....,,,.....#', '###############'];

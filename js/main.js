@@ -55,7 +55,7 @@ const pic = (c, z = 2, cls = '') => `<img class="px ${cls}" alt="" width="${c.wi
 const face = (s, z = 3) => pic(hero(SKINS[s % SKINS.length].k, 2, 0), z);
 const medal = (b, i) => `<i class="medal m${i} ${b >> i & 1 ? 'on' : ''}" title="${['Бронза', 'Серебро', 'Золото'][i]}"></i>`;
 const MEDTXT = ['Бронза', 'Серебро', 'Золото'];
-function thumb(ar) { return memo('th' + ar, 64, 40, g => { if (ar === 'xmas') { const th = THEME.xmas; for (let y = 0; y < 3; y++) for (let x = 0; x < 4; x++) { px(g, (x + y) & 1 ? th.a : th.b, x * 16, y * 16, 16, 16); px(g, th.gr, x * 16, y * 16 + 15, 16, 1); } g.drawImage(GDA('ice'), 0, 0); g.drawImage(tile(ar, S, 0), 0, 23); g.drawImage(tile(ar, S, 1), 16, 23); g.drawImage(TREEA(0), 28, -3); g.drawImage(tile(ar, H, 5), 48, 0); g.drawImage(tile(ar, S, 2), 48, 23); return; } const th = THEME[ar], k = ar === 'fall' ? D : ar === 'shift' ? T : S; for (let y = 0; y < 3; y++) for (let x = 0; x < 4; x++) { px(g, (x + y) & 1 ? th.a : th.b, x * 16, y * 16, 16, 16); px(g, th.l, x * 16, y * 16, 16, 1); } g.drawImage(tile(ar, H, ar === 'carrot' ? 1 : 2), 16, 0); g.drawImage(tile(ar, H, ar === 'carrot' ? 1 : 5), 48, 0); g.drawImage(tile(ar, k, 0), 0, 24); g.drawImage(tile(ar, k, ar === 'fall' || ar === 'shift' ? 0 : 3), 16, 24); if (ar === 'snake') { g.drawImage(snakeArt('b', 0, 1), 44, 18); g.drawImage(snakeArt('h', 3, 0), 30, 18); } else if (ar === 'carrot') { g.drawImage(BED(CAR), 32, 22); g.drawImage(BED(CAR), 48, 22); g.drawImage(BED(HOLE), 32, 8); } else if (ar === 'mech') { px(g, '#4a5488', 32, 24, 32, 14); for (let i = 0; i < 4; i++) px(g, '#ffd02e', 35 + i * 8, 29, 4, 4); g.drawImage(bombArt('classic', 0), 40, 18); } else if (ar === 'market') g.drawImage(CARTA(), 40, 18); else for (const [x, y] of ar === 'fall' ? [[32, 8], [48, 8], [48, 24]] : [[32, 24], [48, 24], [32, 8]]) g.drawImage(tile(ar, k, ar === 'fall' ? 4 : 6), x, y); }); }
+function thumb(ar) { return memo('th' + ar, 64, 40, g => { if (ar === 'xmas') { const th = THEME.xmas; for (let y = 0; y < 3; y++) for (let x = 0; x < 4; x++) { px(g, (x + y) & 1 ? th.a : th.b, x * 16, y * 16, 16, 16); px(g, th.gr, x * 16, y * 16 + 15, 16, 1); } g.drawImage(GDA('ice'), 0, 0); g.drawImage(tile(ar, S, 0), 0, 23); g.drawImage(tile(ar, S, 1), 16, 23); g.drawImage(TREEA(0), 28, -3); g.drawImage(tile(ar, H, 5), 48, 0); g.drawImage(tile(ar, S, 2), 48, 23); return; } const th = THEME[ar], k = ar === 'fall' ? D : ar === 'shift' ? T : S; for (let y = 0; y < 3; y++) for (let x = 0; x < 4; x++) { px(g, (x + y) & 1 ? th.a : th.b, x * 16, y * 16, 16, 16); px(g, th.l, x * 16, y * 16, 16, 1); } g.drawImage(tile(ar, H, ar === 'carrot' ? 1 : 2), 16, 0); g.drawImage(tile(ar, H, ar === 'carrot' ? 1 : 5), 48, 0); g.drawImage(tile(ar, k, 0), 0, 24); g.drawImage(tile(ar, k, ar === 'fall' || ar === 'shift' ? 0 : 3), 16, 24); if (ar === 'snake') { g.drawImage(snakeArt('b', 0, 1), 44, 18); g.drawImage(snakeArt('h', 3, 0), 30, 18); } else if (ar === 'carrot') { g.drawImage(BED(CAR), 32, 22); g.drawImage(BED(CAR), 48, 22); g.drawImage(BED(HOLE), 32, 8); } else if (ar === 'mech') { px(g, '#4a5488', 32, 24, 32, 14); for (let i = 0; i < 4; i++) px(g, '#ffd02e', 35 + i * 8, 29, 4, 4); g.drawImage(bombArt('classic', 0), 40, 18); } else if (THEX[ar]) THEX[ar](g); else if (ar === 'market') g.drawImage(CARTA(), 40, 18); else for (const [x, y] of ar === 'fall' ? [[32, 8], [48, 8], [48, 24]] : [[32, 24], [48, 24], [32, 8]]) g.drawImage(tile(ar, k, ar === 'fall' ? 4 : 6), x, y); }); }
 function show(scr, html) {
   App.scr = scr; const u = $('#ui'); u.className = scr + (u.classList.contains(scr) ? ' still' : ''); u.innerHTML = html || ''; u.hidden = scr === 'game'; $('#pad').hidden = scr !== 'game'; $('#gear').hidden = scr !== 'game'; u.scrollTop = 0; held.length = 0; stickD = -1;
   for (const e of u.querySelectorAll('[data-a]')) e.onclick = () => { Snd.start(); Snd.fx('ui'); ACT[e.dataset.a](e.dataset.v, e); };
@@ -67,7 +67,7 @@ function menu() {
   show('menu', `<div class="logo"></div>
   <section class="card hero"><div class="stage"></div><div class="who"><div><label for="nm">Имя игрока</label><input id="nm" maxlength="10" placeholder="Игрок" value="${esc(save.n)}" autocomplete="off"><p>${SKINS[save.skin].n}, медалей: ${medals()}</p></div></div>
   <div class="skins">${[6, 7, 0, 1, 2, 3, 4, 5].map(i => [SKINS[i], i]).map(([s, i]) => `<button data-a="skin" data-v="${i}" class="${i === save.skin ? 'sel' : ''}" ${medals() < s.need ? 'disabled' : ''} aria-label="${s.n}">${face(i, 2)}${medals() < s.need ? `<small>${s.need} мед.</small>` : ''}</button>`).join('')}</div></section>
-  <nav class="card go">${ibtn('host', 'Создать комнату', 'red')}<form id="jf"><input id="code" maxlength="4" placeholder="КОД" aria-label="Код комнаты" autocomplete="off" spellcheck="false" value="${esc(hashCode())}"><button class="b yel">Войти</button></form>${ibtn('map', 'Забег с медалями', 'blue')}${ibtn('solo', 'Битва и режимы', 'grn')}<div class="two">${ibtn('gearup', 'Снаряжение', '')}${ibtn('help', 'Помощь', '')}</div><p id="msg" role="status">${esc(App.msg || '')}</p></nav><p class="ver">Версия 3${SEASON ? ', с Новым годом!' : ''}</p>`);
+  <nav class="card go">${ibtn('host', 'Создать комнату', 'red')}<form id="jf"><input id="code" maxlength="4" placeholder="КОД" aria-label="Код комнаты" autocomplete="off" spellcheck="false" value="${esc(hashCode())}"><button class="b yel">Войти</button></form>${ibtn('map', 'Забег с медалями', 'blue')}${ibtn('solo', 'Битва и режимы', 'grn')}<div class="two">${ibtn('gearup', 'Снаряжение', '')}${ibtn('help', 'Помощь', '')}</div><p id="msg" role="status">${esc(App.msg || '')}</p></nav><p class="ver">Версия 3.1${SEA === 'hween' ? ', весёлого Хэллоуина!' : SEA === 'easter' ? ', светлой Пасхи!' : SEASON && (d => d.getMonth() === 11 && d.getDate() > 19 || d.getMonth() === 0 && d.getDate() < 15)(new Date()) ? ', с Новым годом!' : ''}</p>`);
   if (!still) { LOGO.t0 = STAGE.t0 = V.t; LOGO.hue = 0; LOGO.p = []; STAGE.n = rnd(8); } App.msg = ''; drawLogo(); stageInit();
   $('#nm').oninput = e => { save.n = e.target.value.trim(); store(); };
   $('#code').oninput = e => { e.target.value = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''); };
@@ -75,9 +75,9 @@ function menu() {
 }
 const hashCode = () => (location.hash.match(/^#([A-Z0-9]{4})$/) || [])[1] || '';
 function mapScr() {
-  const m = medals(); show('map', `<header>${btn('menu', 'Назад', 'sm')}<h2>Забег по магазину</h2><b class="cnt">${m} / ${LEVELS.length * 3}</b></header>
+  const m = medals(); show('map', `<header>${btn('menu', 'Назад', 'sm')}<h2>Забег по магазину</h2><b class="cnt">${m} / ${LEVELS.filter((l, i) => inSeason(l) || save.med[i]).length * 3}</b></header>
   <p class="sub">Начни с любого открытого уровня. После победы выбираешь одно улучшение и едешь дальше.</p>
-  <div class="lv">${LEVELS.map((l, i) => { const b = save.med[i] || 0, ok = l.secret ? m >= 20 : l.open || i === 0 || save.med[i - 1]; return `<button data-a="lvl" data-v="${i}" ${ok ? '' : 'disabled'}>${pic(thumb(l.a), 2, 'th')}<strong>${l.secret && !ok ? 'Секретный уровень' : esc(l.n)}</strong><span>${ok ? l.g[2] : l.secret ? 'Нужно 20 медалей' : 'Пройди прошлый'}</span><em>${[0, 1, 2].map(q => medal(b, q)).join('')}</em></button>`; }).join('')}</div>`);
+  <div class="lv">${LEVELS.map((l, i) => { if (!inSeason(l)) return ''; const b = save.med[i] || 0, ok = l.secret ? m >= 20 : l.open || i === 0 || save.med[i - 1]; return `<button data-a="lvl" data-v="${i}" ${ok ? '' : 'disabled'}>${pic(thumb(l.a), 2, 'th')}<strong>${l.secret && !ok ? 'Секретный уровень' : esc(l.n)}</strong><span>${ok ? l.g[2] : l.secret ? 'Нужно 20 медалей' : 'Пройди прошлый'}</span><em>${[0, 1, 2].map(q => medal(b, q)).join('')}</em></button>`; }).join('')}</div>`);
 }
 function levelCard(i) {
   const l = LEVELS[i]; show('modal', `<section class="card pop">${pic(thumb(l.a), 4, 'th')}<h2>${esc(l.n)}</h2><p>${ARENAS[l.a].d}.</p><ul class="goals"><li>${medal(1, 0)}<span>${l.g[2]}${l.nofinal ? '' : ', потом босс'}</span></li><li>${medal(2, 1)}<span>${l.s[2]}</span></li><li>${medal(4, 2)}<span>${l.m[2]}</span></li></ul>${btn('go', 'Поехали', 'red', i)}${btn('map', 'К уровням')}</section>`);
@@ -88,6 +88,7 @@ function gearScr() {
 function helpScr() {
   show('modal', `<section class="card pop wide"><h2>Как играть</h2><div class="keys"><p><kbd>WASD</kbd> или стрелки</p><p>Ходить. Упрись в бомбу, ящик, тележку или мяч, чтобы пнуть.</p><p><kbd>Пробел</kbd></p><p>Поставить бомбу.</p><p><kbd>E</kbd> или X</p><p>Бросить бомбу рядом или отбить летящую. Если бомбы нет, построить кирпич.</p><p><kbd>Q</kbd> или C</p><p>Поставить механизм.</p><p><kbd>R</kbd></p><p>Сменить механизм.</p><p><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> <kbd>4</kbd></p><p>Реакция над головой.</p></div><p>Геймпад тоже работает: A бомба, X бросок, B механизм, LB сменить механизм, Y реакция.</p>
   <h3>Всё можно пнуть</h3><p>Ящик улетает и сбивает ботов. Замороженный бот катится, как шар в боулинге. Красный ящик TNT взрывается и продолжает цепь. Приёмы заполняют полоску стиля: от бронзы до хаоса.</p>
+  <h3>Зверята</h3><p>Найди яйцо и садись верхом. Клавиша E включает трюк, а от первого удара зверёк спасёт тебя и убежит.</p><div class="bots">${PETK.map(k => `<p>${pic(PETA(k, 1, 0), 2)}<span><b>${PETS[k].n}</b> ${PETS[k].d}</span></p>`).join('')}</div>
   <h3>Механизмы</h3><div class="bots">${TOOLS.map(t => `<p>${pic(GDA(t.k, 1), 2)}<span><b>${t.n}</b> ${t.d}</span></p>`).join('')}<p>${pic(GDA('btn'), 2)}<span><b>Кнопка</b> нажми и узнаешь</span></p></div>
   <h3>Бомбы</h3><div class="bots">${BTYPES.map(k => `<p>${pic(bombArt(k, 0), 2)}<span><b>${BNAMES[k]}</b> ${BDESC[k]}</span></p>`).join('')}</div>
   <h3>Режимы</h3><div class="bots one">${Object.keys(GMODES).map(k => `<p>${pic(MODEICO(k), 2)}<span><b>${GMODES[k].n}</b> ${GMODES[k].d}</span></p>`).join('')}</div>
@@ -134,13 +135,13 @@ const ACT = {
 // ---------- starting games ----------
 let uid = rnd(1e6);
 function newGame(o) { const G = new Game(Object.assign({ uid: ++uid }, o)); G.build(); App.G = G; App.acc = 0; return G; }
-function demo() { const G = newGame({ md: 'vs', ar: pick(SEASON ? ['xmas', 'xmas', 'market', 'mech'] : ['market', 'xmas', 'carrot', 'mech', 'shift']), demo: 1, cd: 0, ph: 2, bots: 0, limit: 999 }); for (let i = 0, k = rnd(8); i < 5; i++) G.addBot(BOTMIX[(k + i * 3) % 8]); App.me = -1; Snd.mode = 'menu'; }
+function demo() { const G = newGame({ md: 'vs', ar: pick(SEASON ? ['xmas', 'village', 'cave'] : SEA ? [SEA] : ['market', 'glass', 'carrot', 'mech', 'shift']), demo: 1, cd: 0, ph: 2, bots: 0, limit: 999 }); for (let i = 0, k = rnd(8); i < 5; i++) G.addBot(BOTMIX[(k + i * 3) % 8]); App.me = -1; Snd.mode = 'menu'; }
 function dropGone() { // players who left free their seat; scores follow the players who stay
   if (!App.roster.some(r => r.gone)) return; const w = { '-1': App.wins[-1] || 0 }, sc = []; let n = 0;
   App.roster.forEach((r, i) => { if (!r.gone) { w[n] = App.wins[i] || 0; if (App.run && App.run.sc) sc[n] = App.run.sc[i]; n++; } });
-  App.wins = w; if (App.run && App.run.sc) App.run.sc = sc; App.roster = App.roster.filter(r => !r.gone);
+  App.wins = w; if (App.run && App.run.sc) App.run.sc = sc; App.roster = App.roster.filter(r => !r.gone); App.king = -1;
 }
-function seat(G) { dropGone();  App.roster.forEach((p, i) => { const a = G.addHuman({ slot: i, skin: p.s, name: p.n, bt: p.b, tool: p.o, up: App.run ? App.run.up : [], sc: App.run && App.run.sc ? App.run.sc[i] : 0 }); if (p.pid !== PID) { a.remote = 1; a.in = Object.assign({ d: -1, b: 0, u: 0, q: 0, r: 0, em: 0, ek: 0 }, p.q); a.lb = a.in.b; a.lu = a.in.u; a.lq = a.in.q; } else { a.in = inp; a.lb = inp.b; a.lu = inp.u; a.lq = inp.q; App.me = i; } a.le = a.in.em || 0; a.lr = a.in.r || 0; }); G.modeStart(); }
+function seat(G) { dropGone();  App.roster.forEach((p, i) => { const a = G.addHuman({ slot: i, skin: p.s, name: p.n, bt: p.b, tool: p.o, up: App.run ? App.run.up : [], sc: App.run && App.run.sc ? App.run.sc[i] : 0 }); if (p.pid !== PID) { a.remote = 1; a.in = Object.assign({ d: -1, b: 0, u: 0, q: 0, r: 0, em: 0, ek: 0 }, p.q); a.lb = a.in.b; a.lu = a.in.u; a.lq = a.in.q; } else { a.in = inp; a.lb = inp.b; a.lu = inp.u; a.lq = inp.q; App.me = i; } a.le = a.in.em || 0; a.lr = a.in.r || 0; if (!App.run && App.king === i) a.kg = 1; }); G.modeStart(); }
 function startRun(li, up, keep) {
   App.run = { li, up, sc: keep ? App.run.sc : null }; const L = LEVELS[li], mod = L.mod || (li > 2 && Math.random() < .35 ? pick(['fuse', 'rain', 'crowd', 'dark']) : null);
   const G = newGame({ md: 'run', ar: L.a, lv: L, li, mod, chaos: li > 2 && !mod && L.a !== 'carrot' ? 1 : 0 }); seat(G); Snd.mode = 'game'; show('game'); pushLobby();
@@ -151,7 +152,7 @@ function overCheck() {
   if (G.demo) { demo(); return; }
   if (o.t < 2.6) return; G.done = 1;
   if (G.md === 'run') { App.res = { k: 'run', o, id: G.uid }; resultRun(o); pushLobby(); return; }
-  App.wins[o.w] = (App.wins[o.w] || 0) + 1;
+  App.wins[o.w] = (App.wins[o.w] || 0) + 1; App.king = o.w;
   if (App.wins[o.w] >= GMODES[G.gm].need) { const x = { gm: G.gm, tx: o.tx || '', n: o.n || 0, pt: ['treasure', 'chain'].includes(G.gm) ? App.roster.map((r, i) => (G.a.find(a => !a.bot && a.slot === i) || {}).pt || 0) : 0 }; App.res = { k: 'vs', o: o.w, id: G.uid, x }; resultVs(o.w, App.wins, App.roster, x); pushLobby(); } else startVs();
 }
 
@@ -218,7 +219,7 @@ function tick(now) {
       if (App.role === 'client' && (App.hb = (App.hb || 0) + dt) > .5) { App.hb = 0; sendMe(); }
     }
   }
-  if (!App.G.demo) Snd.mode = App.G.ph > 2 ? 'hot' : 'game'; Snd.tune = App.G.demo ? 'market' : App.G.ar; Snd.quiet = !!App.G.demo && App.scr !== 'game'; Snd.music();
+  if (!App.G.demo) Snd.mode = App.G.ph > 2 ? 'hot' : 'game'; Snd.tune = App.G.demo ? SAR : App.G.ar; Snd.quiet = !!App.G.demo && App.scr !== 'game'; Snd.music();
   return dt;
 }
 function frame(now) {

@@ -1,5 +1,4 @@
 // Pictures for version 3: gadgets, ball, chicken, presents, the New Year tree and the sleigh
-const SEASON = (d => d.getMonth() === 11 && d.getDate() > 14 || d.getMonth() === 0 && d.getDate() < 16)(new Date()); // the shop dresses up around New Year
 const PP = g => (c, ...r) => { for (const q of r) px(g, c, ...q); };
 const LITE = ['#ff3d5e', '#ffd02e', '#40e07a', '#35c8ff', '#ff8af0'];
 function turned(g, d, f) { g.save(); g.translate(8, 8); g.rotate(d * Math.PI / 2); g.translate(-8, -8); f(); g.restore(); } // d: 0 up, 1 right, 2 down, 3 left

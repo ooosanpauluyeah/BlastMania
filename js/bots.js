@@ -6,6 +6,7 @@ function dangerMap(G) {
   for (let k = 0; k < 2; k++) for (const p of bs) for (const q of bs) if (p !== q && p.t < q.t && p.c.some(c => c[0] === rd(q.b.x) && c[1] === rd(q.b.y))) q.t = p.t;
   for (const p of bs) for (const c of p.c) put(c[0], c[1], Math.max(0, p.t));
   for (const f of G.f) put(f.x, f.y, 0);
+  for (const i in G.gt) put(i % GW, i / GW | 0, G.gt[i]);
   for (const p of G.pc) for (const c of p.c) put(c[0], c[1], p.T - p.t);
   for (const r of G.rows) for (let x = 1; x < 14; x++) put(x, r.y, r.t);
   for (const t of G.tet) for (const c of t.c) for (let i = 0; i < 5; i++) put(c[0] + t.x, c[1] + t.y + i, Math.max(0, i * .5 - .25));

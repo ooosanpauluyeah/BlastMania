@@ -15,7 +15,7 @@ Object.assign(Game.prototype, {
   solidAt(x, y) { return this.gd.find(g => g.x === x && g.y === y && SOLID[g.k]); },
   addToy(x, y, k, d = 0, o = -1, tm = -1) { this.gd = this.gd.filter(g => g.x !== x || g.y !== y); const g = { x, y, k, d, o, tm, t: 0, n: 0 }; this.gd.push(g); return g; },
   presets() { // every shop floor has a few toys of its own
-    const want = { market: ['spring', 'spring', 'btn'], fall: ['spring', 'btn'], snake: ['spring', 'spring', 'btn'], mech: ['fan', 'fan', 'mirror', 'btn'] }[this.ar] || []; if (this.gm === 'chain') want.push('btn');
+    const want = { market: ['spring', 'spring', 'btn'], fall: ['spring', 'btn'], snake: ['spring', 'spring', 'btn'], mech: ['fan', 'fan', 'mirror', 'btn'], glass: ['spring', 'spring', 'spring'], cave: ['spring', 'btn'], village: ['spring', 'btn'], hween: ['spring', 'btn', 'fan'], easter: ['spring', 'spring', 'btn'] }[this.ar] || []; if (this.gm === 'chain') want.push('btn');
     for (const k of want) for (let q = 0; q < 40; q++) {
       const x = 3 + rnd(9), y = 2 + rnd(9); if (this.at(x, y) === H || this.at(x, y) === X || this.gdAt(x, y) || this.cartAt(x, y) || this.snakeAt(x, y) || this.belt(x, y) >= 0 || this.po.some(p => p[0] === x && p[1] === y) || (x === 7 && y === 6)) continue;
       this.set(x, y, F); this.addToy(x, y, k, rnd(4)); break;
@@ -113,7 +113,7 @@ Object.assign(Game.prototype, {
     if (b.k === 'cluster') for (let i = 0; i < 3; i++) { const c = { id: this.seq++, x, y, o: b.o, po: -1, t: .55 + i * .12, r: 1, k: 'classic', vx: 0, vy: 0, root: b.root || b.id, kick: b.kick }; if (this.fly(c, (b.id + i) % 4, 2, 1.6)) this.b.push(c); }
     if (b.k === 'smoke') { this.sm = this.sm.concat(this.around(x, y, 2.3).map(([X, Y]) => ({ x: X, y: Y, t: 6 }))).slice(-40); this.emit('puff', x, y); }
     if (b.k === 'foam') {
-      this.emit('foam', x, y); for (const [X, Y] of this.around(x, y, Math.min(3, 1 + b.r / 2))) { const v = this.a.find(a => a.hp > 0 && abs(a.x - X) < .8 && abs(a.y - Y) < .8); if (v) { if (v.id !== b.o && v.fz <= 0) v.fz = v.bot ? 2.6 : 1; } else if (this.free(X, Y) && !this.gdAt(X, Y) && !this.it.some(i => i.x === X && i.y === Y)) this.set(X, Y, B, 1); }
+      this.emit('foam', x, y); for (const [X, Y] of this.around(x, y, Math.min(3, 1 + b.r / 2))) { const v = this.a.find(a => a.hp > 0 && abs(a.x - X) < .8 && abs(a.y - Y) < .8); if (v) { if (v.id !== b.o && v.fz <= 0) { v.fz = v.bot ? 2.6 : 1; v.ic = 1; } } else if (this.free(X, Y) && !this.gdAt(X, Y) && !this.it.some(i => i.x === X && i.y === Y)) this.set(X, Y, B, 1); }
       return 1;
     }
   },
@@ -135,7 +135,7 @@ Object.assign(Game.prototype, {
   },
   // ---------- modes ----------
   respawns() { return ['soccer', 'treasure', 'race', 'chain'].includes(this.gm); },
-  comeback(a, dt) { if (a.left || this.over) return; if ((a.rs = (a.rs || 0) + dt) < 2) return; const c = this.safeCell(); if (!c) return; a.rs = 0; a.hp = 2; a.inv = 2.5; a.fz = a.ck = 0; this.warp(a, c[0], c[1]); this.emit('spawn', c[0], c[1]); },
+  comeback(a, dt) { if (a.left || this.over) return; if ((a.rs = (a.rs || 0) + dt) < 2) return; const c = this.safeCell(); if (!c) return; a.rs = 0; a.hp = 2; a.inv = 2.5; a.fz = a.ck = a.mt = 0; this.warp(a, c[0], c[1]); this.emit('spawn', c[0], c[1]); },
   leader() { const h = this.a.filter(a => !a.bot && !a.left).sort((p, q) => (q.pt || 0) - (p.pt || 0)); return h[0]; },
   modeStart() {
     const g = this.gm, hum = this.a.filter(a => !a.bot);

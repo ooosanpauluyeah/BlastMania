@@ -1,0 +1,68 @@
+// Rules of the newer arenas: breaking glass, ice cave, winter village, Halloween and Easter
+const SLEIGH = { xmas: ['ДЕД МОРОЗ!', 13], hween: ['ВЕДЬМА С КОНФЕТАМИ!', 14], easter: ['ПАСХАЛЬНЫЙ КРОЛИК!', 12] };
+Object.assign(Game.prototype, {
+  openCell(x, y, a, b, c, d) { for (let j = b; j <= d; j++) for (let i = a; i <= c; i++) if (i === x && j === y) return 1; return 0; },
+  arenaInit() {
+    const ar = this.ar, corner = (x, y) => [[1, 1], [13, 1], [1, 11], [13, 11]].some(([a, b]) => abs(a - x) + abs(b - y) < 3);
+    const patch = n => { for (let i = 0, q = 0; i < n && q < 300; q++) { const x = 1 + rnd(13), y = 1 + rnd(11); if (this.at(x, y) !== H && !corner(x, y) && !this.gdAt(x, y)) { this.set(x, y, F); this.addToy(x, y, 'ice'); i++; } } };
+    if (ar === 'cave') patch(14);
+    if (ar === 'village') { for (let y = 5; y < 8; y++) for (let x = 5; x < 10; x++) { this.set(x, y, F); this.addToy(x, y, 'ice'); } for (let i = 0; i < 4; i++) this.snowball(); }
+    if (ar === 'hween') this.gs = [{ id: this.seq++, x: 7, y: 4, t: 0 }, { id: this.seq++, x: 7, y: 8, t: 0 }];
+  },
+  snowball() { for (let q = 0; q < 40; q++) { const x = 2 + rnd(11), y = 2 + rnd(9); if (this.at(x, y) !== H && this.at(x, y) !== D && !this.cartAt(x, y) && !this.bombAt(x, y) && !this.actAt(x, y) && !this.solidAt(x, y) && (x !== 7 || y !== 6)) { this.set(x, y, F); this.ct.push({ id: this.seq++, x, y, vx: 0, vy: 0, o: -1, k: 3 }); return; } } },
+  // ---------- glass ----------
+  crack(x, y, t = 2.2) { const i = I(x, y); if (this.ar !== 'glass' || this.at(x, y) || this.gl[i] > 2) return; if (this.gl[i] === 2) { this.gt[i] = Math.min(this.gt[i], .9); return; } if (++this.gl[i] === 2) this.gt[i] = t; this.emit('crack', x, y); },
+  hole(i) {
+    const x = i % GW, y = i / GW | 0; delete this.gt[i]; if (this.g[i]) { this.gl[i] = 1; return; } this.gl[i] = 3; this.gh2.push([i, 13]); this.emit('shatter', x, y);
+    this.it = this.it.filter(q => q.x !== x || q.y !== y || q.k === 'cup'); this.tr = this.tr.filter(q => q.x !== x || q.y !== y); this.po = this.po.filter(q => q[0] !== x || q[1] !== y); this.gd = this.gd.filter(q => q.x !== x || q.y !== y);
+  },
+  glassStep(dt) {
+    const heal = this.md === 'run' || this.gm !== 'std', broken = this.gl.reduce((s, v) => s + (v === 3), 0);
+    if ((this.glT = (this.glT === undefined ? 4 : this.glT) - dt) < 0) {
+      this.glT = heal ? 1.1 : Math.max(.34, 1.05 - this.t * .008); const l = []; for (let y = 1; y < 12; y++) for (let x = 1; x < 14; x++) if (!this.at(x, y) && this.gl[I(x, y)] < 2) l.push([x, y]);
+      if (l.length > 16 && !(heal && broken > 34)) { const c = pick(l); this.crack(c[0], c[1], 4); }
+    }
+    for (const a of this.a) if (a.hp > 0 && !(a.gh > 0)) { const x = rd(a.x), y = rd(a.y), i = I(x, y); if (a.gi !== i) { a.gi = i; if (this.gl[i] || Math.random() < .3) this.crack(x, y); } }
+    for (const i in this.gt) if ((this.gt[i] -= dt) < 0) this.hole(+i);
+    if (heal) { for (const h of this.gh2) h[1] -= dt; while (this.gh2.length && this.gh2[0][1] < 0) { const [i] = this.gh2.shift(); this.gl[i] = 0; this.emit('grow', i % GW, i / GW | 0); } }
+    const over = o => { const x = rd(o.x), y = rd(o.y); return this.gl[I(x, y)] === 3 && !this.at(x, y) && abs(o.x - x) < .4 && abs(o.y - y) < .4; };
+    for (const b of this.b) if (!b.fl && !b.st && over(b)) { b.gone = 1; this.emit('fall', b.x, b.y, 'b'); } if (this.b.some(b => b.gone)) this.b = this.b.filter(b => !b.gone);
+    for (const c of this.ct) if (over(c)) { c.gone = 1; this.emit('fall', c.x, c.y, 'c'); } if (this.ct.some(c => c.gone)) this.ct = this.ct.filter(c => !c.gone);
+    for (const a of this.a) if (a.hp > 0 && !(a.gh > 0) && !a.vx && !a.vy && over(a)) {
+      if (this.over) continue; this.emit('fall', a.x, a.y, a.bot || 'h' + a.skin); if (a.bot && a.el < 2) { this.hurt(a, 'hole', a.kb || -1, 0, 1); continue; }
+      this.hurt(a, 'hole', -1); if (a.hp > 0) { const c = this.safeCell(); if (c) { this.warp(a, c[0], c[1]); a.fz = 0; a.inv = Math.max(a.inv, 1.8); this.emit('txt', c[0], c[1] - .4, 'УПС!', 'w'); } else this.hurt(a, 'hole', -1, 0, 1); }
+    }
+  },
+  // ---------- ice cave ----------
+  caveStep(dt) {
+    if (this.over || (this.icT = (this.icT === undefined ? 4 : this.icT) - dt) > 0) return; this.icT = Math.max(.75, 1.9 - this.t * .009); const live = this.a.filter(a => !a.bot && a.hp > 0), ice = this.g.reduce((s, c) => s + (c === T), 0);
+    for (let n = 1 + rnd(2), q = 0; n > 0 && q < 30; q++) {
+      const h = live.length && Math.random() < .4 && pick(live), x = h ? rd(h.x) + rnd(3) - 1 : 1 + rnd(13), y = h ? rd(h.y) + rnd(3) - 1 : 1 + rnd(11); if (!this.inside(x, y) || [H, D, X].includes(this.at(x, y)) || this.pc.some(p => p.c.some(c => c[0] === x && c[1] === y))) continue;
+      this.pc.push({ id: this.seq++, k: 5, c: [[x, y]], t: 1.2, T: FALL_T, soft: ice < 20 && !this.at(x, y) && Math.random() < .35 ? 1 : 2 }); n--;
+    }
+  },
+  icicle(x, y) { // shatters on the floor, breaks a crate, hurts whoever stands there
+    const c = this.at(x, y); this.emit('icebrk', x, y); if (c === S || c === B || c === T) { this.v0 = this.v[I(x, y)]; this.emit('brk', x, y, c, this.v0); this.set(x, y, F); if (Math.random() < .3) this.dropItem(x, y); }
+    for (const a of this.a) if (a.hp > 0 && a.el < 2 && abs(a.x - x) < .6 && abs(a.y - y) < .6) this.hurt(a, 'icicle', -1);
+  },
+  // ---------- village ----------
+  villageStep(dt) {
+    if ((this.sbT = (this.sbT === undefined ? 12 : this.sbT) - dt) < 0) { this.sbT = 10; if (this.ct.filter(c => c.k === 3).length < 4) this.snowball(); }
+    if (this.gm !== 'race' && (this.crT = (this.crT === undefined ? 9 : this.crT) - dt) < 0) { // a door opens and the villagers hand out treats
+      this.crT = 17; const l = []; for (let y = 2; y < 11; y++) for (let x = 2; x < 13; x++) if (this.at(x, y) === H) { const n = [0, 1, 2, 3].map(d => [x + DX[d], y + DY[d]]).filter(c => this.free(c[0], c[1])); if (n.length > 1) l.push([x, y, n]); }
+      if (!l.length) return; const [x, y, n] = pick(l); this.emit('carol', x, y); this.emit('banner', 0, 0, 'КОЛЯДКИ!'); n.slice(0, 3).forEach((c, i) => this.dropItem(c[0], c[1], i ? undefined : 'fruit'));
+    }
+  },
+  // ---------- Halloween ----------
+  ghostStep(dt) {
+    if (this.t > 60 && this.gs.length < 3) this.gs.push({ id: this.seq++, x: 7, y: 6, t: 0 });
+    for (const q of this.gs) {
+      if (q.t > 0) { q.t -= dt; continue; } if (this.over) continue;
+      const h = this.a.filter(a => !a.bot && a.hp > 0 && !(a.cu > 0)).sort((a, b) => Math.hypot(a.x - q.x, a.y - q.y) - Math.hypot(b.x - q.x, b.y - q.y))[0], dx = h ? h.x - q.x : 7 - q.x, dy = h ? h.y - q.y : 6 - q.y, l = Math.hypot(dx, dy) || 1, w = Math.sin(this.t * 2 + q.id) * .8, v = 1.15 * dt;
+      q.x = Math.max(1, Math.min(13, q.x + (dx / l - dy / l * w) * v)); q.y = Math.max(1, Math.min(11, q.y + (dy / l + dx / l * w) * v));
+      if (h && l < .6 && h.inv <= 0 && !(h.star > 0)) { h.cu = 4; this.emit('boo', h.x, h.y); this.emit('txt', h.x, h.y - .4, 'БУ!', 'p'); q.x = h.x > 7 ? 1 : 13; q.y = h.y > 6 ? 1 : 11; q.t = 2; continue; }
+      const f = this.f.find(f => abs(f.x - q.x) < .7 && abs(f.y - q.y) < .7); if (f) { this.emit('poof', q.x, q.y); this.award(this.by(f.o), 80, 'ИЗГНАН!', q.x, q.y, 'p'); this.dropItem(rd(q.x), rd(q.y), 'fruit'); q.t = 8; q.x = pick([1, 13]); q.y = pick([1, 11]); }
+    }
+  },
+  arenaMore(dt) { const ar = this.ar; if (ar === 'glass') this.glassStep(dt); else if (ar === 'cave') this.caveStep(dt); else if (ar === 'village') this.villageStep(dt); else if (ar === 'hween') this.ghostStep(dt); }
+});

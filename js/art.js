@@ -12,6 +12,11 @@ const THEME = {
   carrot: { a: '#f3d9a8', b: '#eacb93', l: '#fbe9c8', gr: '#d5b073', wall: '#5cc85f', wl: '#a2ea96', wd: '#36944a', out: '#c4eef7', out2: '#aee3f0' },
   mech: { a: '#d5e3f7', b: '#c0d3ef', l: '#edf4ff', gr: '#a0b9de', wall: '#f2495c', wl: '#ff8f97', wd: '#b32a4a', out: '#c9ecf8', out2: '#b1dff0' },
   xmas: { a: '#f6fbff', b: '#e4f0fc', l: '#ffffff', gr: '#c2d8ee', wall: '#e02f4c', wl: '#ff8093', wd: '#a01734', out: '#cfe6f7', out2: '#b9d6ee' },
+  glass: { a: '#c6f3fd', b: '#b7ecfa', l: '#eafcff', gr: '#6cc3de', wall: '#1fb3c4', wl: '#8df0f0', wd: '#0f7f90', out: '#c4eef7', out2: '#aee3f0' },
+  cave: { a: '#b4dcf2', b: '#a2cfeb', l: '#d3eefb', gr: '#83b3d8', wall: '#44659f', wl: '#86aae0', wd: '#2a427c', out: '#7c9fd2', out2: '#7093c8', ol: '#92b2df' },
+  village: { a: '#e3eaff', b: '#d2dcfb', l: '#f7f9ff', gr: '#b0bde8', wall: '#8a5a3c', wl: '#c8925f', wd: '#5e3a26', out: '#93a8de', out2: '#869cd4', ol: '#a9bbea' },
+  hween: { a: '#a48fc8', b: '#9782be', l: '#b9a7d8', gr: '#7a66a4', wall: '#ff8a2b', wl: '#ffc07a', wd: '#c4581a', out: '#7a5fae', out2: '#6e54a2', ol: '#8d73be' },
+  easter: { a: '#d9f6bd', b: '#c9efaa', l: '#efffdc', gr: '#a4d884', wall: '#ff9ecb', wl: '#ffd3e8', wd: '#d9649c', out: '#c9f0ea', out2: '#b5e6df' },
   field: { a: '#6fd06a', b: '#5fc25d', l: '#7fdc78', gr: '#55b553', wall: '#2f7fe6', wl: '#7fb8ff', wd: '#1c55ab', out: '#c4eef7', out2: '#aee3f0' }
 };
 const PROD = ['#ff4d6d', '#ffb01f', '#2fbf71', '#3d8bff', '#b15cff', '#ff7a2f', '#ff8ecf'];
@@ -123,7 +128,7 @@ function tile(ar, k, v) {
       if (v & 2) { px(g, INK, 5, 0, 6, 16); px(g, W, 6, 0, 4, 16); px(g, L, 6, 0, 1, 16); px(g, K, 9, 0, 1, 16); }
       post(6); return;
     }
-    if (k === S && v === 7 && ar !== 'carrot') return tntTile(g); if (ar === 'xmas' && (k === H || k === S)) return xmasTile(g, k, v);
+    if (k === S && v === 7 && ar !== 'carrot') return tntTile(g); if (ARTILE[ar] && ARTILE[ar](g, k, v)) return;
     if (k === H) { // mini shelf
       const m = { fall: ['#fff', '#e8ecff', '#b7c0f0', '#8790d8'], shift: ['#f4fbff', '#d9f3f9', '#9fd0e0', '#6da5bf'], snake: ['#fff7e6', '#ffe6b8', '#e2b872', '#b38443'], carrot: ['#f7e3c0', '#e5bd84', '#b98248', '#8a5a2e'], mech: ['#f2f5fb', '#d0d9ea', '#97a6c6', '#66759c'] }[ar] || ['#ffffff', '#e2f1ff', '#a9c2ea', '#7d96cc'];
       px(g, INK, 0, 0, 16, 16); px(g, m[1], 1, 1, 14, 5); px(g, m[0], 1, 1, 14, 1); px(g, m[0], 1, 1, 1, 5); px(g, m[2], 1, 5, 14, 1); px(g, m[3], 1, 6, 14, 9);
@@ -147,8 +152,9 @@ function tile(ar, k, v) {
 }
 const FRUITS = [['#ff4664', '#ff98a0'], ['#ffb01f', '#ffe08a'], ['#ffdc3a', '#fff6a3'], ['#9b55f0', '#cf9dff'], ['#40cf5e', '#abf5a8']];
 function item(k, v) {
-  return memo('i' + k + (k === 'fruit' ? v : ''), 16, 16, g => {
+  return memo('i' + k + (k === 'fruit' || k === 'egg' ? v : ''), 16, 16, g => {
     if (k === 'fruit') { const [m, l] = FRUITS[v % 5]; px(g, m, 4, 5, 8, 7); px(g, m, 3, 6, 10, 5); px(g, m, 5, 12, 6, 1); px(g, l, 4, 6, 2, 3); px(g, '#fff', 5, 6); px(g, '#7a4a24', 8, 2, 1, 3); px(g, '#2fbf71', 9, 2, 3, 2); outline(g, 16, 16); return; }
+    if (k === 'egg') { g.drawImage(EGGA(v || 0), 0, 0); return; }
     if (k === 'star') { px(g, '#ffd02e', 7, 1, 2, 13); px(g, '#ffd02e', 1, 5, 14, 3); px(g, '#ffd02e', 4, 4, 8, 7); px(g, '#ffd02e', 3, 10, 4, 4); px(g, '#ffd02e', 9, 10, 4, 4); px(g, '#fff6a3', 7, 2, 1, 5); px(g, '#fff6a3', 3, 5, 5, 1); px(g, INK, 6, 7, 1, 2); px(g, INK, 9, 7, 1, 2); outline(g, 16, 16); return; }
     if (k === 'gem') { px(g, '#35e0d0', 3, 4, 10, 4); px(g, '#35e0d0', 4, 8, 8, 2); px(g, '#19a5b8', 6, 10, 4, 2); px(g, '#19a5b8', 7, 12, 2, 1); px(g, '#c4fff6', 4, 4, 3, 2); px(g, '#fff', 4, 4, 1, 1); px(g, '#19a5b8', 10, 6, 3, 2); outline(g, 16, 16); return; }
     if (k === 'cup') { px(g, '#ffd02e', 4, 2, 8, 7); px(g, '#ffd02e', 2, 3, 12, 1); px(g, '#ffd02e', 2, 3, 1, 4); px(g, '#ffd02e', 13, 3, 1, 4); px(g, '#ffd02e', 3, 6, 10, 1); px(g, '#d18c0c', 10, 3, 2, 6); px(g, '#fff6a3', 5, 3, 2, 4); px(g, '#ffd02e', 7, 9, 2, 3); px(g, '#d18c0c', 4, 12, 8, 2); outline(g, 16, 16); return; }

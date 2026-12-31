@@ -48,6 +48,7 @@ const inZone = (G, a) => G.pc.some(p => p.c.some(([x, y]) => abs(x - a.x) < .6 &
 function blocks(G, g, ex) { // the figures themselves, always above everything else in the arena
   const top = V.oy + 80; // enough to start completely above the screen
   for (const p of G.pc) {
+    if (G.ar === 'cave' && p.c.length === 1) { const q = Math.min(1, (p.t + ex) / p.T), [x, y] = p.c[0], z = rd((1 - Math.pow(Math.max(0, (q - .4) / .6), 2)) * (y * 16 + 6)), sh = q < .75 ? (V.t * 20 | 0) & 1 : 0; g.drawImage(ICICA(), x * 16 + 1 + sh, y * 16 - 12 - z); continue; } // shakes under the ceiling, then drops
     const q = Math.min(1, (p.t + ex * G.fallRate()) / p.T), low = Math.max(...p.c.map(c => c[1])), z = rd((1 - Math.pow(q, 1.35)) * (low * 16 + top)), has = inSet(p.c);
     for (const [x, y] of p.c) if (!has(x, y + 1)) { g.globalAlpha = .16; px(g, INK, x * 16 + 2, y * 16 + 16 - z, 12, z); g.globalAlpha = 1; } // light line down to the landing spot
     for (const [x, y] of [...p.c].sort((a, b) => a[1] - b[1])) { const Y = y * 16 - z; if (!has(x, y + 1)) px(g, TETC[p.k][2], x * 16, Y + 16, 16, 4), px(g, INK, x * 16, Y + 20, 16, 1); g.drawImage(tile(G.ar, D, p.k), x * 16, Y); }
