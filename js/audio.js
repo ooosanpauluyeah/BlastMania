@@ -3,7 +3,8 @@ const TUNES = { // original loops: 32 lead steps over 16 bass steps
   market: [[76, 0, 79, 81, 0, 79, 76, 0, 74, 0, 76, 79, 0, 76, 74, 72, 77, 0, 81, 84, 0, 81, 77, 0, 79, 0, 83, 86, 83, 79, 74, 0], [48, 48, 55, 48, 45, 45, 52, 45, 41, 41, 48, 41, 43, 43, 50, 47]],
   tetris: [[69, 0, 72, 76, 0, 74, 72, 0, 71, 0, 74, 77, 0, 76, 74, 0, 72, 0, 76, 81, 0, 79, 76, 0, 74, 71, 72, 74, 76, 0, 68, 0], [45, 45, 52, 45, 43, 43, 50, 43, 41, 41, 48, 41, 40, 40, 47, 40]],
   garden: [[72, 0, 76, 0, 79, 0, 76, 74, 72, 0, 69, 0, 67, 0, 0, 0, 77, 0, 81, 0, 84, 0, 81, 79, 77, 0, 74, 0, 72, 0, 74, 0], [48, 55, 52, 55, 41, 48, 45, 48, 41, 48, 45, 48, 43, 50, 47, 50]],
-  groove: [[64, 0, 0, 67, 70, 0, 69, 67, 0, 64, 0, 62, 64, 0, 0, 0, 67, 0, 0, 70, 74, 0, 72, 70, 0, 67, 0, 65, 67, 0, 64, 0], [40, 40, 47, 40, 43, 43, 50, 43, 40, 40, 47, 40, 38, 38, 45, 38]]
+  groove: [[64, 0, 0, 67, 70, 0, 69, 67, 0, 64, 0, 62, 64, 0, 0, 0, 67, 0, 0, 70, 74, 0, 72, 70, 0, 67, 0, 65, 67, 0, 64, 0], [40, 40, 47, 40, 43, 43, 50, 43, 40, 40, 47, 40, 38, 38, 45, 38]],
+  bells: [[76, 0, 76, 0, 76, 0, 0, 0, 76, 0, 76, 0, 76, 0, 0, 0, 76, 0, 79, 0, 72, 0, 74, 0, 76, 0, 0, 0, 0, 0, 0, 0, 77, 0, 77, 0, 77, 0, 77, 0, 77, 0, 76, 0, 76, 0, 76, 76, 76, 0, 74, 0, 74, 0, 76, 0, 74, 0, 0, 0, 79, 0, 0, 0], [48, 55, 52, 55, 48, 55, 52, 55, 48, 55, 52, 55, 48, 55, 52, 55, 41, 48, 45, 48, 48, 55, 52, 55, 38, 45, 42, 45, 43, 50, 47, 50]]
 };
 const Snd = {
   c: null, on: true, step: 0, next: 0, mode: 'menu', last: {},
@@ -22,18 +23,21 @@ const Snd = {
       hit: () => { T(240, 60, .25, 'sawtooth', .25); }, shield: () => this.arp([900, 1300], .06, 'triangle', .2), freeze: () => this.arp([2093, 1760, 1396], .05, 'sine', .16), snap: () => { Z(.06, 7000, .4); T(900, 200, .12); }, warp: () => { T(300, 1500, .2, 'sine', .2); T(1500, 300, .2, 'sine', .12, .1); },
       warn: () => { T(740, 740, .07, 'square', .08); T(740, 740, .07, 'square', .08, .12); }, land: () => { Z(.22, 700, .6); T(90, 40, .2, 'triangle', .5); }, line: () => { this.arp([523, 659, 784, 1046, 1318, 1568], .05); Z(.4, 5000, .3); }, spawn: () => T(120, 480, .25, 'sawtooth', .1), emo: () => this.arp([988, 1319], .05, 'triangle', .2),
       banner: () => this.arp([523, 659, 784], .06, 'square', .1), streak: () => this.arp([784, 988, 1175, 1568], .05, 'square', .15), tick: () => T(520, 520, .12, 'square', .2), go: () => this.arp([784, 1046, 1568], .07, 'square', .2),
-      win: () => this.arp([523, 659, 784, 1046, 784, 1046, 1318], .11, 'square', .18), lose: () => this.arp([392, 370, 349, 262], .18, 'triangle', .28), ui: () => T(880, 1100, .05, 'square', .1), grow: () => T(500, 760, .08, 'sine', .08)
+      win: () => this.arp([523, 659, 784, 1046, 784, 1046, 1318], .11, 'square', .18), lose: () => this.arp([392, 370, 349, 262], .18, 'triangle', .28), ui: () => T(880, 1100, .05, 'square', .1), grow: () => T(500, 760, .08, 'sine', .08), leap: () => T(220, 1100, .28, 'triangle', .25), spring: () => { T(180, 900, .16, 'square', .14); T(900, 400, .12, 'square', .08, .14); }, zap: () => { T(1800, 200, .14, 'sawtooth', .16); Z(.06, 6000, .2); }, mirror: () => this.arp([1760, 2349], .04, 'triangle', .2),
+      stick: () => T(160, 90, .18, 'sawtooth', .18), puff: () => Z(.6, 1200, .35), foam: () => { Z(.35, 5000, .25); T(300, 900, .25, 'sine', .1); }, alarm: () => { T(520, 780, .18, 'square', .12); T(520, 780, .18, 'square', .12, .22); }, party: () => this.arp([523, 523, 659, 784, 659, 784, 1046], .09, 'square', .16), goal: () => { this.arp([523, 659, 784, 1046, 1046, 1046], .08, 'square', .2); Z(1, 3000, .25, .1, 900); },
+      rank: () => this.arp([659, 880, 1175, 1760], .05, 'square', .17), cluck: () => { T(700, 1200, .06, 'square', .16); T(700, 1200, .06, 'square', .16, .12); T(900, 1700, .16, 'square', .16, .24); }, santa: () => { this.arp([2637, 3136, 2637, 3136, 2637, 3520], .09, 'triangle', .14); }
     }[k] || (() => { }))();
   },
   music() { // small original loop scheduled a little ahead of time
     if (!this.c || !this.on) return; const now = this.c.currentTime; if (this.next < now) this.next = now + .05;
     const fast = this.mode === 'hot', d = fast ? .105 : this.mode === 'menu' ? .15 : .125;
-    const [lead, bass] = TUNES[{ fall: 'tetris', shift: 'tetris', carrot: 'garden', snake: 'groove', mech: 'groove' }[this.tune] || 'market'];
+    const [lead, bass] = TUNES[{ fall: 'tetris', shift: 'tetris', carrot: 'garden', snake: 'groove', mech: 'groove', xmas: 'bells', field: 'groove' }[this.tune] || 'market'];
     while (this.next < now + .2) {
-      const i = this.step++, at = this.next - now, hz = n => 440 * Math.pow(2, (n - 69) / 12), n = lead[i % 32], up = (i / 64 | 0) % 2 ? 0 : -12;
+      const i = this.step++, at = this.next - now, hz = n => 440 * Math.pow(2, (n - 69) / 12), n = lead[i % lead.length], up = (i / 64 | 0) % 2 ? 0 : -12;
       if (n) this.tone(hz(n + up), hz(n + up), d * 1.5, 'square', .045, at);
-      if (i % 2 === 0) this.tone(hz(bass[(i >> 1) % 16]), hz(bass[(i >> 1) % 16]), d * 1.7, 'triangle', .2, at);
-      if (this.mode !== 'menu' && i % 2) this.tone(hz(bass[(i >> 1) % 16] + [12, 19, 24, 19][(i >> 1) % 4]), hz(bass[(i >> 1) % 16] + [12, 19, 24, 19][(i >> 1) % 4]), d * .8, 'square', .022, at);
+      if (i % 2 === 0) this.tone(hz(bass[(i >> 1) % bass.length]), hz(bass[(i >> 1) % bass.length]), d * 1.7, 'triangle', .2, at);
+      if (this.mode !== 'menu' && i % 2) this.tone(hz(bass[(i >> 1) % bass.length] + [12, 19, 24, 19][(i >> 1) % 4]), hz(bass[(i >> 1) % bass.length] + [12, 19, 24, 19][(i >> 1) % 4]), d * .8, 'square', .022, at);
+      if (this.tune === 'xmas' && i % 2 === 0) this.noise(.05, 12000, .05, at, 9000);
       if (i % 4 === 2 && this.mode !== 'menu') this.noise(.04, 9000, .07, at, 4000); if (i % 8 === 4) this.noise(.09, 3000, .11, at); if (i % 8 === 0) this.tone(130, 45, .12, 'triangle', .3, at);
       this.next += d;
     }

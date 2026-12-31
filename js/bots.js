@@ -2,7 +2,7 @@
 function dangerMap(G) {
   if (G.dang) return G.dang;
   const d = new Float32Array(N).fill(99), put = (x, y, t) => { if (x >= 0 && y >= 0 && x < GW && y < GH) { const i = I(x, y); if (t < d[i]) d[i] = t; } };
-  const bs = G.b.filter(b => !b.fl).map(b => ({ b, t: b.t, c: G.cells(b) }));
+  const bs = G.b.filter(b => !b.fl && b.k !== 'lure' && b.k !== 'foam').map(b => ({ b, t: b.t, c: G.cells(b) }));
   for (let k = 0; k < 2; k++) for (const p of bs) for (const q of bs) if (p !== q && p.t < q.t && p.c.some(c => c[0] === rd(q.b.x) && c[1] === rd(q.b.y))) q.t = p.t;
   for (const p of bs) for (const c of p.c) put(c[0], c[1], Math.max(0, p.t));
   for (const f of G.f) put(f.x, f.y, 0);
@@ -49,17 +49,20 @@ function botThink(G, a, dt) {
 function botPlan(G, a, cx, cy) {
   const dang = dangerMap(G), r = search(G, a, dang), here = I(cx, cy), go = c => { const f = c === here ? here : firstStep(r, c); a.nx = f % GW; a.ny = f / GW | 0; };
   a.nx = cx; a.ny = cy; a.wt = 0;
-  if (dang[here] < 99) { // run
+  if (dang[here] < 99 && !(a.bot === 'panic' && Math.random() < .3)) { // run
     let best = -1; for (const c of r.q) if (dang[c] >= 99) { best = c; break; }
     if (best < 0) for (const c of r.q) if (best < 0 || dang[c] > dang[best]) best = c;
     go(best); return;
   }
-  const foes = G.a.filter(h => h.hp > 0 && h.tm !== a.tm || (G.demo && h !== a && h.hp > 0));
-  const near = foes.sort((p, q) => abs(p.x - cx) + abs(p.y - cy) - abs(q.x - cx) - abs(q.y - cy))[0];
+  const foes = G.a.filter(h => h.hp > 0 && h.star !== 1 && h.tm !== a.tm || (G.demo && h !== a && h.hp > 0));
+  const bait = G.gd.find(g => g.k === 'decoy' && abs(g.x - cx) + abs(g.y - cy) < 9) || G.b.find(b => b.k === 'lure' && !b.fl && abs(b.x - cx) + abs(b.y - cy) < 9);
+  const near = bait || (G.sm.length && G.smokeAt(cx, cy) ? undefined : foes.filter(f => !G.sm.length || !G.smokeAt(rd(f.x), rd(f.y))).sort((p, q) => abs(p.x - cx) + abs(p.y - cy) - abs(q.x - cx) - abs(q.y - cy))[0]);
+  if (a.ck > 0 && botExtra(G, a, cx, cy, dang, r, go, near)) return;
   const nd = near ? abs(near.x - cx) + abs(near.y - cy) : 99, B0 = BOTS[a.bot], rush = a.el ? .6 : 1;
   const safeN = r.q.filter(c => dang[c] >= 99);
+  if ((a.sb || ['panic', 'fatso', 'grab', 'copy'].includes(a.bot)) && botExtra(G, a, cx, cy, dang, r, go, near)) return;
   // attack
-  if (a.cool <= 0 && a.bot !== 'thief') {
+  if (a.cool <= 0 && a.bot !== 'thief' && a.bot !== 'copy') {
     const cs = G.cells({ x: cx, y: cy, r: a.r, k: a.bt });
     const hit = near && cs.some(c => abs(c[0] - near.x) + abs(c[1] - near.y) < .9);
     const soft = cs.filter(c => [S, B, T].includes(G.at(c[0], c[1]))).length;

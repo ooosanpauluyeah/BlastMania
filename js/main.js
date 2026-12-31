@@ -5,12 +5,12 @@ try { Object.assign(save, JSON.parse(localStorage.getItem('blastmania') || '{}')
 const store = () => { try { localStorage.setItem('blastmania', JSON.stringify(save)); } catch (e) { } };
 const pop = b => (b & 1) + (b >> 1 & 1) + (b >> 2 & 1), medals = () => Object.values(save.med).reduce((s, b) => s + pop(b), 0);
 const PID = Math.random().toString(36).slice(2, 8);
-const App = { scr: 'menu', G: null, role: 'solo', run: null, vs: null, me: -1, roster: [], cfg: { md: 'vs', ar: 'random', bots: 3, lim: 120, need: 3 }, paused: false, wins: {} };
+const App = { scr: 'menu', G: null, role: 'solo', run: null, vs: null, me: -1, roster: [], cfg: { md: 'vs', ar: 'random', bots: 3, lim: 120, need: 3, gm: 'std', ch: 1 }, paused: false, wins: {} };
 const myInfo = () => ({ pid: PID, n: (save.n || 'Игрок').slice(0, 10), s: save.skin, b: save.bomb, o: save.tool });
 const online = () => App.role !== 'solo';
 
 // ---------- input ----------
-const held = [], inp = { d: -1, b: 0, u: 0, q: 0, em: 0, ek: 0 };
+const held = [], inp = { d: -1, b: 0, u: 0, q: 0, r: 0, em: 0, ek: 0 };
 const KEYD = { ArrowUp: 0, KeyW: 0, ArrowRight: 1, KeyD: 1, ArrowDown: 2, KeyS: 2, ArrowLeft: 3, KeyA: 3 };
 const act = k => { inp[k] = (inp[k] + 1) % 1000; };
 const emote = k => { inp.ek = k; act('em'); };
@@ -19,7 +19,7 @@ addEventListener('keydown', e => {
   if (App.scr !== 'game') return;
   const d = KEYD[e.code]; if (d !== undefined) { e.preventDefault(); if (!held.includes(d)) held.push(d); return; }
   if (e.repeat) return;
-  if (e.code === 'Space') { e.preventDefault(); act('b'); } else if (e.code === 'KeyE' || e.code === 'KeyX') act('u'); else if (e.code === 'KeyQ' || e.code === 'KeyC') act('q'); else if (/^(Digit|Numpad)[1-4]$/.test(e.code)) emote(+e.code.slice(-1) - 1); else if (e.code === 'Escape') pause();
+  if (e.code === 'Space') { e.preventDefault(); act('b'); } else if (e.code === 'KeyE' || e.code === 'KeyX') act('u'); else if (e.code === 'KeyQ' || e.code === 'KeyC') act('q'); else if (e.code === 'KeyR' || e.code === 'Tab') { e.preventDefault(); act('r'); } else if (/^(Digit|Numpad)[1-4]$/.test(e.code)) emote(+e.code.slice(-1) - 1); else if (e.code === 'Escape') pause();
 });
 addEventListener('keyup', e => { const d = KEYD[e.code], i = held.indexOf(d); if (i >= 0) held.splice(i, 1); });
 addEventListener('blur', () => { held.length = 0; stickD = -1; });
@@ -30,7 +30,7 @@ function gamepad() { // any standard pad: stick or arrows, A bomb, X throw, B tr
   const b = i => !!(p.buttons[i] && p.buttons[i].pressed), [x, y] = [p.axes[0] || 0, p.axes[1] || 0];
   GP.d = b(12) ? 0 : b(15) ? 1 : b(13) ? 2 : b(14) ? 3 : Math.max(abs(x), abs(y)) < .45 ? -1 : abs(x) > abs(y) ? (x > 0 ? 1 : 3) : y > 0 ? 2 : 0;
   const edge = (i, f) => { const v = b(i); if (v && !GP.was[i]) f(); GP.was[i] = v; }, game = App.scr === 'game';
-  edge(0, () => game && act('b')); edge(2, () => game && act('u')); edge(1, () => game && act('q')); edge(3, () => game && emote(rnd(4))); edge(9, () => (game || App.scr === 'pause') && pause());
+  edge(0, () => game && act('b')); edge(2, () => game && act('u')); edge(1, () => game && act('q')); edge(4, () => game && act('r')); edge(5, () => game && act('r')); edge(3, () => game && emote(rnd(4))); edge(9, () => (game || App.scr === 'pause') && pause());
 }
 function dirNow(G, a) { // newest key wins; if it is blocked, an older one still works
   if (stickD >= 0) return stickD; if (GP.d >= 0) return GP.d;
@@ -44,7 +44,7 @@ function touchUI() {
   const mv = e => { const r = st.getBoundingClientRect(), x = e.clientX - r.left - r.width / 2, y = e.clientY - r.top - r.height / 2, m = Math.hypot(x, y), k = Math.min(1, 40 / (m || 1)); kn.style.transform = `translate(${x * k}px,${y * k}px)`; stickD = m < 12 ? -1 : abs(x) > abs(y) ? (x > 0 ? 1 : 3) : (y > 0 ? 2 : 0); };
   st.onpointerdown = e => { id = e.pointerId; st.setPointerCapture(id); mv(e); }; st.onpointermove = e => { if (e.pointerId === id) mv(e); };
   st.onpointerup = st.onpointercancel = () => { id = null; stickD = -1; kn.style.transform = ''; };
-  for (const [q, k] of [['#tb', 'b'], ['#tu', 'u'], ['#tq', 'q']]) $(q).onpointerdown = e => { e.preventDefault(); act(k); if (navigator.vibrate) navigator.vibrate(12); };
+  for (const [q, k] of [['#tb', 'b'], ['#tu', 'u'], ['#tq', 'q'], ['#tr', 'r']]) $(q).onpointerdown = e => { e.preventDefault(); act(k); if (navigator.vibrate) navigator.vibrate(12); };
   $('#te').onpointerdown = e => { e.preventDefault(); $('#emos').hidden = !$('#emos').hidden; };
   $('#emos').innerHTML = EMO.map((_, i) => `<button data-e="${i}" aria-label="${['Смех', 'Злость', 'Сердце', 'Испуг'][i]}">${pic(emoArt(i), 2)}</button>`).join('');
   for (const b of document.querySelectorAll('#emos button')) b.onpointerdown = e => { e.preventDefault(); emote(+b.dataset.e); $('#emos').hidden = true; };
@@ -55,54 +55,49 @@ const pic = (c, z = 2, cls = '') => `<img class="px ${cls}" alt="" width="${c.wi
 const face = (s, z = 3) => pic(hero(SKINS[s % SKINS.length].k, 2, 0), z);
 const medal = (b, i) => `<i class="medal m${i} ${b >> i & 1 ? 'on' : ''}" title="${['Бронза', 'Серебро', 'Золото'][i]}"></i>`;
 const MEDTXT = ['Бронза', 'Серебро', 'Золото'];
-function thumb(ar) { return memo('th' + ar, 64, 40, g => { const th = THEME[ar], k = ar === 'fall' ? D : ar === 'shift' ? T : S; for (let y = 0; y < 3; y++) for (let x = 0; x < 4; x++) { px(g, (x + y) & 1 ? th.a : th.b, x * 16, y * 16, 16, 16); px(g, th.l, x * 16, y * 16, 16, 1); } g.drawImage(tile(ar, H, ar === 'carrot' ? 1 : 2), 16, 0); g.drawImage(tile(ar, H, ar === 'carrot' ? 1 : 5), 48, 0); g.drawImage(tile(ar, k, 0), 0, 24); g.drawImage(tile(ar, k, ar === 'fall' || ar === 'shift' ? 0 : 3), 16, 24); if (ar === 'snake') { g.drawImage(snakeArt('b', 0, 1), 44, 18); g.drawImage(snakeArt('h', 3, 0), 30, 18); } else if (ar === 'carrot') { g.drawImage(BED(CAR), 32, 22); g.drawImage(BED(CAR), 48, 22); g.drawImage(BED(HOLE), 32, 8); } else if (ar === 'mech') { px(g, '#4a5488', 32, 24, 32, 14); for (let i = 0; i < 4; i++) px(g, '#ffd02e', 35 + i * 8, 29, 4, 4); g.drawImage(bombArt('classic', 0), 40, 18); } else if (ar === 'market') g.drawImage(CARTA(), 40, 18); else for (const [x, y] of ar === 'fall' ? [[32, 8], [48, 8], [48, 24]] : [[32, 24], [48, 24], [32, 8]]) g.drawImage(tile(ar, k, ar === 'fall' ? 4 : 6), x, y); }); }
+function thumb(ar) { return memo('th' + ar, 64, 40, g => { if (ar === 'xmas') { const th = THEME.xmas; for (let y = 0; y < 3; y++) for (let x = 0; x < 4; x++) { px(g, (x + y) & 1 ? th.a : th.b, x * 16, y * 16, 16, 16); px(g, th.gr, x * 16, y * 16 + 15, 16, 1); } g.drawImage(GDA('ice'), 0, 0); g.drawImage(tile(ar, S, 0), 0, 23); g.drawImage(tile(ar, S, 1), 16, 23); g.drawImage(TREEA(0), 28, -3); g.drawImage(tile(ar, H, 5), 48, 0); g.drawImage(tile(ar, S, 2), 48, 23); return; } const th = THEME[ar], k = ar === 'fall' ? D : ar === 'shift' ? T : S; for (let y = 0; y < 3; y++) for (let x = 0; x < 4; x++) { px(g, (x + y) & 1 ? th.a : th.b, x * 16, y * 16, 16, 16); px(g, th.l, x * 16, y * 16, 16, 1); } g.drawImage(tile(ar, H, ar === 'carrot' ? 1 : 2), 16, 0); g.drawImage(tile(ar, H, ar === 'carrot' ? 1 : 5), 48, 0); g.drawImage(tile(ar, k, 0), 0, 24); g.drawImage(tile(ar, k, ar === 'fall' || ar === 'shift' ? 0 : 3), 16, 24); if (ar === 'snake') { g.drawImage(snakeArt('b', 0, 1), 44, 18); g.drawImage(snakeArt('h', 3, 0), 30, 18); } else if (ar === 'carrot') { g.drawImage(BED(CAR), 32, 22); g.drawImage(BED(CAR), 48, 22); g.drawImage(BED(HOLE), 32, 8); } else if (ar === 'mech') { px(g, '#4a5488', 32, 24, 32, 14); for (let i = 0; i < 4; i++) px(g, '#ffd02e', 35 + i * 8, 29, 4, 4); g.drawImage(bombArt('classic', 0), 40, 18); } else if (ar === 'market') g.drawImage(CARTA(), 40, 18); else for (const [x, y] of ar === 'fall' ? [[32, 8], [48, 8], [48, 24]] : [[32, 24], [48, 24], [32, 8]]) g.drawImage(tile(ar, k, ar === 'fall' ? 4 : 6), x, y); }); }
 function show(scr, html) {
   App.scr = scr; const u = $('#ui'); u.className = scr + (u.classList.contains(scr) ? ' still' : ''); u.innerHTML = html || ''; u.hidden = scr === 'game'; $('#pad').hidden = scr !== 'game'; $('#gear').hidden = scr !== 'game'; u.scrollTop = 0; held.length = 0; stickD = -1;
   for (const e of u.querySelectorAll('[data-a]')) e.onclick = () => { Snd.start(); Snd.fx('ui'); ACT[e.dataset.a](e.dataset.v, e); };
 }
-const btn = (a, t, cls = '', v = '') => `<button class="b ${cls}" data-a="${a}" data-v="${v}">${t}</button>`;
+const btn = (a, t, cls = '', v = '', ic = '') => `<button class="b ${cls}" data-a="${a}" data-v="${v}">${ic}${t}</button>`;
+const ibtn = (a, t, cls) => btn(a, `<span>${t}</span>`, cls + ' ic', '', pic(MICO[a](), 2));
 function menu() {
-  leaveNet(); App.run = null; App.role = 'solo'; demo();
+  const still = App.scr === 'menu' && $('.logo'); leaveNet(); App.run = null; App.role = 'solo'; demo();
   show('menu', `<div class="logo"></div>
-  <section class="card hero"><div class="who">${face(save.skin, 7)}<div><label for="nm">Имя игрока</label><input id="nm" maxlength="10" placeholder="Игрок" value="${esc(save.n)}" autocomplete="off"><p>${SKINS[save.skin].n}, медалей: ${medals()}</p></div></div>
+  <section class="card hero"><div class="stage"></div><div class="who"><div><label for="nm">Имя игрока</label><input id="nm" maxlength="10" placeholder="Игрок" value="${esc(save.n)}" autocomplete="off"><p>${SKINS[save.skin].n}, медалей: ${medals()}</p></div></div>
   <div class="skins">${[6, 7, 0, 1, 2, 3, 4, 5].map(i => [SKINS[i], i]).map(([s, i]) => `<button data-a="skin" data-v="${i}" class="${i === save.skin ? 'sel' : ''}" ${medals() < s.need ? 'disabled' : ''} aria-label="${s.n}">${face(i, 2)}${medals() < s.need ? `<small>${s.need} мед.</small>` : ''}</button>`).join('')}</div></section>
-  <nav class="card go">${btn('host', 'Создать комнату', 'red')}<form id="jf"><input id="code" maxlength="4" placeholder="КОД" aria-label="Код комнаты" autocomplete="off" spellcheck="false" value="${esc(hashCode())}"><button class="b yel">Войти</button></form>${btn('map', 'Забег с медалями', 'blue')}${btn('solo', 'Битва с ботами', 'grn')}<div class="two">${btn('gearup', 'Снаряжение')}${btn('help', 'Как играть')}</div><p id="msg" role="status">${esc(App.msg || '')}</p></nav><p class="ver">Версия 2</p>`);
-  App.msg = ''; drawLogo();
+  <nav class="card go">${ibtn('host', 'Создать комнату', 'red')}<form id="jf"><input id="code" maxlength="4" placeholder="КОД" aria-label="Код комнаты" autocomplete="off" spellcheck="false" value="${esc(hashCode())}"><button class="b yel">Войти</button></form>${ibtn('map', 'Забег с медалями', 'blue')}${ibtn('solo', 'Битва и режимы', 'grn')}<div class="two">${ibtn('gearup', 'Снаряжение', '')}${ibtn('help', 'Помощь', '')}</div><p id="msg" role="status">${esc(App.msg || '')}</p></nav><p class="ver">Версия 3${SEASON ? ', с Новым годом!' : ''}</p>`);
+  if (!still) { LOGO.t0 = STAGE.t0 = V.t; LOGO.hue = 0; LOGO.p = []; STAGE.n = rnd(8); } App.msg = ''; drawLogo(); stageInit();
   $('#nm').oninput = e => { save.n = e.target.value.trim(); store(); };
   $('#code').oninput = e => { e.target.value = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''); };
   $('#jf').onsubmit = e => { e.preventDefault(); Snd.start(); join($('#code').value); };
 }
 const hashCode = () => (location.hash.match(/^#([A-Z0-9]{4})$/) || [])[1] || '';
-const LOGO = { l: null, f: -1 };
-function drawLogo() { // every letter is its own sprite, so the sign can wave
-  const el = $('.logo'); if (!el) return; const cols = ['#ff4664', '#ffd02e', '#40cf5e', '#35d0ee', '#ff8a2b'], [c, g] = cv(104, 58);
-  LOGO.l = []; ['BLAST', 'MANIA'].forEach((w, r) => [...w].forEach((ch, i) => {
-    const a = text(ch, cols[(i + r * 2) % 5], 16, INK), [o, q] = cv(a.width, a.height + 4); for (let k = 4; k > 0; k--) q.drawImage(text(ch, INK, 16, INK), 0, k); q.drawImage(a, 0, 0); q.globalAlpha = .55; q.drawImage(text(ch, '#ffffff', 16, null), 0, 0, a.width, 9, 0, 0, a.width, 9);
-    LOGO.l.push({ im: o, x: 6 + i * 18 + r * 2, y: 4 + r * 24 + (i & 1 ? 2 : 0), n: i + r * 2 });
-  }));
-  LOGO.c = c; LOGO.g = g; LOGO.f = -1; c.className = 'px lg'; const h = document.createElement('h1'); h.setAttribute('aria-label', 'BLAST MANIA'); h.append(c); el.replaceChildren(h); logoTick();
-}
-function logoTick() {
-  if (!LOGO.l || !LOGO.c.isConnected) return; const f = V.t * 20 | 0; if (f === LOGO.f) return; LOGO.f = f; const g = LOGO.g; g.clearRect(0, 0, 104, 58);
-  for (const l of LOGO.l) { const w = V.calm ? 0 : Math.sin(V.t * 3.2 - l.n * .7), hop = V.calm ? 0 : Math.max(0, Math.sin(V.t * 1.1 - l.n * .28) - .93) * 60; g.drawImage(!V.calm && hop > 2.5 ? white(l.im) : l.im, l.x, l.y - rd(w * 1.3 + hop)); }
-}
 function mapScr() {
-  const m = medals(); show('map', `<header>${btn('menu', 'Назад', 'sm')}<h2>Забег по магазину</h2><b class="cnt">${m} / 39</b></header>
+  const m = medals(); show('map', `<header>${btn('menu', 'Назад', 'sm')}<h2>Забег по магазину</h2><b class="cnt">${m} / ${LEVELS.length * 3}</b></header>
   <p class="sub">Начни с любого открытого уровня. После победы выбираешь одно улучшение и едешь дальше.</p>
-  <div class="lv">${LEVELS.map((l, i) => { const b = save.med[i] || 0, ok = l.secret ? m >= 20 : i === 0 || save.med[i - 1]; return `<button data-a="lvl" data-v="${i}" ${ok ? '' : 'disabled'}>${pic(thumb(l.a), 2, 'th')}<strong>${l.secret && !ok ? 'Секретный уровень' : esc(l.n)}</strong><span>${ok ? l.g[2] : l.secret ? 'Нужно 20 медалей' : 'Пройди прошлый'}</span><em>${[0, 1, 2].map(q => medal(b, q)).join('')}</em></button>`; }).join('')}</div>`);
+  <div class="lv">${LEVELS.map((l, i) => { const b = save.med[i] || 0, ok = l.secret ? m >= 20 : l.open || i === 0 || save.med[i - 1]; return `<button data-a="lvl" data-v="${i}" ${ok ? '' : 'disabled'}>${pic(thumb(l.a), 2, 'th')}<strong>${l.secret && !ok ? 'Секретный уровень' : esc(l.n)}</strong><span>${ok ? l.g[2] : l.secret ? 'Нужно 20 медалей' : 'Пройди прошлый'}</span><em>${[0, 1, 2].map(q => medal(b, q)).join('')}</em></button>`; }).join('')}</div>`);
 }
 function levelCard(i) {
   const l = LEVELS[i]; show('modal', `<section class="card pop">${pic(thumb(l.a), 4, 'th')}<h2>${esc(l.n)}</h2><p>${ARENAS[l.a].d}.</p><ul class="goals"><li>${medal(1, 0)}<span>${l.g[2]}${l.nofinal ? '' : ', потом босс'}</span></li><li>${medal(2, 1)}<span>${l.s[2]}</span></li><li>${medal(4, 2)}<span>${l.m[2]}</span></li></ul>${btn('go', 'Поехали', 'red', i)}${btn('map', 'К уровням')}</section>`);
 }
 function gearScr() {
-  const m = medals(); show('modal', `<section class="card pop wide"><h2>Снаряжение</h2><p>Открывается за медали. У тебя ${m}.</p><h3>Первая бомба</h3><div class="opts">${BTYPES.map(k => `<button data-a="bomb" data-v="${k}" class="${save.bomb === k ? 'sel' : ''}" ${m < BOMBNEED[k] ? 'disabled' : ''}>${pic(bombArt(k, 0), 2)}<b>${BNAMES[k]}</b><small>${m < BOMBNEED[k] ? BOMBNEED[k] + ' мед.' : { classic: 'крестом', pierce: 'сквозь ящики', ice: 'замораживает', mega: 'и углы тоже' }[k]}</small></button>`).join('')}</div><h3>Инструмент</h3><div class="opts">${TOOLS.map(t => `<button data-a="tool" data-v="${t.k}" class="${save.tool === t.k ? 'sel' : ''}" ${m < t.need ? 'disabled' : ''}>${pic(t.k === 'trap' ? TRAPA() : item('ghost', 0), 2)}<b>${t.n}</b><small>${m < t.need ? t.need + ' мед.' : t.k === 'trap' ? 'ловят ботов' : 'пара порталов'}</small></button>`).join('')}</div>${btn('menu', 'Готово', 'red')}</section>`);
+  const m = medals(); show('modal', `<section class="card pop wide"><h2>Снаряжение</h2><p>Открывается за медали. У тебя ${m}.</p><h3>Первая бомба</h3><div class="opts">${BTYPES.map(k => `<button data-a="bomb" data-v="${k}" class="${save.bomb === k ? 'sel' : ''}" ${m < BOMBNEED[k] ? 'disabled' : ''}>${pic(bombArt(k, 0), 2)}<b>${BNAMES[k]}</b><small>${m < BOMBNEED[k] ? BOMBNEED[k] + ' мед.' : BDESC[k]}</small></button>`).join('')}</div><h3>Первый механизм</h3><p>В бою его можно сменить клавишей R.</p><div class="opts">${TOOLS.map(t => `<button data-a="tool" data-v="${t.k}" class="${save.tool === t.k ? 'sel' : ''}">${pic(GDA(t.k, 1), 2)}<b>${t.n}</b><small>${t.d}</small></button>`).join('')}</div>${btn('menu', 'Готово', 'red')}</section>`);
 }
 function helpScr() {
-  show('modal', `<section class="card pop wide"><h2>Как играть</h2><div class="keys"><p><kbd>WASD</kbd> или стрелки</p><p>Ходить. Упрись в бомбу или тележку, чтобы пнуть.</p><p><kbd>Пробел</kbd></p><p>Поставить бомбу.</p><p><kbd>E</kbd> или X</p><p>Бросить бомбу рядом. Если бомбы нет, построить кирпич.</p><p><kbd>Q</kbd> или C</p><p>Поставить капкан или портал.</p><p><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> <kbd>4</kbd></p><p>Реакция над головой.</p></div><p>Геймпад тоже работает: A бомба, X бросок, B капкан, Y реакция.</p><h3>Месть</h3><p>Выбыл в игре с друзьями? Катайся по краю и кидай бомбы. Попадёшь в игрока или в трёх ботов, и вернёшься на арену. Так можно один раз за раунд.</p><h3>Тетрис</h3><p>Полосатая зона с тенью показывает, куда упадёт фигура. Чем уже рамка, тем меньше времени.</p><h3>Боты</h3><div class="bots">${BOTKEYS.map(k => `<p>${pic(hero(k, 2, 0), 2)}<span><b>${BOTS[k].n}</b> ${BOTS[k].d}</span></p>`).join('')}</div><h3>Предметы</h3><div class="its">${ITKEYS.map(k => `<p>${pic(item(k, 0), 2)}${ITEMS[k].n}</p>`).join('')}</div>${btn('menu', 'Понятно', 'red')}</section>`);
+  show('modal', `<section class="card pop wide"><h2>Как играть</h2><div class="keys"><p><kbd>WASD</kbd> или стрелки</p><p>Ходить. Упрись в бомбу, ящик, тележку или мяч, чтобы пнуть.</p><p><kbd>Пробел</kbd></p><p>Поставить бомбу.</p><p><kbd>E</kbd> или X</p><p>Бросить бомбу рядом или отбить летящую. Если бомбы нет, построить кирпич.</p><p><kbd>Q</kbd> или C</p><p>Поставить механизм.</p><p><kbd>R</kbd></p><p>Сменить механизм.</p><p><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> <kbd>4</kbd></p><p>Реакция над головой.</p></div><p>Геймпад тоже работает: A бомба, X бросок, B механизм, LB сменить механизм, Y реакция.</p>
+  <h3>Всё можно пнуть</h3><p>Ящик улетает и сбивает ботов. Замороженный бот катится, как шар в боулинге. Красный ящик TNT взрывается и продолжает цепь. Приёмы заполняют полоску стиля: от бронзы до хаоса.</p>
+  <h3>Механизмы</h3><div class="bots">${TOOLS.map(t => `<p>${pic(GDA(t.k, 1), 2)}<span><b>${t.n}</b> ${t.d}</span></p>`).join('')}<p>${pic(GDA('btn'), 2)}<span><b>Кнопка</b> нажми и узнаешь</span></p></div>
+  <h3>Бомбы</h3><div class="bots">${BTYPES.map(k => `<p>${pic(bombArt(k, 0), 2)}<span><b>${BNAMES[k]}</b> ${BDESC[k]}</span></p>`).join('')}</div>
+  <h3>Режимы</h3><div class="bots one">${Object.keys(GMODES).map(k => `<p>${pic(MODEICO(k), 2)}<span><b>${GMODES[k].n}</b> ${GMODES[k].d}</span></p>`).join('')}</div>
+  <h3>События</h3><p>Время от времени арена чудит: бомбопад, ветер, скользкий пол, нашествие, большие головы. Сначала мигает название, потом начинается.</p>
+  <h3>Месть</h3><p>Выбыл в классике с друзьями? Катайся по краю и кидай бомбы. Попадёшь в игрока или в трёх ботов, и вернёшься на арену. Так можно один раз за раунд.</p><h3>Тетрис</h3><p>Полосатая зона с тенью показывает, куда упадёт фигура. Чем уже рамка, тем меньше времени.</p>
+  <h3>Боты</h3><div class="bots">${BOTKEYS.map(k => `<p>${pic(hero(k, 2, 0), 2)}<span><b>${BOTS[k].n}</b> ${BOTS[k].d}</span></p>`).join('')}</div><h3>Предметы</h3><div class="its">${ITKEYS.map(k => `<p>${pic(item(k, 0), 2)}${ITEMS[k].n}</p>`).join('')}</div>${btn('menu', 'Понятно', 'red')}</section>`);
 }
 const cfgHTML = (on) => { const c = App.cfg, dis = on ? '' : 'disabled'; const seg = (k, l) => `<div class="seg">${l.map(([v, t]) => `<button data-a="cfg" data-v="${k}:${v}" class="${String(c[k]) === String(v) ? 'sel' : ''}" ${dis}>${t}</button>`).join('')}</div>`;
-  return `${online() ? `<h3>Режим</h3>${seg('md', [['vs', 'Все против всех'], ['run', 'Вместе на ботов']])}` : ''}${c.md === 'vs' || !online() ? `<h3>Арена</h3><div class="ars"><button data-a="cfg" data-v="ar:random" class="${c.ar === 'random' ? 'sel' : ''}" ${dis}><span class="q">?</span><b>Каждый раунд новая</b></button>${ARKEYS.map(k => `<button data-a="cfg" data-v="ar:${k}" class="${c.ar === k ? 'sel' : ''}" ${dis}>${pic(thumb(k), 1, 'th')}<b>${ARENAS[k].n}</b></button>`).join('')}</div><div class="row"><div><h3>Боты</h3>${seg('bots', [[0, '0'], [2, '2'], [3, '3'], [4, '4'], [6, '6']].slice(online() ? 0 : 1))}</div><div><h3>Раунд</h3>${seg('lim', [[60, '1 мин'], [120, '2 мин'], [180, '3 мин']])}</div></div>` : `<p>Общий забег с первого уровня: цели и очки общие, после победы хозяин комнаты выбирает улучшение для всех.</p>`}`; };
-function soloScr() { App.role = 'solo'; App.cfg.md = 'vs'; if (!App.cfg.bots) App.cfg.bots = 3; show('modal', `<section class="card pop wide"><h2>Битва с ботами</h2>${cfgHTML(1)}${btn('startvs', 'В бой', 'red')}${btn('menu', 'Назад')}</section>`); }
+  return `${online() ? `<h3>Режим</h3>${seg('md', [['vs', 'Все против всех'], ['run', 'Вместе на ботов']])}` : ''}${c.md === 'vs' || !online() ? `${online() ? '' : '<h3>Режим</h3>'}<div class="ars gms">${Object.keys(GMODES).map(k => `<button data-a="cfg" data-v="gm:${k}" class="${c.gm === k ? 'sel' : ''}" ${dis}>${pic(MODEICO(k), 2)}<b>${GMODES[k].n}</b></button>`).join('')}</div><p class="gd">${GMODES[c.gm].d}.</p>${c.gm === 'soccer' ? '' : `<h3>Арена</h3><div class="ars"><button data-a="cfg" data-v="ar:random" class="${c.ar === 'random' ? 'sel' : ''}" ${dis}><span class="q">?</span><b>Случайная</b></button>${(MODEAR[c.gm] || ARKEYS).map(k => `<button data-a="cfg" data-v="ar:${k}" class="${c.ar === k ? 'sel' : ''}" ${dis}>${pic(thumb(k), 1, 'th')}<b>${ARENAS[k].n}</b></button>`).join('')}</div>`}<div class="row"><div><h3>Боты</h3>${seg('bots', [[0, '0'], [2, '2'], [3, '3'], [4, '4'], [6, '6']].slice(online() ? 0 : 1))}</div><div><h3>Раунд</h3>${seg('lim', [[60, '1 мин'], [120, '2 мин'], [180, '3 мин']])}</div></div><h3>События на арене</h3>${seg('ch', [[1, 'Пусть чудит'], [0, 'Без сюрпризов']])}` : `<p>Общий забег с первого уровня: цели и очки общие, после победы хозяин комнаты выбирает улучшение для всех.</p>`}`; };
+function soloScr() { App.role = 'solo'; App.cfg.md = 'vs'; if (!App.cfg.bots) App.cfg.bots = 3; show('modal', `<section class="card pop wide"><h2>Битва и режимы</h2>${cfgHTML(1)}${btn('startvs', 'В бой', 'red')}${btn('menu', 'Назад')}</section>`); }
 function lobby() {
   const H1 = App.role === 'host', R = App.roster; const inv = ['peer', 'ws'].includes(Net.kind());
   show('modal', `<section class="card pop wide lob"><div class="tick"><p>Код комнаты</p><strong>${esc(Net.code)}</strong><div class="bar">${[...Net.code + Net.code + Net.code].map((c, i) => `<i style="width:${2 + (c.charCodeAt(0) * (i + 3)) % 5}px"></i>`).join('')}</div>${btn('copy', inv ? 'Скопировать ссылку' : 'Скопировать код', 'sm')}</div>
@@ -115,9 +110,11 @@ function resultRun(o) {
   let ups = ''; if (o.ok && H1 && !last) { const a = Object.keys(UPG).filter(k => !App.run.up.includes(k)).sort(() => Math.random() - .5).slice(0, 3); ups = `<h3>Выбери улучшение и поехали дальше</h3><div class="ups">${a.map(k => `<button data-a="up" data-v="${k}"><b>${UPG[k].n}</b><span>${UPG[k].d}</span></button>`).join('')}</div>`; }
   show('modal', `<section class="card pop wide"><h2>${o.ok ? (last ? 'Магазин спасён!' : 'Уровень пройден!') : o.late ? 'Время вышло' : 'Бабах! Не вышло'}</h2>${o.ok ? `<div class="big">${[0, 1, 2].map(i => `<div class="${o.md >> i & 1 ? 'got' : ''}">${medal(o.md, i)}<b>${MEDTXT[i]}</b><small>${[L.g, L.s, L.m][i][2]}</small></div>`).join('')}</div>` : `<p>Цель была: ${L.g[2].toLowerCase()}. Попробуй чаще пинать бомбы, а не стоять рядом.</p>`}<dl><div><dt>Очки</dt><dd>${sc}</dd></div><div><dt>Рекорд уровня</dt><dd>${save.best[li]}</dd></div><div><dt>Боты</dt><dd>${App.G.stat.kills}</dd></div><div><dt>Цепь бомб</dt><dd>${App.G.stat.chain}</dd></div></dl>${ups}${H1 ? (o.ok ? '' : btn('retry', 'Ещё раз', 'red')) : '<p class="wait">Хозяин комнаты выбирает, что дальше.</p>'}${H1 ? btn(online() ? 'tolobby' : 'map', online() ? 'В комнату' : 'К уровням') : btn('menu', 'Выйти')}</section>`);
 }
-function resultVs(o, w, names) {
+function resultVs(o, w, names, x = {}) {
+  const gm = x.gm || 'std', key = 'gm_' + gm, low = gm === 'boss' || gm === 'race'; let rec = ''; if (x.n && (o === App.me || gm === 'boss')) { const b = save.best[key]; if (b === undefined || (low ? x.n < b : x.n > b)) { save.best[key] = x.n; store(); rec = '<p><b>Новый рекорд!</b></p>'; } else rec = `<p>Твой рекорд: ${b}${low ? ' с' : ''}</p>`; }
+  const sum = gm === 'std' || gm === 'last' || gm === 'race';
   const H1 = App.role !== 'client', win = o >= 0 ? names[o] : null;
-  show('modal', `<section class="card pop"><h2>${win ? (o === App.me ? 'Ты победил!' : 'Победа: ' + esc(win.n)) : 'Победили боты'}</h2>${win ? `<div class="champ">${face(win.s, 7)}</div>` : `<div class="champ">${pic(hero('hunter', 2, 0, 1), 7)}</div>`}<dl>${names.map((p, i) => `<div><dt>${esc(p.n)}</dt><dd>${w[i] || 0}</dd></div>`).join('')}<div><dt>Боты</dt><dd>${w[-1] || 0}</dd></div></dl>${H1 ? btn(online() ? 'startnet' : 'startvs', 'Ещё матч', 'red') + btn(online() ? 'tolobby' : 'solo', online() ? 'В комнату' : 'Настройки') : '<p class="wait">Ждём хозяина комнаты.</p>'}${btn('menu', 'В меню')}</section>`);
+  show('modal', `<section class="card pop"><h2>${gm === 'boss' ? (win ? 'Боссы повержены!' : 'Босс оказался сильнее') : gm === 'soccer' ? (win ? 'Матч окончен!' : 'Матч окончен') : win ? (o === App.me ? 'Ты победил!' : 'Победа: ' + esc(win.n)) : gm === 'race' ? 'Кубок устоял' : 'Победили боты'}</h2>${x.tx ? `<p>${esc(x.tx)}</p>` : ''}${rec}${win ? `<div class="champ">${face(win.s, 7)}</div>` : `<div class="champ">${pic(hero('hunter', 2, 0, 1), 7)}</div>`}${sum ? `<dl>${names.map((p, i) => `<div><dt>${esc(p.n)}</dt><dd>${w[i] || 0}</dd></div>`).join('')}<div><dt>Боты</dt><dd>${w[-1] || 0}</dd></div></dl>` : x.pt ? `<dl>${names.map((p, i) => `<div><dt>${esc(p.n)}</dt><dd>${x.pt[i] || 0}</dd></div>`).join('')}</dl>` : ''}${H1 ? btn(online() ? 'startnet' : 'startvs', 'Ещё матч', 'red') + btn(online() ? 'tolobby' : 'solo', online() ? 'В комнату' : 'Настройки') : '<p class="wait">Ждём хозяина комнаты.</p>'}${btn('menu', 'В меню')}</section>`);
 }
 function pause() {
   if (App.scr === 'pause') { return ACT.resume(); } if (App.scr !== 'game') return; App.paused = !online();
@@ -126,7 +123,7 @@ function pause() {
 const ACT = {
   menu, map: () => { leaveNet(); App.role = 'solo'; demo(); mapScr(); }, solo: soloScr, help: helpScr, gearup: gearScr, lvl: v => levelCard(+v),
   skin: v => { save.skin = +v; store(); menu(); }, bomb: v => { save.bomb = v; store(); gearScr(); }, tool: v => { save.tool = v; store(); gearScr(); },
-  cfg: v => { const [k, x] = v.split(':'); App.cfg[k] = isNaN(+x) ? x : +x; const y = $('#ui').scrollTop; if (online()) { lobby(); pushLobby(); } else soloScr(); $('#ui').scrollTop = y; },
+  cfg: v => { const [k, x] = v.split(':'); App.cfg[k] = isNaN(+x) ? x : +x; if (k === 'gm') { App.cfg.need = GMODES[x].need; if (App.cfg.ar !== 'random' && !(MODEAR[x] || ARKEYS).includes(App.cfg.ar)) App.cfg.ar = 'random'; } const y = $('#ui').scrollTop; if (online()) { lobby(); pushLobby(); } else soloScr(); $('#ui').scrollTop = y; },
   go: v => { App.role = 'solo'; App.roster = [myInfo()]; startRun(+v, []); }, retry: () => startRun(App.run.li, App.run.up, 0), up: k => { App.run.up.push(k); const s = {}; App.G.hud && App.G.hud.forEach(a => s[a.slot] = a.sc); App.run.sc = s; startRun(App.run.li + 1, App.run.up, 1); },
   startvs: () => { App.role = 'solo'; App.roster = [myInfo()]; App.wins = {}; startVs(); }, startnet: () => { App.wins = {}; if (App.cfg.md === 'run') startRun(0, []); else startVs(); },
   tolobby: () => { demo(); App.G.off = 1; lobby(); pushLobby(); }, host, resume: () => { App.paused = false; show('game'); }, mute: () => { save.mute = +!save.mute; store(); Snd.mute(save.mute); App.scr = 'game'; pause(); },
@@ -137,25 +134,25 @@ const ACT = {
 // ---------- starting games ----------
 let uid = rnd(1e6);
 function newGame(o) { const G = new Game(Object.assign({ uid: ++uid }, o)); G.build(); App.G = G; App.acc = 0; return G; }
-function demo() { const G = newGame({ md: 'vs', ar: pick(['market', 'market', 'carrot', 'mech', 'shift']), demo: 1, cd: 0, ph: 2, bots: 0, limit: 999 }); for (let i = 0; i < 5; i++) { const b = G.addBot(BOTKEYS[i]); } App.me = -1; Snd.mode = 'menu'; }
+function demo() { const G = newGame({ md: 'vs', ar: pick(SEASON ? ['xmas', 'xmas', 'market', 'mech'] : ['market', 'xmas', 'carrot', 'mech', 'shift']), demo: 1, cd: 0, ph: 2, bots: 0, limit: 999 }); for (let i = 0, k = rnd(8); i < 5; i++) G.addBot(BOTMIX[(k + i * 3) % 8]); App.me = -1; Snd.mode = 'menu'; }
 function dropGone() { // players who left free their seat; scores follow the players who stay
   if (!App.roster.some(r => r.gone)) return; const w = { '-1': App.wins[-1] || 0 }, sc = []; let n = 0;
   App.roster.forEach((r, i) => { if (!r.gone) { w[n] = App.wins[i] || 0; if (App.run && App.run.sc) sc[n] = App.run.sc[i]; n++; } });
   App.wins = w; if (App.run && App.run.sc) App.run.sc = sc; App.roster = App.roster.filter(r => !r.gone);
 }
-function seat(G) { dropGone();  App.roster.forEach((p, i) => { const a = G.addHuman({ slot: i, skin: p.s, name: p.n, bt: p.b, tool: p.o, up: App.run ? App.run.up : [], sc: App.run && App.run.sc ? App.run.sc[i] : 0 }); if (p.pid !== PID) { a.remote = 1; a.in = Object.assign({ d: -1, b: 0, u: 0, q: 0, em: 0, ek: 0 }, p.q); a.lb = a.in.b; a.lu = a.in.u; a.lq = a.in.q; } else { a.in = inp; a.lb = inp.b; a.lu = inp.u; a.lq = inp.q; App.me = i; } a.le = a.in.em || 0; }); }
+function seat(G) { dropGone();  App.roster.forEach((p, i) => { const a = G.addHuman({ slot: i, skin: p.s, name: p.n, bt: p.b, tool: p.o, up: App.run ? App.run.up : [], sc: App.run && App.run.sc ? App.run.sc[i] : 0 }); if (p.pid !== PID) { a.remote = 1; a.in = Object.assign({ d: -1, b: 0, u: 0, q: 0, r: 0, em: 0, ek: 0 }, p.q); a.lb = a.in.b; a.lu = a.in.u; a.lq = a.in.q; } else { a.in = inp; a.lb = inp.b; a.lu = inp.u; a.lq = inp.q; App.me = i; } a.le = a.in.em || 0; a.lr = a.in.r || 0; }); G.modeStart(); }
 function startRun(li, up, keep) {
   App.run = { li, up, sc: keep ? App.run.sc : null }; const L = LEVELS[li], mod = L.mod || (li > 2 && Math.random() < .35 ? pick(['fuse', 'rain', 'crowd', 'dark']) : null);
-  const G = newGame({ md: 'run', ar: L.a, lv: L, li, mod }); seat(G); Snd.mode = 'game'; show('game'); pushLobby();
+  const G = newGame({ md: 'run', ar: L.a, lv: L, li, mod, chaos: li > 2 && !mod && L.a !== 'carrot' ? 1 : 0 }); seat(G); Snd.mode = 'game'; show('game'); pushLobby();
 }
-function startVs() { App.run = null; const c = App.cfg, G = newGame({ md: 'vs', li: -1, ar: c.ar === 'random' ? pick(ARKEYS.filter(k => k !== App.lastAr)) : c.ar, bots: c.bots, bseed: rnd(5), limit: c.lim }); App.lastAr = G.ar; seat(G); Snd.mode = 'game'; show('game'); G.emit('banner', 0, 0, ARENAS[G.ar].n.toUpperCase()); pushLobby(); }
+function startVs() { App.run = null; const c = App.cfg, ok = MODEAR[c.gm] || ARKEYS, ar = c.gm === 'soccer' ? 'field' : ok.includes(c.ar) ? c.ar : pick(ok.filter(k => k !== App.lastAr)), G = newGame({ md: 'vs', li: -1, ar, gm: c.gm, chaos: c.ch, bots: c.bots, bseed: rnd(8), limit: MODELIM[c.gm] || c.lim }); App.lastAr = G.ar; seat(G); Snd.mode = 'game'; show('game'); G.emit('banner', 0, 0, (c.gm === 'std' ? ARENAS[G.ar] : GMODES[c.gm]).n.toUpperCase()); pushLobby(); }
 function overCheck() {
   const G = App.G, o = G.over; if (!o || G.done) return;
   if (G.demo) { demo(); return; }
   if (o.t < 2.6) return; G.done = 1;
   if (G.md === 'run') { App.res = { k: 'run', o, id: G.uid }; resultRun(o); pushLobby(); return; }
   App.wins[o.w] = (App.wins[o.w] || 0) + 1;
-  if (App.wins[o.w] >= App.cfg.need) { App.res = { k: 'vs', o: o.w, id: G.uid }; resultVs(o.w, App.wins, App.roster); pushLobby(); } else startVs();
+  if (App.wins[o.w] >= GMODES[G.gm].need) { const x = { gm: G.gm, tx: o.tx || '', n: o.n || 0, pt: ['treasure', 'chain'].includes(G.gm) ? App.roster.map((r, i) => (G.a.find(a => !a.bot && a.slot === i) || {}).pt || 0) : 0 }; App.res = { k: 'vs', o: o.w, id: G.uid, x }; resultVs(o.w, App.wins, App.roster, x); pushLobby(); } else startVs();
 }
 
 // ---------- online ----------
@@ -172,8 +169,8 @@ async function host() {
 function hostData(peer, d) {
   const m = d && d.P; if (!m || typeof m !== 'object' || typeof m.pid !== 'string') return;
   let p = App.roster.find(r => r.pid === m.pid);
-  if (!p) { if (App.roster.length > 3) { return; } p = { pid: m.pid.slice(0, 8), peer, n: String(m.n || 'Игрок').slice(0, 10), s: abs(m.s | 0) % SKINS.length, b: BTYPES.includes(m.b) ? m.b : 'classic', o: m.o === 'portal' ? 'portal' : 'trap' }; if (p.pid !== m.pid) return; App.roster.push(p); Snd.fx('pick'); if (App.scr === 'modal' && !App.res) lobby(); pushLobby(); }
-  p.peer = peer; const q = m.q; if (!q) return; const n = v => +v || 0; p.q = { d: q.d >= 0 && q.d < 4 ? q.d | 0 : -1, b: n(q.b), u: n(q.u), q: n(q.q), em: n(q.em), ek: n(q.ek) & 3, x: n(q.x), y: n(q.y), e: n(q.e) }; if (q.g !== App.G.uid) p.q.e = -1;
+  if (!p) { if (App.roster.length > 3) { return; } p = { pid: m.pid.slice(0, 8), peer, n: String(m.n || 'Игрок').slice(0, 10), s: abs(m.s | 0) % SKINS.length, b: BTYPES.includes(m.b) ? m.b : 'classic', o: TOOLK.includes(m.o) ? m.o : 'trap' }; if (p.pid !== m.pid) return; App.roster.push(p); Snd.fx('pick'); if (App.scr === 'modal' && !App.res) lobby(); pushLobby(); }
+  p.peer = peer; const q = m.q; if (!q) return; const n = v => +v || 0; p.q = { d: q.d >= 0 && q.d < 4 ? q.d | 0 : -1, b: n(q.b), u: n(q.u), q: n(q.q), r: n(q.r), em: n(q.em), ek: n(q.ek) & 3, x: n(q.x), y: n(q.y), e: n(q.e) }; if (q.g !== App.G.uid) p.q.e = -1;
   const a = !App.G.demo && App.G.a.find(a => a.remote && App.seats && App.seats[a.slot] === p.pid); if (a) { a.in = p.q; }
 }
 function hostLeft(peer) { const i = App.roster.findIndex(r => r.peer === peer); if (i < 1) return; const pid = App.roster[i].pid, a = App.seats && App.G.a.find(a => a.remote && App.seats[a.slot] === pid); if (a) { a.hp = 0; a.left = 1; a.gw = 0; } App.roster[i].gone = 1; if (App.scr !== 'game' && App.scr !== 'pause') { App.roster.splice(i, 1); if (!App.res) lobby(); } pushLobby(); }
@@ -191,7 +188,7 @@ async function join(code) {
   try { await Net.open(code, false); } catch (e) { App.wait = 0; return fail(e); } App.wait = 0;
   App.role = 'client'; App.ls = ''; App.hostPeer = null; sendMe(); App.jt = setTimeout(() => { if (!App.hostPeer) fail(new Error('none')); }, 9000);
 }
-function sendMe(a) { Net.send({ P: Object.assign(myInfo(), { q: { d: App.sd === undefined ? -1 : App.sd, b: inp.b, u: inp.u, q: inp.q, em: inp.em, ek: inp.ek, x: a ? rd(a.x * 100) / 100 : 0, y: a ? rd(a.y * 100) / 100 : 0, e: a ? a.tp : -1, g: App.G ? App.G.uid : 0 } }) }); }
+function sendMe(a) { Net.send({ P: Object.assign(myInfo(), { q: { d: App.sd === undefined ? -1 : App.sd, b: inp.b, u: inp.u, q: inp.q, r: inp.r, em: inp.em, ek: inp.ek, x: a ? rd(a.x * 100) / 100 : 0, y: a ? rd(a.y * 100) / 100 : 0, e: a ? a.tp : -1, g: App.G ? App.G.uid : 0 } }) }); }
 function clientData(peer, d) {
   if (!d || !d.h || !d.L) return; if (App.hostPeer && peer !== App.hostPeer) return;
   try {
@@ -200,7 +197,7 @@ function clientData(peer, d) {
     if (App.me < 0 && App.roster.length > 3) return fail(new Error('full'));
     if (d.G) { if (!App.G || !App.G.client || App.G.uid !== d.G.uid) { const G = new Game({ client: 1 }); G.uid = d.G.uid; App.G = G; G.unpack(d.G, -2); } else App.G.unpack(d.G, App.me); App.run = L.li >= 0 ? { li: L.li, up: [] } : null; }
     const key = L.s === 'lobby' ? JSON.stringify([L.R, L.cfg]) : L.s + (L.res ? L.res.id : ''); if (key === App.ls) return; App.ls = key;
-    if (L.s === 'game') { Snd.mode = 'game'; show('game'); } else if (L.s === 'lobby') { if (!App.G || App.G.client) demo(); App.me = App.roster.findIndex(r => r.pid === PID); lobby(); } else if (L.res.k === 'run') resultRun(L.res.o); else resultVs(L.res.o, L.w, App.roster);
+    if (L.s === 'game') { Snd.mode = 'game'; show('game'); } else if (L.s === 'lobby') { if (!App.G || App.G.client) demo(); App.me = App.roster.findIndex(r => r.pid === PID); lobby(); } else if (L.res.k === 'run') resultRun(L.res.o); else resultVs(L.res.o, L.w, App.roster, L.res.x);
   } catch (e) { console.warn('bad packet', e); }
 }
 
@@ -212,7 +209,7 @@ function tick(now) {
   if (!App.paused) {
     const d = App.scr === 'game' ? dirNow(G, me) : -1;
     if (G.client) {
-      if (me && me.hp > 0 && G.cd <= 0) { const q = me.cu && d >= 0 ? (d + 2) % 4 : d; G.move(me, q, dt); const b = G.belt(rd(me.x), rd(me.y)); if (b >= 0 && !me.fz) G.ride(me, b, dt); App.sd = q; } else App.sd = me && me.gw ? d : -1;
+      if (me && me.hp > 0 && G.cd <= 0) { const q = G.steer(me, d, dt); G.move(me, q, dt); if (!me.fz) G.flow(me, dt); App.sd = q; } else App.sd = me && me.gw ? d : -1;
       if ((sendT -= dt) < 0) { sendT = .04; sendMe(me); }
       if (App.role === 'client' && now - App.heard > 12000) { fail(new Error('gone')); return dt; }
     } else {
@@ -226,7 +223,7 @@ function tick(now) {
 }
 function frame(now) {
   requestAnimationFrame(frame); const dt = tick(now), G = App.G; if (!G) return;
-  const me = G.a.find(a => a.slot === App.me && !a.bot); V.names = App.roster; draw(G, App.paused ? 0 : dt, me); if (App.scr === 'menu') logoTick(); if (!G.demo) hud(G, me, { w: App.wins });
+  const me = G.a.find(a => a.slot === App.me && !a.bot); V.names = App.roster; draw(G, App.paused ? 0 : dt, me); if (App.scr === 'menu') { logoTick(); stageTick(); } if (!G.demo && me && me.tool !== App.tl) { App.tl = me.tool; $('#tr').innerHTML = pic(GDA(me.tool, 1), 2); if (save.tool !== me.tool) { save.tool = me.tool; store(); } } if (!G.demo) hud(G, me, { w: App.wins });
 }
 V.c = $('#cv'); V.g = V.c.getContext('2d'); addEventListener('resize', resize); touchUI(); resize(); Snd.mute(save.mute); $('#gear').onclick = pause;
 menu(); Net.find(); requestAnimationFrame(frame);

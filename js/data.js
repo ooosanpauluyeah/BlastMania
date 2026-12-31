@@ -15,34 +15,55 @@ const ARENAS = {
   shift: { n: 'Тетрис: сдвиг', d: 'Фигуры плавно едут вниз, собранные ряды сгорают' },
   snake: { n: 'Змейка', d: 'Змейка ест фрукты, растёт и перекрывает дорогу' },
   carrot: { n: 'Огород', d: 'Собери всю морковь и встань на мишень. Плита с шипами бьёт второго' },
-  mech: { n: 'Конвейер', d: 'Ленты, порталы и огненные линии' }
+  mech: { n: 'Конвейер', d: 'Ленты, порталы и огненные линии' },
+  xmas: { n: 'Новый год', d: 'Лёд, подарки и сани Деда Мороза' }
 };
 const ARKEYS = Object.keys(ARENAS);
+const GMODES = {
+  std: { n: 'Классика', d: 'Последний на арене побеждает', need: 3 },
+  soccer: { n: 'Бомбобол', d: 'Забей мяч в чужие ворота. Мяч можно пинать и взрывать', need: 1 },
+  treasure: { n: 'Самоцветы', d: 'Собери больше всех, пока арена рушится', need: 1 },
+  last: { n: 'Последняя клетка', d: 'Арена сжимается по спирали', need: 3 },
+  race: { n: 'Гонка к кубку', d: 'Пробейся через ящики к центру первым', need: 3 },
+  chain: { n: 'Цепная реакция', d: 'Самая длинная цепь взрывов за минуту. Взрывы не ранят', need: 1 },
+  boss: { n: 'Боссы подряд', d: 'Четыре босса, у каждого вторая фаза. Играете вместе', need: 1 }
+};
+
+const MODEAR = { soccer: ['field'], treasure: ['market', 'mech', 'xmas', 'snake'], last: ['market', 'mech', 'xmas', 'snake'], race: ['market', 'mech', 'xmas'], chain: ['market', 'mech', 'xmas'], boss: ['market', 'mech', 'xmas'] };
+const MODELIM = { treasure: 75, race: 90, chain: 60, boss: 600, last: 200 };
 
 const BOTS = {
   hunter: { n: 'Охотник', d: 'идёт прямо к тебе', sp: 3.1, cd: 2.6 },
   engineer: { n: 'Инженер', d: 'запирает стенами', sp: 2.7, cd: 4 },
   bomber: { n: 'Подрывник', d: 'минирует всё подряд', sp: 2.8, cd: 1.7 },
   thief: { n: 'Вор', d: 'крадёт усиления', sp: 3.7, cd: 7 },
-  saboteur: { n: 'Диверсант', d: 'ставит капканы, пинает бомбы', sp: 3, cd: 3.2 }
+  saboteur: { n: 'Диверсант', d: 'ставит капканы, пинает бомбы', sp: 3, cd: 3.2 },
+  fatso: { n: 'Толстяк', d: 'распихивает всех и всё', sp: 2.1, cd: 3.4 },
+  panic: { n: 'Паникёр', d: 'боится бомб и мечется', sp: 3.3, cd: 4.5 },
+  grab: { n: 'Бомбокрад', d: 'кидает твои бомбы обратно', sp: 3.4, cd: 5 },
+  copy: { n: 'Двойник', d: 'редкий, повторяет за тобой', sp: 3.9, cd: 99 }
 };
-const BOTKEYS = Object.keys(BOTS);
+const BOTKEYS = Object.keys(BOTS), BOTMIX = BOTKEYS.filter(k => k !== 'copy');
 
 const ITEMS = {
   fire: { n: 'Огонь +1', w: 10 }, bomb: { n: 'Бомба +1', w: 10 }, speed: { n: 'Скорость', w: 8 }, shield: { n: 'Щит', w: 4 },
-  heart: { n: 'Сердце', w: 2 }, brick: { n: 'Кирпичи +3', w: 6 }, trap: { n: 'Капканы +2', w: 5 }, ghost: { n: 'Сквозь ящики', w: 3 },
+  heart: { n: 'Сердце', w: 2 }, brick: { n: 'Кирпичи +3', w: 6 }, trap: { n: 'Механизмы +2', w: 7 }, ghost: { n: 'Сквозь ящики', w: 3 },
   chili: { n: 'Макс. огонь', w: 2 }, pierce: { n: 'Шип-бомба', w: 3 }, ice: { n: 'Лёд-бомба', w: 3 }, mega: { n: 'Мега-бомба', w: 2 },
-  magnet: { n: 'Магнит', w: 3 }, skull: { n: 'Тухлятина!', w: 3 }, fruit: { n: 'Фрукт', w: 9 }
+  magnet: { n: 'Магнит', w: 3 }, skull: { n: 'Тухлятина!', w: 3 }, fruit: { n: 'Фрукт', w: 9 },
+  jump: { n: 'Прыг-бомба', w: 2 }, sticky: { n: 'Липучка', w: 2 }, cluster: { n: 'Кассетная', w: 2 }, boomer: { n: 'Бумеранг', w: 2 }, foam: { n: 'Пена', w: 2 }, lure: { n: 'Приманка', w: 2 },
+  smoke: { n: 'Дымовая', w: 2 }, pull: { n: 'Магнит-бомба', w: 2 }, chick: { n: 'Куро-бомба!', w: 1 }, star: { n: 'Золотая звезда', w: 1 }, gem: { n: 'Самоцвет', w: 0 }, cup: { n: 'Кубок', w: 0 }
 };
 const ITKEYS = Object.keys(ITEMS);
-const BTYPES = ['classic', 'pierce', 'ice', 'mega'];
-const BNAMES = { classic: 'Классика', pierce: 'Шип', ice: 'Лёд', mega: 'Мега' };
+const BTYPES = ['classic', 'pierce', 'ice', 'mega', 'jump', 'sticky', 'cluster', 'boomer', 'foam', 'lure', 'smoke', 'pull', 'chick'];
+const BNAMES = { classic: 'Классика', pierce: 'Шип', ice: 'Лёд', mega: 'Мега', jump: 'Прыгун', sticky: 'Липучка', cluster: 'Кассета', boomer: 'Бумеранг', foam: 'Пена', lure: 'Приманка', smoke: 'Дым', pull: 'Магнит', chick: 'Курица' };
+const BDESC = { classic: 'крестом', pierce: 'сквозь ящики', ice: 'замораживает', mega: 'и углы тоже', jump: 'скачет по клеткам', sticky: 'липнет к врагу', cluster: 'три малышки', boomer: 'пни, и вернётся', foam: 'строит стену пены', lure: 'боты бегут к ней', smoke: 'прячет от ботов', pull: 'тянет всё к себе', chick: 'враги станут курами' };
 
 const SKINS = [
   { k: 'milk', n: 'Молочко', need: 0 }, { k: 'berry', n: 'Клубничка', need: 0 }, { k: 'avo', n: 'Авокадик', need: 0 },
   { k: 'lemon', n: 'Лимончик', need: 2 }, { k: 'toast', n: 'Тостер', need: 6 }, { k: 'plum', n: 'Баклаша', need: 12 }, { k: 'boom', n: 'Бабах', need: 0 }, { k: 'bunny', n: 'Зайка', need: 0 }];
-const TOOLS = [{ k: 'trap', n: 'Капканы', need: 0 }, { k: 'portal', n: 'Порталы', need: 5 }];
-const BOMBNEED = { classic: 0, ice: 3, pierce: 8, mega: 14 };
+const TOOLS = [{ k: 'trap', n: 'Капкан', d: 'ловит врага' }, { k: 'portal', n: 'Порталы', d: 'нужна пара' }, { k: 'spring', n: 'Трамплин', d: 'кидает через стены' }, { k: 'fan', n: 'Вентилятор', d: 'дует, куда смотришь' }, { k: 'ice', n: 'Лёд', d: 'все скользят' },
+  { k: 'glue', n: 'Клей', d: 'враги вязнут' }, { k: 'mirror', n: 'Отражатель', d: 'бомбы отскакивают' }, { k: 'decoy', n: 'Приманка', d: 'боты бегут к ней' }, { k: 'turret', n: 'Турель', d: 'стреляет по прямой' }];
+const BOMBNEED = { classic: 0, jump: 1, smoke: 1, lure: 2, sticky: 3, ice: 3, boomer: 4, foam: 6, pierce: 8, cluster: 10, pull: 12, mega: 14, chick: 18 };
 
 const UPG = {
   ricochet: { n: 'Рикошет', d: 'Пнутые бомбы отскакивают от стен' },
@@ -63,18 +84,19 @@ const MODS = {
 // stat keys: kills fruit carrots safe snake lines trap cart chain dbl portal block dmg(max) time(max) survive
 const LEVELS = [
   { a: 'market', n: 'Открытие магазина', g: ['kills', 4, 'Победи 4 ботов'], s: ['dmg', 0, 'Без урона'], m: ['cart', 1, 'Сбей бота тележкой'], b: ['bomber', 'hunter'] },
-  { a: 'market', n: 'Фруктовый ряд', g: ['fruit', 10, 'Собери 10 фруктов'], s: ['kills', 4, 'Победи 4 ботов'], m: ['dbl', 1, 'Два бота одним взрывом'], b: ['thief', 'bomber', 'hunter'] },
+  { a: 'market', n: 'Фруктовый ряд', g: ['fruit', 10, 'Собери 10 фруктов'], s: ['kills', 4, 'Победи 4 ботов'], m: ['dbl', 1, 'Два бота одним взрывом'], b: ['thief', 'bomber', 'panic'] },
   { a: 'carrot', n: 'Чужой огород', g: ['carrots', 12, 'Собери 12 морковок'], s: ['dmg', 1, 'Не больше 1 урона'], m: ['target', 1, 'Собери всё и встань на мишень'], b: ['thief', 'engineer'] },
-  { a: 'carrot', n: 'Сейф под грядкой', g: ['safe', 1, 'Взорви сейф (3 взрыва)'], s: ['trap', 1, 'Бот на капкане или шипах'], m: ['chain', 3, 'Цепь из 3 бомб'], b: ['engineer', 'bomber', 'hunter'] },
+  { a: 'carrot', n: 'Сейф под грядкой', g: ['safe', 1, 'Взорви сейф (3 взрыва)'], s: ['trap', 1, 'Бот на капкане или шипах'], m: ['chain', 3, 'Цепь из 3 бомб'], b: ['engineer', 'bomber', 'grab'] },
   { a: 'snake', n: 'Змейка проснулась', g: ['survive', 50, 'Продержись 50 секунд'], s: ['snake', 4, 'Рани змею 4 раза'], m: ['dmg', 0, 'Без урона'], b: ['hunter', 'saboteur'] },
-  { a: 'snake', n: 'Острый обед', g: ['snake', 8, 'Рани змею 8 раз'], s: ['time', 100, 'Быстрее 100 секунд'], m: ['kills', 6, 'Победи 6 ботов'], b: ['hunter', 'thief', 'bomber'] },
+  { a: 'snake', n: 'Острый обед', g: ['snake', 8, 'Рани змею 8 раз'], s: ['time', 100, 'Быстрее 100 секунд'], m: ['kills', 6, 'Победи 6 ботов'], b: ['hunter', 'thief', 'fatso'] },
   { a: 'shift', n: 'Склад едет', g: ['kills', 5, 'Победи 5 ботов'], s: ['dmg', 1, 'Не больше 1 урона'], m: ['block', 1, 'Бот раздавлен фигурой'], b: ['hunter', 'bomber', 'engineer'] },
   { a: 'shift', n: 'Чистая линия', g: ['lines', 2, 'Дождись 2 сгоревших рядов'], s: ['kills', 5, 'Победи 5 ботов'], m: ['chain', 3, 'Цепь из 3 бомб'], b: ['saboteur', 'bomber', 'hunter'] },
-  { a: 'mech', n: 'Касса номер пять', g: ['kills', 6, 'Победи 6 ботов'], s: ['portal', 1, 'Бомба через портал'], m: ['dbl', 1, 'Два бота одним взрывом'], b: ['bomber', 'hunter', 'saboteur'] },
-  { a: 'mech', n: 'Ограбление', g: ['safe', 1, 'Взорви сейф (3 взрыва)'], s: ['time', 75, 'Быстрее 75 секунд'], m: ['trap', 2, 'Поймай 2 ботов капканом'], b: ['thief', 'engineer', 'saboteur'] },
+  { a: 'mech', n: 'Касса номер пять', g: ['kills', 6, 'Победи 6 ботов'], s: ['portal', 1, 'Бомба через портал'], m: ['dbl', 1, 'Два бота одним взрывом'], b: ['bomber', 'fatso', 'saboteur'] },
+  { a: 'mech', n: 'Ограбление', g: ['safe', 1, 'Взорви сейф (3 взрыва)'], s: ['time', 75, 'Быстрее 75 секунд'], m: ['trap', 2, 'Поймай 2 ботов капканом'], b: ['grab', 'engineer', 'saboteur'] },
   { a: 'fall', n: 'Небо падает', g: ['survive', 60, 'Продержись 60 секунд'], s: ['kills', 4, 'Победи 4 ботов'], m: ['block', 2, '2 бота раздавлены блоками'], b: ['hunter', 'bomber'], nofinal: 1 },
-  { a: 'fall', n: 'Последний квадрат', g: ['survive', 75, 'Продержись 75 секунд'], s: ['dmg', 1, 'Не больше 1 урона'], m: ['kills', 8, 'Победи 8 ботов'], b: ['hunter', 'saboteur', 'thief'], nofinal: 1 },
-  { a: 'market', n: 'Ночная смена', secret: 1, mod: 'dark', g: ['kills', 9, 'Победи 9 ботов'], s: ['dmg', 1, 'Не больше 1 урона'], m: ['dbl', 2, 'Два двойных взрыва'], b: BOTKEYS }
+  { a: 'fall', n: 'Последний квадрат', g: ['survive', 75, 'Продержись 75 секунд'], s: ['dmg', 1, 'Не больше 1 урона'], m: ['kills', 8, 'Победи 8 ботов'], b: ['hunter', 'panic', 'thief'], nofinal: 1 },
+  { a: 'market', n: 'Ночная смена', secret: 1, mod: 'dark', g: ['kills', 9, 'Победи 9 ботов'], s: ['dmg', 1, 'Не больше 1 урона'], m: ['dbl', 2, 'Два двойных взрыва'], b: BOTKEYS },
+  { a: 'xmas', n: 'Новогодняя ночь', open: 1, g: ['kills', 5, 'Победи 5 ботов'], s: ['fruit', 6, 'Собери 6 мандаринов и фруктов'], m: ['dmg', 0, 'Без урона'], b: ['fatso', 'panic', 'grab', 'bomber'] }
 ];
 // garden map: F fence, c carrot, p spike plate, o target, comma = bare soil, dot = grass
 const GARDEN = ['###############', '#.....,o,.....#', '#.F...,,,...F.#', '#..FFFFpFFFF..#', '#.,Fccc,cccF,.#', '#.,FcFc,cFcF,.#', '#,,p,,,,,,,p,,#', '#.,FcFc,cFcF,.#', '#.,Fccc,cccF,.#', '#..FFFFpFFFF..#', '#.F...,,,...F.#', '#.....,,,.....#', '###############'];

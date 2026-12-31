@@ -10,7 +10,9 @@ const THEME = {
   shift: { a: '#e3dcff', b: '#d2c7ff', l: '#f3efff', gr: '#b7a8f3', wall: '#23b5c9', wl: '#7fe3ee', wd: '#14829a', out: '#c9ecf8', out2: '#b1dff0' },
   snake: { a: '#c6f3c4', b: '#aee9b0', l: '#e2fbdf', gr: '#8bd493', wall: '#ffab3d', wl: '#ffd18a', wd: '#d97b17', out: '#c4eef7', out2: '#aee3f0' },
   carrot: { a: '#f3d9a8', b: '#eacb93', l: '#fbe9c8', gr: '#d5b073', wall: '#5cc85f', wl: '#a2ea96', wd: '#36944a', out: '#c4eef7', out2: '#aee3f0' },
-  mech: { a: '#d5e3f7', b: '#c0d3ef', l: '#edf4ff', gr: '#a0b9de', wall: '#f2495c', wl: '#ff8f97', wd: '#b32a4a', out: '#c9ecf8', out2: '#b1dff0' }
+  mech: { a: '#d5e3f7', b: '#c0d3ef', l: '#edf4ff', gr: '#a0b9de', wall: '#f2495c', wl: '#ff8f97', wd: '#b32a4a', out: '#c9ecf8', out2: '#b1dff0' },
+  xmas: { a: '#f6fbff', b: '#e4f0fc', l: '#ffffff', gr: '#c2d8ee', wall: '#e02f4c', wl: '#ff8093', wd: '#a01734', out: '#cfe6f7', out2: '#b9d6ee' },
+  field: { a: '#6fd06a', b: '#5fc25d', l: '#7fdc78', gr: '#55b553', wall: '#2f7fe6', wl: '#7fb8ff', wd: '#1c55ab', out: '#c4eef7', out2: '#aee3f0' }
 };
 const PROD = ['#ff4d6d', '#ffb01f', '#2fbf71', '#3d8bff', '#b15cff', '#ff7a2f', '#ff8ecf'];
 const TETC = [['#35d0ee', '#a8f3ff', '#1590b8'], ['#ffd02e', '#fff09a', '#d18c0c'], ['#b45cff', '#deb0ff', '#7a2cc7'], ['#ff8a2b', '#ffc488', '#c4530f'], ['#3f7bff', '#9dbcff', '#2148bd'], ['#40cf5e', '#abf5a8', '#1b8c44'], ['#ff4b62', '#ff9ea4', '#b81d47']];
@@ -33,16 +35,17 @@ const SHAPES = {
   avo: [[6, 9], [5, 10], [4, 11], [4, 11], [3, 12], [2, 13], [2, 13], [1, 14], [1, 14], [2, 13], [3, 12]],
   toast: [[3, 12], [1, 14], [1, 14], [1, 14], [2, 13], [2, 13], [2, 13], [2, 13], [2, 13], [2, 13], [2, 13]],
   plum: [[6, 9], [4, 11], [3, 12], [3, 12], [2, 13], [2, 13], [1, 14], [1, 14], [1, 14], [2, 13], [3, 12]],
+  fat: [[3, 12], [1, 14], [0, 15], [0, 15], [0, 15], [0, 15], [0, 15], [0, 15], [0, 15], [0, 15], [1, 14]],
   bot: [[3, 12], [2, 13], [1, 14], [1, 14], [1, 14], [1, 14], [1, 14], [1, 14], [1, 14], [2, 13], [3, 12]]
 };
 const HERO = { milk: ['#f7fbff', '#c3d6f2', '#ffffff', '#3d8bff'], berry: ['#ff4664', '#c91f52', '#ff98a0', '#2fbf71'], avo: ['#7ed957', '#3f9e45', '#c8f59a', '#7a4a24'], lemon: ['#ffdc3a', '#e69c14', '#fff6a3', '#2fbf71'], toast: ['#f7c27b', '#bd7434', '#ffe5b5', '#ff4d6d'], plum: ['#9b55f0', '#5f2bb0', '#cf9dff', '#40cf5e'], boom: ['#5fc4ff', '#2c7fd6', '#d2f2ff', '#ff4d3d'], bunny: ['#cf8c55', '#93562f', '#f0bb88', '#40a8ff'] };
-const BOTC = { hunter: ['#f0475c', '#a81f49', '#ff9a9a', '#ffef5c'], engineer: ['#ffb01f', '#c46f0a', '#ffe08a', '#5cf2ff'], bomber: ['#4b4f7d', '#2c2c57', '#8085bd', '#ff6a3d'], thief: ['#8d9bb5', '#55607f', '#ccd7ea', '#8dff6a'], saboteur: ['#c04be0', '#7a219e', '#eda0ff', '#ff5b8a'] };
+const BOTC = { hunter: ['#f0475c', '#a81f49', '#ff9a9a', '#ffef5c'], engineer: ['#ffb01f', '#c46f0a', '#ffe08a', '#5cf2ff'], bomber: ['#4b4f7d', '#2c2c57', '#8085bd', '#ff6a3d'], thief: ['#8d9bb5', '#55607f', '#ccd7ea', '#8dff6a'], saboteur: ['#c04be0', '#7a219e', '#eda0ff', '#ff5b8a'], fatso: ['#4fae5a', '#2b6f3f', '#a5e89a', '#ffe23d'], panic: ['#ffe14d', '#d39a12', '#fff8b8', '#ffffff'], grab: ['#35b8c9', '#17748a', '#a2f1f5', '#ffb01f'], copy: ['#e9ecff', '#a9aede', '#ffffff', '#ff4df0'] };
 
 // fr: 0-3 walk cycle, 'b' blink, 'x' hurt, 'w0'/'w1' victory
 function hero(kind, dir, fr, el) { // 18x24, feet at the bottom
   if (dir === 3 && !BOTC[kind]) return memo('h' + kind + 3 + fr, 18, 24, g => { g.translate(18, 0); g.scale(-1, 1); g.drawImage(hero(kind, 1, fr), 0, 0); });
   return memo('h' + kind + dir + fr + (el || ''), 18, 24, g => {
-    const bot = BOTC[kind], [m, sh, li, ac] = bot || HERO[kind], sp = SHAPES[bot ? 'bot' : kind === 'lemon' || kind === 'boom' || kind === 'bunny' ? 'round' : kind], win = fr === 'w0' || fr === 'w1', bob = fr === 1 || fr === 3 ? 1 : fr === 'w1' ? -1 : 0, X = 1, Y = 5 + bob;
+    const bot = BOTC[kind], [m, sh, li, ac] = bot || HERO[kind], sp = SHAPES[bot ? kind === 'fatso' ? 'fat' : 'bot' : kind === 'lemon' || kind === 'boom' || kind === 'bunny' ? 'round' : kind], win = fr === 'w0' || fr === 'w1', bob = fr === 1 || fr === 3 ? 1 : fr === 'w1' ? -1 : 0, X = 1, Y = 5 + bob;
     // body + feet
     if (bot) { px(g, '#3a3f6b', 5, 18, 8, 3); px(g, ac, 5 + (fr & 1), 19, 2, 1); px(g, ac, 9 + (fr & 1), 19, 2, 1); px(g, sh, 6, 16, 6, 2); }
     else limbs(g, kind, dir, fr, m, ac, win);
@@ -65,6 +68,12 @@ function hero(kind, dir, fr, el) { // 18x24, feet at the bottom
       if (kind === 'thief') { px(g, m, 2, Y - 2, 4, 3); px(g, m, 12, Y - 2, 4, 3); px(g, '#ff9ac0', 3, Y - 1, 2, 1); px(g, '#ff9ac0', 13, Y - 1, 2, 1); }
       if (kind === 'saboteur') { px(g, '#fff2c9', 3, Y - 2, 2, 3); px(g, '#fff2c9', 13, Y - 2, 2, 3); }
     }
+    if (bot) {
+      if (kind === 'fatso') { px(g, '#ffd02e', 3, Y - 1, 12, 2); px(g, INK, 5, Y - 1, 2, 2); px(g, INK, 11, Y - 1, 2, 2); px(g, '#2b6f3f', 0, Y + 5, 2, 4); px(g, '#2b6f3f', 16, Y + 5, 2, 4); }
+      if (kind === 'panic') { px(g, '#ffe14d', 4, Y - 3, 1, 3); px(g, '#ffe14d', 7, Y - 4, 1, 4); px(g, '#ffe14d', 10, Y - 4, 1, 4); px(g, '#ffe14d', 13, Y - 3, 1, 3); px(g, '#5cd6ff', 1, Y + 2 + bob, 2, 3); }
+      if (kind === 'grab') { px(g, '#17748a', 3, Y - 2, 12, 3); px(g, '#ffb01f', 7, Y - 2, 4, 2); px(g, m, 0, Y + 6 - bob * 2, 3, 3); px(g, m, 15, Y + 6 - bob * 2, 3, 3); }
+      if (kind === 'copy') { px(g, '#ff4df0', 9, Y, 7, 3); px(g, '#ff4df0', 8, Y - 2, 2, 2); }
+    }
     if (el) { px(g, '#ffd02e', 5, Y - 2, 8, 2); px(g, '#ffd02e', 5, Y - 4, 2, 2); px(g, '#ffd02e', 8, Y - 4, 2, 2); px(g, '#ffd02e', 11, Y - 4, 2, 2); px(g, '#ff4d6d', 8, Y - 2, 2, 1); }
     // face
     const s = dir === 1 ? 2 : dir === 3 ? -2 : 0, e = Y + 5;
@@ -80,6 +89,7 @@ function hero(kind, dir, fr, el) { // 18x24, feet at the bottom
         const mx = dir === 1 ? 12 : 8; if (win) { px(g, INK, mx - 1, e + 3, 4, 1); px(g, '#ff4d6d', mx, e + 3, 2, 2); } else px(g, INK, mx, e + 3, 2, fr === 'x' ? 2 : 1);
         px(g, '#ff8aa8', dir === 1 ? 7 : 3, e + 3, 2, 1); if (dir === 2) px(g, '#ff8aa8', 13, e + 3, 2, 1);
       }
+      if (kind === 'panic' && dir) { px(g, INK, 6 + s, e + 4, 6, 3); px(g, '#ff4d6d', 7 + s, e + 5, 4, 1); }
     } else if (bot) px(g, sh, 5, e - 1, 8, 4);
     outline(g, 18, 24);
   });
@@ -113,6 +123,7 @@ function tile(ar, k, v) {
       if (v & 2) { px(g, INK, 5, 0, 6, 16); px(g, W, 6, 0, 4, 16); px(g, L, 6, 0, 1, 16); px(g, K, 9, 0, 1, 16); }
       post(6); return;
     }
+    if (k === S && v === 7 && ar !== 'carrot') return tntTile(g); if (ar === 'xmas' && (k === H || k === S)) return xmasTile(g, k, v);
     if (k === H) { // mini shelf
       const m = { fall: ['#fff', '#e8ecff', '#b7c0f0', '#8790d8'], shift: ['#f4fbff', '#d9f3f9', '#9fd0e0', '#6da5bf'], snake: ['#fff7e6', '#ffe6b8', '#e2b872', '#b38443'], carrot: ['#f7e3c0', '#e5bd84', '#b98248', '#8a5a2e'], mech: ['#f2f5fb', '#d0d9ea', '#97a6c6', '#66759c'] }[ar] || ['#ffffff', '#e2f1ff', '#a9c2ea', '#7d96cc'];
       px(g, INK, 0, 0, 16, 16); px(g, m[1], 1, 1, 14, 5); px(g, m[0], 1, 1, 14, 1); px(g, m[0], 1, 1, 1, 5); px(g, m[2], 1, 5, 14, 1); px(g, m[3], 1, 6, 14, 9);
@@ -138,6 +149,10 @@ const FRUITS = [['#ff4664', '#ff98a0'], ['#ffb01f', '#ffe08a'], ['#ffdc3a', '#ff
 function item(k, v) {
   return memo('i' + k + (k === 'fruit' ? v : ''), 16, 16, g => {
     if (k === 'fruit') { const [m, l] = FRUITS[v % 5]; px(g, m, 4, 5, 8, 7); px(g, m, 3, 6, 10, 5); px(g, m, 5, 12, 6, 1); px(g, l, 4, 6, 2, 3); px(g, '#fff', 5, 6); px(g, '#7a4a24', 8, 2, 1, 3); px(g, '#2fbf71', 9, 2, 3, 2); outline(g, 16, 16); return; }
+    if (k === 'star') { px(g, '#ffd02e', 7, 1, 2, 13); px(g, '#ffd02e', 1, 5, 14, 3); px(g, '#ffd02e', 4, 4, 8, 7); px(g, '#ffd02e', 3, 10, 4, 4); px(g, '#ffd02e', 9, 10, 4, 4); px(g, '#fff6a3', 7, 2, 1, 5); px(g, '#fff6a3', 3, 5, 5, 1); px(g, INK, 6, 7, 1, 2); px(g, INK, 9, 7, 1, 2); outline(g, 16, 16); return; }
+    if (k === 'gem') { px(g, '#35e0d0', 3, 4, 10, 4); px(g, '#35e0d0', 4, 8, 8, 2); px(g, '#19a5b8', 6, 10, 4, 2); px(g, '#19a5b8', 7, 12, 2, 1); px(g, '#c4fff6', 4, 4, 3, 2); px(g, '#fff', 4, 4, 1, 1); px(g, '#19a5b8', 10, 6, 3, 2); outline(g, 16, 16); return; }
+    if (k === 'cup') { px(g, '#ffd02e', 4, 2, 8, 7); px(g, '#ffd02e', 2, 3, 12, 1); px(g, '#ffd02e', 2, 3, 1, 4); px(g, '#ffd02e', 13, 3, 1, 4); px(g, '#ffd02e', 3, 6, 10, 1); px(g, '#d18c0c', 10, 3, 2, 6); px(g, '#fff6a3', 5, 3, 2, 4); px(g, '#ffd02e', 7, 9, 2, 3); px(g, '#d18c0c', 4, 12, 8, 2); outline(g, 16, 16); return; }
+    if (BTYPES.indexOf(k) > 3) { px(g, INK, 1, 1, 14, 14); px(g, '#fff', 2, 2, 12, 12); px(g, '#ffd02e', 3, 3, 10, 10); g.drawImage(bombArt(k, 0), 3, 5, 11, 11, 3, 3, 10, 10); return; }
     const bg = { fire: '#ff5a4e', chili: '#ff2d55', bomb: '#4f6bff', speed: '#19b8d6', shield: '#3d8bff', heart: '#ff7fb5', brick: '#ff8a4d', trap: '#7a86a8', ghost: '#b45cff', pierce: '#d63fd0', ice: '#4cc9f7', mega: '#2c2c57', magnet: '#ffb01f', skull: '#5b7a35' }[k];
     px(g, INK, 1, 1, 14, 14); px(g, '#fff', 2, 2, 12, 12); px(g, bg, 3, 3, 10, 10);
     const P = (c, ...r) => { for (const q of r) px(g, c, ...q); };
@@ -158,9 +173,18 @@ function item(k, v) {
 }
 function bombArt(k, f) {
   return memo('b' + k + f, 18, 18, g => {
-    const [m, l, d] = { classic: ['#3b3f7a', '#aab4ff', '#24224f'], pierce: ['#d63fd0', '#ffb8fb', '#8a1c8c'], ice: ['#3fc4f5', '#e6fbff', '#1b7fc0'], mega: ['#f0364f', '#ffb3b0', '#a3154a'] }[k], b = f ? 1 : 0;
+    const [m, l, d] = { classic: ['#3b3f7a', '#aab4ff', '#24224f'], pierce: ['#d63fd0', '#ffb8fb', '#8a1c8c'], ice: ['#3fc4f5', '#e6fbff', '#1b7fc0'], mega: ['#f0364f', '#ffb3b0', '#a3154a'], jump: ['#40cf5e', '#c8f59a', '#1f8a50'], sticky: ['#a4d82e', '#ecffa0', '#5f8f14'], cluster: ['#ff8a2b', '#ffd9a0', '#c4501a'], boomer: ['#3d8bff', '#b8dcff', '#1c4fb0'], foam: ['#f4f8ff', '#ffffff', '#a9bbe2'], lure: ['#ff9ac0', '#ffe0ec', '#d4508a'], smoke: ['#8d97b8', '#dde4f7', '#5b6690'], pull: ['#5b6690', '#c3cde6', '#3a4470'], chick: ['#ffe23d', '#fffbd0', '#d39a12'] }[k], b = f ? 1 : 0;
     px(g, m, 5, 5 - b, 8, 11 + b); px(g, m, 4 - b, 6, 10 + b * 2, 9); px(g, m, 3 - b, 7, 12 + b * 2, 7); px(g, d, 5, 14, 8, 2); px(g, d, 12, 8, 2 + b, 6); px(g, l, 5, 7, 3, 2); px(g, l, 5, 9, 1, 2); px(g, '#fff', 5, 7, 2, 1);
     if (k === 'pierce') { px(g, '#fff', 8, 3, 2, 3); px(g, '#fff', 1, 10, 2, 2); px(g, '#fff', 15, 10, 2, 2); }
+    if (k === 'jump') { px(g, '#fff', 5, 10, 2, 3); px(g, '#fff', 10, 10, 2, 3); px(g, INK, 6, 11, 1, 2); px(g, INK, 10, 11, 1, 2); px(g, '#1f8a50', 3, 15, 4, 2); px(g, '#1f8a50', 11, 15, 4, 2); }
+    if (k === 'sticky') { px(g, '#ecffa0', 6, 13, 2, 4); px(g, '#ecffa0', 10, 12, 2, 3); px(g, '#5f8f14', 7, 10, 5, 1); }
+    if (k === 'cluster') { px(g, INK, 5, 10, 3, 3); px(g, INK, 10, 10, 3, 3); px(g, INK, 8, 13, 3, 3); }
+    if (k === 'boomer') { px(g, '#ffd02e', 5, 9, 7, 2); px(g, '#ffd02e', 10, 11, 2, 4); }
+    if (k === 'foam') { px(g, '#7fdcff', 6, 11, 2, 2); px(g, '#7fdcff', 10, 9, 3, 3); px(g, '#fff', 10, 9, 1, 1); px(g, '#7fdcff', 9, 14, 1, 1); }
+    if (k === 'lure') { px(g, '#e0184e', 6, 10, 2, 2); px(g, '#e0184e', 9, 10, 2, 2); px(g, '#e0184e', 6, 12, 5, 1); px(g, '#e0184e', 7, 13, 3, 1); }
+    if (k === 'smoke') { px(g, '#fff', 5, 11, 8, 2); px(g, '#fff', 7, 9, 3, 2); }
+    if (k === 'pull') { px(g, '#ff3d5e', 5, 9, 2, 5); px(g, '#ff3d5e', 10, 9, 2, 5); px(g, '#ff3d5e', 6, 13, 5, 2); px(g, '#fff', 5, 9, 2, 2); px(g, '#fff', 10, 9, 2, 2); }
+    if (k === 'chick') { px(g, INK, 6, 9, 1, 2); px(g, INK, 11, 9, 1, 2); px(g, '#ff8a2b', 7, 11, 4, 2); px(g, '#ff3d5e', 7, 4, 2, 2); }
     if (k === 'mega') { px(g, '#fff', 8, 9, 3, 4); px(g, '#fff', 7, 10, 5, 2); }
     px(g, '#d9def7', 8, 3 - b, 3, 2); px(g, '#c98a4a', 11, 2 - b + 1, 2, 1);
     outline(g, 18, 18);
