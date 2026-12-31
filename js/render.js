@@ -23,7 +23,7 @@ function shelf(g, x, y, h, seed) { // tall aisle seen from above and front, like
   px(g, '#8a9cd6', x + 1, y + h, 32, 9); px(g, '#6373b8', x + 1, y + h + 6, 32, 3); px(g, '#fff', x + 12, y + h + 1, 10, 6); px(g, '#ff4d6d', x + 14, y + h + 3, 6, 2);
 }
 function bakeBG(G) {
-  const ar = look(G), th = THEME[ar], W = V.bw, HH = V.bh, [c, g] = cv(W, HH), ox = V.bx, oy = V.by, pw = GW * TS, ph = GH * TS;
+  const ar = look(G), th = THEME[ar], FV = floorOf(G, ar), W = V.bw, HH = V.bh, [c, g] = cv(W, HH), ox = V.bx, oy = V.by, pw = GW * TS, ph = GH * TS;
   for (let y = -1; y < HH / 16 + 1; y++) for (let x = -1; x < W / 16 + 1; x++) { const X = (ox % 16) + x * 16, Y = (oy % 16) + y * 16; px(g, (x + y) & 1 ? th.out : th.out2, X, Y, 16, 16); px(g, th.ol || '#e2f9fd', X, Y, 16, 1); px(g, th.ol || '#e2f9fd', X, Y, 1, 16); }
   const aero = ar === 'aero'; if (BAKE[ar]) BAKE[ar](g, W, HH, ox, oy, pw, ph); else {
   // aisles left and right
@@ -46,10 +46,12 @@ function bakeBG(G) {
   for (let x = 1; x < GW - 1; x++) { const X = ox + x * 16, Y = oy + (GH - 1) * 16; px(g, INK, X + 1, Y + 3, 14, 9); px(g, '#fff', X + 2, Y + 4, 12, 7); const p = PROD[(x * 5) % 7]; for (let q = 0; q < 3; q++) { px(g, p, X + 3 + q * 4, Y + 5, 3, 4); px(g, '#fff', X + 3 + q * 4, Y + 5); } }
   }
   for (let y = 1; y < GH - 1; y++) for (let x = 1; x < GW - 1; x++) {
-    const X = ox + x * 16, Y = oy + y * 16; px(g, (x + y) & 1 ? th.a : th.b, X, Y, 16, 16); px(g, th.l, X, Y, 16, 1); px(g, th.l, X, Y, 1, 16); px(g, th.gr, X, Y + 15, 16, 1); px(g, th.gr, X + 15, Y, 1, 16);
-    const h = hash(x, y) % 9; if (h === 0) { px(g, th.l, X + 4, Y + 5, 3, 1); px(g, th.l, X + 6, Y + 7, 4, 1); } if (h === 1) px(g, th.gr, X + 9, Y + 10, 2, 1);
+    const X = ox + x * 16, Y = oy + y * 16, h = hash(x, y) % 9; if (FV) layFloor(g, X, Y, x, y, FV); else {
+    px(g, (x + y) & 1 ? th.a : th.b, X, Y, 16, 16); px(g, th.l, X, Y, 16, 1); px(g, th.l, X, Y, 1, 16); px(g, th.gr, X, Y + 15, 16, 1); px(g, th.gr, X + 15, Y, 1, 16);
+    if (h === 0) { px(g, th.l, X + 4, Y + 5, 3, 1); px(g, th.l, X + 6, Y + 7, 4, 1); } if (h === 1) px(g, th.gr, X + 9, Y + 10, 2, 1);
     if (FLOOR[ar]) FLOOR[ar](g, X, Y, x, y); if (aero || ar === 'pool' || ar === 'ocean') for (let i = 0; i < 6; i++) { px(g, '#ffffff', X + 9 - i + (h & 1), Y + 3 + i, 2, 1); if (h & 2) px(g, '#ffffff', X + 13 - i, Y + 4 + i, 1, 1); } // glossy floor
-    if (G.ar === 'field') px(g, (x >> 1) & 1 ? THEME.field.a : THEME.field.b, X, Y, 16, 16); if ((ar === 'xmas' || ar === 'village') && h > 5) { px(g, '#d3e4f5', X + 3 + h - 5, Y + 4, 2, 1); px(g, '#fff', X + 9, Y + 9, 3, 2); }
+    }
+    if (G.ar === 'field') px(g, (x >> 1) & 1 ? THEME.field.a : THEME.field.b, X, Y, 16, 16); if (!FV && (ar === 'xmas' || ar === 'village') && h > 5) { px(g, '#d3e4f5', X + 3 + h - 5, Y + 4, 2, 1); px(g, '#fff', X + 9, Y + 9, 3, 2); }
     if (G.ar === 'carrot') {
       const B0 = skin(ar).bd, soil = (a, b) => GARDEN[b] && GARDEN[b][a] && '.#'.indexOf(GARDEN[b][a]) < 0 && !(GARDEN[b][a] === 'F' && (b === 2 || b === 10));
       if (soil(x, y)) { px(g, B0[0], X, Y, 16, 16); for (let i = 0; i < 9; i++) { const q = hash(x * 9 + i, y * 7 + i * 3); px(g, i & 1 ? B0[1] : B0[2], X + q % 14, Y + (q >> 4) % 15, 2, 1); } }
@@ -119,7 +121,7 @@ function shoppersOut(G, g, dt, sx, sy) { if (V.ox < 60 || ['ocean', 'station'].i
 function draw(G, dt, me) {
   const ar = TH = look(G);
   if (V.sz !== SZ) resize(); V.me = me; const g = V.g; V.t += dt; eatFx(G); camera(G, me, dt);
-  const key = ar + G.ar + V.w + 'x' + V.h + fontOK; if (V.key !== key) { V.bg = bakeBG(G); V.key = key; }
+  const key = ar + G.ar + G.uid % 4 + V.w + 'x' + V.h + fontOK; if (V.key !== key) { V.bg = bakeBG(G); V.key = key; }
   V.shake = Math.max(0, V.shake - dt * 22); const sx = V.calm ? 0 : rd(rnds(V.shake)), sy = V.calm ? 0 : rd(rnds(V.shake)), th = THEME[ar];
   g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(V.bg, V.ox - V.bx, V.oy - V.by); g.setTransform(1, 0, 0, 1, V.ox + sx, V.oy + sy); if (sx || sy) g.drawImage(V.bg, V.bx, V.by, GW * TS, GH * TS, 0, 0, GW * TS, GH * TS);
   const t = V.t, k = 1 - Math.pow(.000001, dt);
