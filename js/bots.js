@@ -61,6 +61,10 @@ function botPlan(G, a, cx, cy) {
   if (a.ck > 0 && botExtra(G, a, cx, cy, dang, r, go, near)) return;
   const nd = near ? abs(near.x - cx) + abs(near.y - cy) : 99, B0 = BOTS[a.bot], rush = a.el ? .6 : 1;
   const safeN = r.q.filter(c => dang[c] >= 99);
+  if (near && a.r && a.bot !== 'copy' && !(a.flee > 0) && !a.sb && r.dist[I(rd(near.x), rd(near.y))] < 0) { // walled in: dig a tunnel towards the enemy, crate after crate
+    let best = -1, bs = 1e9; for (const c of safeN) { const x = c % GW, y = c / GW | 0; for (let d = 0; d < 4; d++) { const X = x + DX[d], Y = y + DY[d]; if (![S, B, T].includes(G.at(X, Y))) continue; const m = (abs(near.x - X) + abs(near.y - Y)) * 2 + r.dist[c]; if (m < bs) { bs = m; best = c; } } }
+    if (best === here) { if (a.cool <= 0 && canFlee(G, a) && G.putBomb(a)) { a.cool = [2.6, 1.9, 1.3, 1][G.lvl]; G.dang = null; return botPlan(G, a, cx, cy); } if (Math.random() < .7) { a.wt = .2; return; } } else if (best >= 0 && Math.random() < .85) { go(best); if (dang[I(a.nx, a.ny)] < 99) { a.nx = cx; a.ny = cy; a.wt = .15; } return; }
+  }
   if ((a.sb || ['panic', 'fatso', 'grab', 'copy'].includes(a.bot)) && botExtra(G, a, cx, cy, dang, r, go, near)) return;
   // attack
   if (a.cool <= 0 && a.bot !== 'thief' && a.bot !== 'copy') {

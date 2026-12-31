@@ -11,9 +11,9 @@ class Game {
     Object.assign(this, {
       ar: 'market', md: 'vs', mod: null, lv: null, t: 0, cd: 3.2, ph: 0, seq: 1, fxn: 1, g: new Uint8Array(N), v: new Uint8Array(N), own: {}, gm: 'std', chaos: 0, gd: [], sm: [], evk: '', evp: 0, evt: 0, evT: 15, evd: 1, party: 0, s2: [0, 0], bn: 0, boss: 0, bots: 0,
       a: [], b: [], f: [], it: [], tr: [], po: [], ct: [], pc: [], tet: [], sn: null, bed: new Uint8Array(N), bedT: {}, gl: new Uint8Array(N), gt: {}, gh2: [], gs: [], rows: [], fx: [], regrow: [],
-      ch: {}, stat: {}, over: null, ev: 6, ev2: 3, sp: 1, limit: 120, wave: 0, spawnT: 2, sudden: 0, slow: 0
+      ch: {}, stat: {}, over: null, ev: 6, ev2: 3, sp: 1, limit: 120, wave: 0, spawnT: 2, sudden: 0, slow: 0, lvl: 2, grow: 0, e2: ''
     }, o);
-    for (const k of ['kills', 'fruit', 'carrots', 'target', 'safe', 'snake', 'lines', 'trap', 'cart', 'chain', 'dbl', 'portal', 'block', 'dmg']) this.stat[k] = 0;
+    for (const k of ['kills', 'fruit', 'carrots', 'target', 'safe', 'snake', 'lines', 'trap', 'cart', 'chain', 'dbl', 'portal', 'block', 'dmg', 'box']) this.stat[k] = 0;
   }
   at(x, y) { return x < 0 || y < 0 || x >= GW || y >= GH ? H : this.g[I(x, y)]; }
   inside(x, y) { return x > 0 && y > 0 && x < GW - 1 && y < GH - 1; }
@@ -36,21 +36,20 @@ class Game {
 
   // ---------- setup ----------
   build() {
-    const { ar, md } = this, gm = this.gm, dens = { race: .97, chain: .8, boss: .3, last: .42 }[gm] || { market: .5, fall: .34, shift: .3, snake: .2, carrot: .5, mech: .42, xmas: .5, glass: .3, cave: .42, village: .45, hween: .5, easter: .5, aero: .45, meadow: .45, ocean: .45, pool: .42, candy: .5, choc: .5 }[ar] || 0;
-    const near = (x, y) => starts(gm).slice(0, Math.max(4, this.np || 0)).some(([a, b]) => abs(a - x) + abs(b - y) < 3);
+    const { ar, md } = this, gm = this.gm, dens = { race: .97, chain: .8, boss: .3, last: .42 }[gm] || { fall: .34, shift: .3, snake: .2, carrot: .8, glass: .24, village: .34, meadow: .3, pool: .3 }[ar] || .8;
+    const near = (x, y) => starts(gm).slice(0, Math.max(4, (this.np || 0) + (md === 'vs' ? this.bots : 0))).some(([a, b]) => abs(a - x) + abs(b - y) < 3), tnt = gm === 'chain' ? .42 : gm === 'race' ? .05 : [0, .03, .06, .08][this.lvl];
     for (let y = 0; y < GH; y++) for (let x = 0; x < GW; x++) {
       let k = F;
       if (!this.inside(x, y)) k = H;
       else if (ar === 'field') k = F;
       else if (ar === 'shift') k = !near(x, y) && y > 2 && Math.random() < dens ? T : F;
-      else if (ar === 'snake' || ar === 'glass') k = x % 4 === 2 && y % 4 === 2 ? H : !near(x, y) && Math.random() < dens ? S : F;
       else if (ar === 'carrot') { const c = GARDEN[y][x]; k = c === 'F' ? H : c === '.' && !near(x, y) && Math.random() < dens ? S : F; this.bed[I(x, y)] = { c: CAR, p: PLATE, o: GOAL0 }[c] || 0; }
-      else if (x % 2 === 0 && y % 2 === 0) k = H;
+      else if (this.steel(x, y)) k = H;
       else if (!near(x, y) && Math.random() < dens) k = S;
-      this.set(x, y, k, k === S && ar !== 'carrot' && Math.random() < (gm === 'chain' ? .42 : gm === 'race' ? .05 : .07) ? 7 : rnd(7));
+      this.set(x, y, k, k === S && ar !== 'carrot' && Math.random() < tnt ? 7 : rnd(7));
     }
     if (ar === 'field') for (const y of [CY - 1, CY, CY + 1]) { this.g[I(0, y)] = F; this.g[I(GW - 1, y)] = F; }
-    if (ar === 'xmas') { this.set(CX, CY, H, 6); for (let i = 0, q = 0; i < 9 * AK && q < 900; q++) { const x = 1 + rnd(MX), y = 1 + rnd(MY); if (this.at(x, y) !== H && !near(x, y) && !this.gdAt(x, y)) { this.set(x, y, F); this.addToy(x, y, 'ice'); i++; } } }
+    if (ar === 'xmas') { this.set(CX, CY, H, 6); for (const x of [CX - 1, CX + 1]) this.set(x, CY, F); for (let i = 0, q = 0; i < 9 * AK && q < 900; q++) { const x = 1 + rnd(MX), y = 1 + rnd(MY); if (this.at(x, y) !== H && !near(x, y) && !this.gdAt(x, y)) { this.set(x, y, F); this.addToy(x, y, 'ice'); i++; } } }
     this.arenaInit();
     if (ar === 'mech') {
       this.po = [[3, 5, 0, -1], [MX - 2, MY - 4, 0, -1]];
@@ -60,7 +59,7 @@ class Game {
     if (gm !== 'race' && (ar === 'market' || ar === 'mech')) for (const [x, y] of this.carts0(ar)) { this.set(x, y, F); this.ct.push({ id: this.seq++, x, y, vx: 0, vy: 0, o: -1 }); }
     if (ar === 'snake') { this.sn = { s: [], p: 0, d: 1, m: .3, hp: 6, grow: 0, belly: 0 }; for (let i = 0; i < 4; i++) { this.sn.s.push([9 - i, 5]); this.set(9 - i, 5, F); } }
     if (md === 'run' && this.lv.g[0] === 'safe') { for (const [x, y] of [[0, 0], [0, -1], [0, 1], [-1, 1], [1, 1], [-1, -1], [1, -1]].map(q => [q[0] + CX, q[1] + CY])) if (this.at(x, y) !== H || (x === CX && y === CY)) { this.set(x, y, S, 1); this.bed[I(x, y)] = 0; } this.ct = this.ct.filter(c => abs(c.x - CX) > 1 || abs(c.y - CY) > 1); this.set(CX, CY, X, 3); }
-    if (this.mod === 'fuse') this.fuse = 1.5; else this.fuse = 2.3; if (gm === 'race') this.set(CX, CY, F); if (gm !== 'soccer' && gm !== 'race' && md) this.presets();
+    if (this.mod === 'fuse') this.fuse = 1.5; else this.fuse = 2.3; if (gm === 'race') this.set(CX, CY, F); if (gm !== 'soccer' && gm !== 'race' && md) this.presets(); this.sp = md === 'run' || md === 'vs' && !this.demo ? PACE[this.lvl] : 1;
   }
   carts0(ar) { // the small arena keeps its hand-made places, the bigger ones get more at random
     const l = ar === 'market' ? [[5, 3], [9, 9], [7, 7], [3, 9], [11, 3]] : [[7, 5], [7, 7]]; if (SZ === 's') return l;
@@ -82,16 +81,16 @@ class Game {
     const cells = [];
     for (let y = 1; y < GH - 1; y++) for (let x = 1; x < GW - 1; x++)
       if (this.free(x, y) && !this.actAt(x, y) && !this.pc.some(p => p.c.some(c => c[0] === x && c[1] === y)) && !this.a.some(h => !h.bot && h.hp > 0 && abs(h.x - x) + abs(h.y - y) < (this.sudden || this.ar === 'fall' ? 3 : 6))) cells.push([x, y]);
-    if (!cells.length) return;
-    const [x, y] = pick(cells), b = BOTS[type];
-    const a = this.mk({ x, y, bot: type, name: b.n, sp: b.sp * (el ? 1.15 : 1), r: el ? 4 : 2 + rnd(2), mb: el ? 3 : 1, hp: el ? 3 : 1, el: el ? 1 : 0, br: type === 'engineer' ? 99 : 0, tn: 99, inv: 1.2, bt: el ? pick(BTYPES) : 'classic', cool: 1.5 });
-    if (!el && !this.demo && Math.random() < (this.md === 'run' ? this.li > 3 ? .14 : 0 : this.gm === 'std' || this.gm === 'last' ? .2 : 0)) a.mt = 1 + rnd(5);
+    const cor = digs(this.ar) && !el && (this.md === 'vs' || rnd(2)) ? this.corners() : []; if (!cells.length && !cor.length) return;
+    const [x, y] = pick(cor.length ? cor : cells), b = BOTS[type];
+    const a = this.mk({ x, y, bot: type, name: b.n, sp: b.sp * (el ? 1.15 : this.demo ? 1 : [.84, .92, 1, 1.04][this.lvl]), r: el ? 4 : 2 + rnd(2), mb: el ? 3 : 1, hp: el ? 3 : 1, el: el ? 1 : 0, br: type === 'engineer' ? 99 : 0, tn: 99, inv: 1.2, bt: el ? pick(BTYPES) : 'classic', cool: 1.5 });
+    if (!el && !this.demo && Math.random() < (this.lvl < 2 ? 0 : this.md === 'run' ? .14 : this.gm === 'std' || this.gm === 'last' ? .2 : 0)) a.mt = 1 + rnd(5);
     this.emit('spawn', x, y);
     return a;
   }
   dropItem(x, y, k) {
     const bd = this.bed[I(x, y)]; if (this.at(x, y) || (bd && bd !== HOLE) || this.it.some(i => i.x === x && i.y === y)) return;
-    if (!k) { let w = 0; for (const q of ITKEYS) w += ITEMS[q].w; w *= Math.random(); for (const q of ITKEYS) if ((w -= ITEMS[q].w) < 0) { k = q; break; } }
+    if (!k) { const l = this.drops(); let w = 0; for (const q of l) w += ITEMS[q].w; w *= Math.random(); for (const q of l) if ((w -= ITEMS[q].w) < 0) { k = q; break; } }
     this.it.push({ x, y, k, t: 0, v: rnd(5) });
   }
 
@@ -180,6 +179,7 @@ class Game {
   hurt(a, how, oid, root, hard) {
     if (a.hp <= 0 || ((a.inv > 0 || a.star > 0) && !hard) || this.over) return;
     if (this.gm === 'chain' && !a.bot) return;
+    if (this.md === 'tut' && !a.bot) { a.inv = 1.8; this.emit('hit', a.x, a.y); this.emit('txt', a.x, a.y - .4, 'ОЙ!', 'r'); return; }
     if (a.sh && !hard) { a.sh = 0; a.inv = 1.2; this.emit('shield', a.x, a.y); return; }
     if (a.mt > 0) { if (!hard) return this.petHit(a); this.emit('bye', a.x, a.y, petOf(a)); a.mt = 0; }
     a.hp = hard ? 0 : a.hp - 1; a.inv = 1.8; a.fz = 0;
@@ -247,17 +247,17 @@ class Game {
   }
   burn(x, y, s, q) {
     const c = this.at(x, y), n = I(x, y);
-    if (c === X) { this.v[n]--; this.emit('hit', x, y); if (this.v[n] < 1) { this.set(x, y, F); this.stat.safe++; this.emit('banner', 0, 0, 'СЕЙФ ВСКРЫТ'); this.award(this.by(q.o), 400, 'ДЖЕКПОТ', x, y, 'y'); for (let i = 0; i < 4; i++) this.dropItem(x + DX[i], y + DY[i]); } return; }
+    if (c === X && this.md === 'tut') return; if (c === X) { this.v[n]--; this.emit('hit', x, y); if (this.v[n] < 1) { this.set(x, y, F); this.stat.safe++; this.emit('banner', 0, 0, 'СЕЙФ ВСКРЫТ'); this.award(this.by(q.o), 400, 'ДЖЕКПОТ', x, y, 'y'); for (let i = 0; i < 4; i++) this.dropItem(x + DX[i], y + DY[i]); } return; }
     if (c === S || c === B || c === T) {
       this.v0 = this.v[n]; this.emit('brk', x, y, c, this.v[n]); this.set(x, y, F);
       const own = this.own[n]; delete this.own[n];
-      const a = this.by(q.o); if (a && !a.bot) { a.sc += 10; if (Math.random() < .25 && a.br < 9) a.br++; }
-      if (c === S && this.ar === 'aero' && this.v0 % 4 === 0) this.splash(x, y); if (c === S && (this.ar === 'candy' && this.v0 % 4 === 1 || this.ar === 'choc' && this.v0 % 4 === 2)) this.splash(x, y, 'glue');
+      const a = this.by(q.o); if (a && !a.bot) { a.sc += 10; this.stat.box++; if (Math.random() < .25 && a.br < 9) a.br++; }
+      if (c === S && this.v0 === 1 && this.t > this.warm() && ['aero', 'candy', 'choc'].includes(this.ar)) this.splash(x, y, this.ar === 'aero' ? 'ice' : 'glue');
       if (c === S && this.v0 === 7) this.b.push({ id: this.seq++, x, y, o: q.o, po: -1, t: .13, r: 2, k: 'classic', vx: 0, vy: 0, root: q.root });
       if (c === S && this.gm === 'treasure' && Math.random() < .4) this.dropItem(x, y, 'gem');
       if (c === B && own) this.b.push({ id: this.seq++, x, y, o: own, po: -1, t: .1, r: 1, k: 'classic', vx: 0, vy: 0, root: q.root });
-      if (c !== B && this.v0 !== 7 && Math.random() < (['xmas', 'easter', 'hween', 'candy', 'choc'].includes(this.ar) ? .5 : this.gm === 'treasure' || this.gm === 'chain' ? .15 : .42)) this.dropItem(x, y);
-      if (c === S && this.ar === 'carrot') this.regrow.push([x, y, this.t + 12]);
+      if (this.md === 'tut') { if (x === 11 && y === 1) this.dropItem(x, y, 'fire'); } else if (c !== B && this.v0 !== 7 && Math.random() < (this.gm === 'treasure' || this.gm === 'chain' ? .15 : digs(this.ar) ? .3 : .42)) this.dropItem(x, y);
+      if (c === S && (this.ar === 'carrot' || this.lv && this.lv.g[0] === 'box')) this.regrow.push([x, y, this.t + 12]);
     } else if (c === F && this.it.some(i => i.x === x && i.y === y && i.k === 'egg' && i.t > .6)) { this.it = this.it.filter(i => i.x !== x || i.y !== y); this.emit('txt', x, y, 'ЯИЧНИЦА!', 'o'); this.emit('grow', x, y); }
     else if (c === F) this.it = this.it.filter(i => !(i.x === x && i.y === y && i.t > .6 && i.k !== 'cup' && i.k !== 'gem'));
     this.gd = this.gd.filter(g => g.x !== x || g.y !== y || g.o < 0);
@@ -328,7 +328,7 @@ class Game {
     if (a.fz <= 0) a.ic = 0; if (a.stt <= 0) a.st = 0;
     if (a.gh > 0 && a.gh < .1 && this.at(rd(a.x), rd(a.y))) a.gh = .1; // never end ghost inside a crate
     if ((this.over || this.party > 0) && a.bot) { a.mv = 0; if (this.party > 0 && a.fz <= 0) a.dir = [2, 1, 0, 3][(this.t * 5 + a.id | 0) % 4]; return; }
-    if (a.vx || a.vy) return;
+    if (a.vx || a.vy) return; if (a.nap) { a.mv = 0; return; }
     if (a.bot) botThink(this, a, dt);
     else {
       const q = a.in;
@@ -430,17 +430,17 @@ class Game {
       for (const k in this.bedT) if ((this.bedT[k].t -= dt) < 0) { if (this.bed[k] === SPIKE) this.bed[k] = PLATE; delete this.bedT[k]; }
       const g = I(7, 1); if (this.bed[g] === GOAL0 && !this.bed.includes(CAR)) { this.bed[g] = GOAL1; this.emit('banner', 0, 0, 'БЕГИ К МИШЕНИ!'); }
     }
-    this.arenaMore(dt);
-    if (SLEIGH[ar] && (this.ev -= dt * s) < 0) { // the sleigh drops presents along its way
+    const up = this.t > this.warm(); if (up || ar === 'glass') this.arenaMore(dt * Math.min(1, s));
+    if (up && SLEIGH[ar] && (this.ev -= dt * s) < 0) { // the sleigh drops presents along its way
       this.ev = SLEIGH[ar][1]; const y = 2 + rnd(GH - 4), d = rnd(2) ? 1 : -1; this.emit('santa', d, y); this.emit('banner', 0, 0, SLEIGH[ar][0]); this.gift = Array.from({ length: (GW - 3) / 3 | 0 }, (_, i) => i * 3 + 3).map((x, i) => [d > 0 ? x : GW - 1 - x, y, .5 + i * .42]);
     }
     if (this.gift) { for (const q of this.gift) if ((q[2] -= dt) < 0 && !q[3]) { q[3] = 1; for (const [X, Y] of [0, 1, -1, 2, -2, 3, -3, 4, -4].flatMap(o => [[q[0], q[1] + o], [q[0] + 1, q[1] + o]])) if (this.inside(X, Y) && !this.at(X, Y) && !this.it.some(i => i.x === X && i.y === Y)) { this.dropItem(X, Y, ar === 'easter' && Math.random() < .3 ? 'egg' : Math.random() < .5 ? 'fruit' : undefined); this.emit('land', X, Y); break; } } this.gift = this.gift.filter(q => !q[3]); if (!this.gift.length) this.gift = null; }
     if (ar === 'mech' || this.rows.length) {
-      if (ar === 'mech' && (this.ev -= dt * s) < 0) { this.ev = 9; const y = 1 + rnd(GH >> 1) * 2; this.rows.push({ y, t: 1.6 }); this.emit('warn', CX, y); }
+      if (up && ar === 'mech' && (this.ev -= dt * s) < 0) { this.ev = 9; const y = 1 + rnd(GH >> 1) * 2; this.rows.push({ y, t: 1.6 }); this.emit('warn', CX, y); }
       for (const r of this.rows) if ((r.t -= dt) < 0) { const root = 'r' + this.seq++; this.emit('boom', CX, r.y, 'classic', 9); for (let x = 1; x < GW - 1; x++) if (this.at(x, r.y) !== H && this.at(x, r.y) !== D && this.at(x, r.y) !== X) this.burn(x, r.y, 1, { o: -1, k: 'classic', root, life: .5 }); }
       this.rows = this.rows.filter(r => r.t >= 0);
     }
-    if (ar === 'market' && this.gm !== 'race' && this.gm !== 'chain' && (this.ev -= dt * s) < 0) {
+    if (up && ar === 'market' && this.gm !== 'race' && this.gm !== 'chain' && (this.ev -= dt * s) < 0) {
       this.ev = 16; this.emit('banner', 0, 0, 'РАСПРОДАЖА!');
       for (let i = 0; i < 5; i++) { const c = this.safeCell(); if (c) { this.dropItem(c[0], c[1], i < 3 ? 'fruit' : undefined); this.emit('land', c[0], c[1]); } }
       if (this.ct.length < 6 * AK) { const c = this.safeCell(); if (c && !this.a.some(a => abs(a.x - c[0]) + abs(a.y - c[1]) < 2)) this.ct.push({ id: this.seq++, x: c[0], y: c[1], vx: 0, vy: 0, o: -1 }); }
@@ -450,8 +450,8 @@ class Game {
   }
   fallRate() { return this.sudden && this.ar !== 'fall' ? 2.2 : Math.min(this.sp, 1.25); }
   fallStep(dt) { // tetrominoes come down from above and stay for good
-    if ((this.fallT = (this.fallT === undefined ? 3 : this.fallT) - dt) < 0) {
-      this.fallT = Math.max(1.6, 3.3 - this.t * .012) / AK;
+    if ((this.fallT = (this.fallT === undefined ? [7, 5, 3, 3][this.lvl] : this.fallT) - dt) < 0) {
+      this.fallT = Math.max(1.6, [4.4, 3.8, 3.3, 3][this.lvl] - this.t * .012) / AK;
       let best = null;
       const taken = (x, y) => !this.inside(x, y) || this.g[I(x, y)] === D || this.pc.some(p => p.c.some(c => c[0] === x && c[1] === y));
       for (let i = 0; i < 60; i++) {
@@ -594,20 +594,21 @@ class Game {
   // ---------- rules ----------
   met(c) { const [k, v] = c, s = this.stat; if (k === 'dmg') return s.dmg <= v; if (k === 'time' || k === 'survive') return k === 'time' ? this.t <= v : this.t >= v; return s[k] >= v; }
   rules(dt) {
+    if (this.md === 'tut') return this.schoolRules();
     const hum = this.a.filter(a => !a.bot), live = hum.filter(a => a.hp > 0), bots = this.a.filter(a => a.bot && a.hp > 0);
     if (this.md === 'vs') {
       if (this.modeRules(dt, hum, live, bots)) return;
-      if (this.ph === 1 && this.t > 1) { this.ph = 2; for (let i = 0; i < this.bots; i++) this.addBot(Math.random() < .05 ? 'copy' : BOTMIX[(i * 3 + (this.bseed || 0)) % BOTMIX.length]); this.had = this.bots; return; }
-      if (this.t > this.limit * .55 && this.ph === 2) { this.ph = 3; this.sp = 1.6; this.emit('banner', 0, 0, 'АРЕНА УСКОРЯЕТСЯ'); }
+      if (this.ph === 1 && this.t > 1) { this.ph = 2; for (let i = 0; i < this.bots; i++) { const l = BOTTIER[Math.min(2, this.lvl)]; this.addBot(this.lvl > 1 && Math.random() < .05 ? 'copy' : l[(i * (l.length > 5 ? 3 : 1) + (this.bseed || 0)) % l.length]); } this.had = this.bots; return; }
+      if (this.t > this.limit * .55 && this.ph === 2) { this.ph = 3; this.sp *= [1.25, 1.35, 1.5, 1.5][this.lvl]; this.emit('banner', 0, 0, 'АРЕНА УСКОРЯЕТСЯ'); }
       if (this.t > this.limit && !this.sudden && this.gm === 'std') { this.sudden = 1; this.emit('banner', 0, 0, 'ВНЕЗАПНАЯ СМЕРТЬ'); this.fallT = 1 / AK; }
       if (this.demo) { if (this.t > 40 || bots.length < 2 && this.t > 3) this.over = { w: -1, t: 0 }; return; }
       if (hum.length > 1 ? live.length < 2 : (!live.length || (this.had && this.ph > 1 && !bots.length))) this.finish({ w: live.length ? live[0].slot : -1 });
       return;
     }
     const L = this.lv, crowd = this.mod === 'crowd' ? 2 : 0;
-    if (this.ph === 1 && this.t > 5) { this.ph = 2; this.emit('banner', 0, 0, 'БОТЫ ИДУТ!'); }
-    if (this.ph === 2 && this.t > 30) { this.ph = 3; this.sp = 1.5; this.emit('banner', 0, 0, 'АРЕНА УСКОРЯЕТСЯ'); }
-    const cap = this.ph === 1 ? 1 : this.ph === 4 ? 1 : (this.ph === 3 ? 4 : 3) + crowd + (hum.length > 1 ? 1 : 0) + (hum.length > 4 ? 3 : 0);
+    if (this.ph === 1 && this.t > [14, 9, 5, 5][this.lvl]) { this.ph = 2; this.emit('banner', 0, 0, 'БОТЫ ИДУТ!'); }
+    if (this.ph === 2 && this.t > [60, 45, 35, 30][this.lvl]) { this.ph = 3; this.sp *= [1.15, 1.3, 1.5, 1.5][this.lvl]; this.emit('banner', 0, 0, 'АРЕНА УСКОРЯЕТСЯ'); }
+    const cap = this.ph === 1 ? 1 : this.ph === 4 ? 1 : (this.ph === 3 ? 4 : 3) - (this.lvl < 1 ? 1 : 0) + crowd + (hum.length > 1 ? 1 : 0) + (hum.length > 4 ? 3 : 0);
     if ((this.spawnT -= dt) < 0 && bots.length < cap) { this.spawnT = this.ph === 1 ? 2 : 3; this.addBot(this.ph === 1 ? L.b[0] : pick(L.b)); }
     if (!live.length) return this.finish({ ok: 0 });
     if (this.t > 200) return this.finish({ ok: 0, late: 1 });
@@ -631,7 +632,7 @@ class Game {
       i: this.it.map(i => c(i.x) + c(i.y) + c(ITKEYS.indexOf(i.k)) + i.v).join(''),
       tr: this.tr.map(i => c(i.x) + c(i.y)).join(''), po: this.po.map(p => c(p[0]) + c(p[1]) + p[2]).join(''),
       ct: this.ct.map(i => [i.id, n(i.x), n(i.y)].concat(i.k ? [i.k, i.c || 0, i.v || 0] : [])), gm: this.gm, gd: this.gd.map(g => c(g.x) + c(g.y) + c(GKEYS.indexOf(g.k)) + g.d + (g.cd > 0 ? 1 : 0)).join(''), sm: this.sm.map(q => c(q.x) + c(q.y)).join(''),
-      ev: [EVK.indexOf(this.evk), this.evp, n(this.evt), this.evd], pa: this.party > 0 ? 1 : 0, s2: this.s2, pc: this.pc.map(p => [p.id, p.k, n(p.t), p.c.map(q => c(q[0]) + c(q[1])).join('')]), sp: n(this.sp),
+      ev: [EVK.indexOf(this.evk), this.evp, n(this.evt), this.evd, EVK.indexOf(this.e2)], pa: this.party > 0 ? 1 : 0, s2: this.s2, pc: this.pc.map(p => [p.id, p.k + (p.soft === 1 ? 10 : 0), n(p.t), p.c.map(q => c(q[0]) + c(q[1])).join('')]), sp: n(this.sp),
       te: this.tet.map(t => [t.id, t.k, t.x, t.y, n(t.m), t.c.map(q => c(q[0]) + c(q[1])).join('')]),
       sn: this.sn && [n(this.sn.p), n(this.sn.m), this.sn.d || 0, this.sn.belly > 0 ? 1 : 0, this.sn.s.map(q => c(q[0]) + c(q[1])).join('')],
       bd: this.ar === 'carrot' ? this.bed.join('') : '', gl: this.ar === 'glass' ? this.gl.join('') : '', gs: this.gs.filter(q => !(q.t > 0)).map(q => [q.id, n(q.x), n(q.y)]), rw: this.rows.map(r => r.y), st: this.stat, ov: this.over,
@@ -642,7 +643,7 @@ class Game {
   unpack(o, mySlot) {
     if ((o.sz || 's') !== SZ || this.g.length !== N) { setSize(o.sz); this.g = new Uint8Array(N); this.v = new Uint8Array(N); this.bed = new Uint8Array(N); this.gl = new Uint8Array(N); }
     const p = s => parseInt(s, 36), pairs = s => (s.match(/../g) || []).map(q => [p(q[0]), p(q[1])]);
-    Object.assign(this, { ar: o.ar, md: o.md, mod: o.mod, t: o.t / 100, cd: o.cd / 100, ph: o.ph, sudden: o.su, limit: o.lm, gm: o.gm, evk: EVK[o.ev[0]] || '', evp: o.ev[1], evt: o.ev[2] / 100, evd: o.ev[3], party: o.pa, s2: o.s2, stat: o.st, over: o.ov, lv: o.li >= 0 ? LEVELS[o.li] : null, li: o.li, uid: o.uid });
+    Object.assign(this, { ar: o.ar, md: o.md, mod: o.mod, t: o.t / 100, cd: o.cd / 100, ph: o.ph, sudden: o.su, limit: o.lm, gm: o.gm, evk: EVK[o.ev[0]] || '', evp: o.ev[1], evt: o.ev[2] / 100, evd: o.ev[3], e2: EVK[o.ev[4]] || '', party: o.pa, s2: o.s2, stat: o.st, over: o.ov, lv: o.li >= 0 ? LEVELS[o.li] : null, li: o.li, uid: o.uid });
     for (let i = 0; i < N; i++) { const q = o.g.charCodeAt(i) - 40; this.g[i] = q >> 3; this.v[i] = q & 7; }
     this.a = o.a.map(q => {
       let a = this.a.find(z => z.id === q[0]); const nw = !a; if (nw) a = { id: q[0], up: [], rx: q[4] / 100, ry: q[5] / 100, x: q[4] / 100, y: q[5] / 100, dir: q[6] };
@@ -659,7 +660,7 @@ class Game {
     this.it = (o.i.match(/..../g) || []).map(q => ({ x: p(q[0]), y: p(q[1]), k: ITKEYS[p(q[2])] || 'fruit', v: +q[3], t: 1 }));
     this.tr = pairs(o.tr).map(([x, y]) => ({ x, y })); this.po = (o.po.match(/.../g) || []).map(q => [p(q[0]), p(q[1]), +q[2], 0]);
     this.sp = o.sp / 100; // small timing errors are blended away, big ones are taken as they are
-    this.pc = o.pc.map(q => { const e = this.pc.find(z => z.id === q[0]), t = q[2] / 100; return { id: q[0], k: q[1], t: e && abs(e.t - t) < .4 ? e.t + (t - e.t) * .2 : t, T: FALL_T, c: pairs(q[3]) }; });
+    this.pc = o.pc.map(q => { const e = this.pc.find(z => z.id === q[0]), t = q[2] / 100; return { id: q[0], k: q[1] % 10, soft: +(q[1] > 9), t: e && abs(e.t - t) < .4 ? e.t + (t - e.t) * .2 : t, T: FALL_T, c: pairs(q[3]) }; });
     this.tet = o.te.map(q => { const t = { id: q[0], k: q[1], x: q[2], y: q[3], m: q[4] / 100, c: pairs(q[5]) }, e = this.tet.find(z => z.id === t.id), at = z => z.y + z.m / tetStep(z);
       if (e && abs(at(e) - at(t)) < 1) { const v = at(e) + (at(t) - at(e)) * .2; t.y = Math.floor(v); t.m = (v - t.y) * tetStep(t); } return t; });
     const hs = this.sn && this.sn.s[0].join(), hp = this.sn && this.sn.p; this.sn = o.sn && { p: o.sn[0] / 100, m: o.sn[1] / 100, d: o.sn[2], belly: o.sn[3], s: pairs(o.sn[4]) }; if (this.sn && hs === this.sn.s[0].join()) this.sn.p = hp + (this.sn.p - hp) * .2; this.rows = o.rw.map(y => ({ y, t: 1 }));

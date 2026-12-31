@@ -71,13 +71,17 @@ const rnds = n => (Math.random() - .5) * n;
 function burst(x, y, n, cols, sp = 90, life = .5, z = 1, fl = 0) { if (V.parts.length > 500) return; for (let i = 0; i < n; i++) V.parts.push({ x: x + rnds(10), y: y + rnds(10), vx: rnds(sp * 2), vy: rnds(sp * 2) - 30 * z, c: cols[rnd(cols.length)], t: life * (.5 + Math.random()), s: 1 + rnd(3), gr: 170 * z, fl: fl && y + rnd(fl) }); }
 function smoke(x, y, n, sp = 14) { if (V.parts.length < 420) for (let i = 0; i < n; i++) { const T = .5 + Math.random() * .5; V.parts.push({ smoke: 1, x: x + rnds(14), y: y + rnds(12), vx: rnds(sp * 2), vy: -8 - rnd(16), t: T, T, r: 3 + rnd(4) }); } }
 const TXC = { y: '#ffe23d', r: '#ff5470', c: '#5cf2ff', p: '#ff9cf5', g: '#8dff6a', o: '#ffa14d', w: '#ffffff' };
+function tink(G, f) { // fire that meets steel: a ring, sparks, and the block shrugs it off
+  let hit = 0; for (let d = 0; d < 4; d++) for (let i = 1; i <= Math.min(9, +f.c || 2); i++) { const X = rd(f.x) + DX[d] * i, Y = rd(f.y) + DY[d] * i, c = G.at(X, Y); if (!c) continue; if ((c === H || c === D) && G.inside(X, Y) && !(V.tinks.length > 24)) { hit = 1; V.tinks.push({ x: X, y: Y, t: .4 }); burst(X * 16 + 8 - DX[d] * 7, Y * 16 + 8 - DY[d] * 7, 6, ['#ffffff', '#cfdcf7', '#ffe23d'], 70, .3, .6); } break; }
+  if (hit && !G.demo) Snd.fx('tink');
+}
 function eatFx(G) {
-  if (V.uid !== G.uid) { V.uid = G.uid; V.last = 0; V.parts = []; V.pops = []; V.ban = null; V.emo = {}; V.bump = {}; V.slides = []; V.scorch = []; V.age = {}; V.born = {}; V.scare = 0; V.santa = V.rank = null; V.tw = {}; V.zoom = 0; V.iris = G.demo ? 0 : .55; if (!G.demo) Snd.fx('start'); }
+  if (V.uid !== G.uid) { V.uid = G.uid; V.last = 0; V.parts = []; V.pops = []; V.ban = null; V.emo = {}; V.bump = {}; V.slides = []; V.tinks = []; V.scorch = []; V.age = {}; V.born = {}; V.scare = 0; V.santa = V.rank = null; V.tw = {}; V.zoom = 0; V.iris = G.demo ? 0 : .55; if (!G.demo) Snd.fx('start'); }
   for (const f of G.fx) {
     if (f.i <= V.last) continue; V.last = f.i; const x = f.x * 16 + 8, y = f.y * 16 + 8;
     Snd.fx(f.k === 'win' && G.over && G.over.w >= 0 && G.gm !== 'boss' && V.me && G.over.w !== V.me.slot && !(G.gm === 'soccer' && (G.by(V.me.id) || {}).tm === (G.a.find(a => !a.bot && a.slot === G.over.w) || {}).tm) ? 'lose' : f.k === 'santa' && (G.ar === 'aero' || look(G) !== G.ar) ? 'dolph' : f.k, f.k === 'santa' ? G.ar === 'xmas' : f.s); // the one who lost hears the sad trombone
-    if (f.k === 'boom') { V.shake = Math.max(V.shake, f.s === 'mega' ? 7 : 4); V.scare = .7; smoke(x, y - 2, 7, 26); if (f.s !== 'ice' && G.ar !== 'carrot') { V.scorch.push({ x: rd(f.x), y: rd(f.y), t: 7 }); if (V.scorch.length > 14) V.scorch.shift(); } V.parts.push({ ring: 2, x, y, t: .16, T: .16, r: 13 }); burst(x, y, 26, f.s === 'ice' ? ['#fff', '#8fe8ff', '#3fc4f5'] : ['#fff', '#ffe23d', '#ff8a2b', '#ff4d6d'], 130); V.parts.push({ ring: 1, x, y, t: .28, T: .28, r: 12 + (+f.c || 2) * 6 }); if (f.s === 'mega') V.flash = .1; }
-    if (f.k === 'brk') { const c = +f.s === T || +f.s === D ? TETC[(+f.c || 0) % 7] : +f.s === B ? ['#ff7a4d', '#ffd0a8', '#c4422f'] : ['#e09a4f', '#ffd08a', PROD[(+f.c || 0) % 7], '#fff']; burst(x, y, 16, c, 80, .9, 1, 12); smoke(x, y, 2); }
+    if (f.k === 'boom') { V.shake = Math.max(V.shake, f.s === 'mega' ? 7 : 4); V.scare = .7; tink(G, f); smoke(x, y - 2, 7, 26); if (f.s !== 'ice' && G.ar !== 'carrot') { V.scorch.push({ x: rd(f.x), y: rd(f.y), t: 7 }); if (V.scorch.length > 14) V.scorch.shift(); } V.parts.push({ ring: 2, x, y, t: .16, T: .16, r: 13 }); burst(x, y, 26, f.s === 'ice' ? ['#fff', '#8fe8ff', '#3fc4f5'] : ['#fff', '#ffe23d', '#ff8a2b', '#ff4d6d'], 130); V.parts.push({ ring: 1, x, y, t: .28, T: .28, r: 12 + (+f.c || 2) * 6 }); if (f.s === 'mega') V.flash = .1; }
+    if (f.k === 'brk') { const c = +f.s === B ? ['#ff7a4d', '#ffd0a8', '#c4422f'] : ['#f0b565', '#c98240', '#7d4420', '#ffdc9c']; burst(x, y, 16, c, 80, .9, 1, 12); smoke(x, y, 2); }
     if (f.k === 'die') { const hs = f.s[0] === 'h' && !BOTC[f.s] ? SKINS[(+f.s.slice(1) || 0) % SKINS.length].k : BOTC[f.s] ? f.s : 0; if (hs) V.parts.push({ body: hero(hs, 2, BOTC[hs] ? 0 : 'x'), x, y, vx: rnds(50), t: 1.05, T: .75 }); burst(x, y, 24, hs && !BOTC[hs] ? ['#fff', '#ff7fa8', '#ffe23d'] : [...BOTC[f.s] || BOTC.hunter, '#fff'], 120, .8); V.shake = Math.max(V.shake, 5); if (hs && !BOTC[hs]) V.parts.push({ ghost: 1, x, y, t: 1.5, T: 1.5 }); }
     if (f.k === 'pick') burst(x, y, 12, ['#fff', '#ffe23d', '#8dff6a'], 60, .4, .2);
     if (f.k === 'freeze' || f.k === 'shield') burst(x, y, 18, ['#fff', '#8fe8ff'], 70, .5, .3);
@@ -87,13 +91,14 @@ function eatFx(G) {
     if (f.k === 'emo') V.emo[f.x] = { k: +f.c || 0, t: 1.9 };
     if (f.k === 'win' && !G.demo) for (let i = 0; i < 130; i++) V.parts.push({ conf: 1, x: rnd(V.w) - V.ox, y: -V.oy - rnd(130), vx: rnds(24), vy: 60 + rnd(60), t: 3, c: PROD[rnd(7)], q: rnd(9) });
     if (f.k === 'line') { V.flash = .12; V.shake = 6; V.slides.push({ y: f.y, t: .24 }); for (let i = 1; i < 14; i++) burst(i * 16 + 8, y, 8, ['#fff', '#ffe23d', '#5cf2ff', '#ff9cf5'], 110, .7); }
+    if (f.k === 'door') { burst(x, y, 20, ['#ffd02e', '#fff', '#8dff6a'], 90, .6); V.shake = 2; }
     if (f.k === 'spawn') burst(x, y, 18, ['#ff5470', '#fff', '#ffe23d'], 70, .5, .2);
     if (f.k === 'grow') burst(x, y, 8, ['#7be06b', '#c8f59a'], 40, .4, .3);
     if (f.k === 'hit') { burst(x, y, 16, ['#ff5470', '#fff'], 90); V.shake = 5; }
     if (f.k === 'txt') { if (V.many && V.me && abs(V.me.x - f.x) + abs(V.me.y - f.y) > 8) continue; let Y = y; while (V.pops.some(p => p.t < .6 && abs(p.y - Y) < 11 && abs(p.x - x) < 90)) Y += 12; V.pops.push({ x, y: Y, s: f.s, c: TXC[f.c] || '#fff', t: 0 }); }
     if (f.k === 'banner' || f.k === 'streak') V.zoom = f.k === 'streak' ? .16 : V.zoom, V.ban = { s: plainText(G, f.s), t: 0, c: f.k === 'streak' ? '#5cf2ff' : '#ffe23d' };
     fx3(G, f, x, y);
-    if (f.k === 'go') V.ban = { s: 'ВЗРЫВАЙ!', t: 0, c: '#8dff6a' };
+    if (f.k === 'go' && G.md !== 'tut') V.ban = { s: 'ВЗРЫВАЙ!', t: 0, c: '#8dff6a' };
   }
 }
 const FLAME0 = ['#ff4d3d', '#ff9a2b', '#ffe85c', '#ffffff'];
@@ -134,9 +139,9 @@ function draw(G, dt, me) {
   const L = [], lift = (x, y) => { let o = 0; const n = V.bump[I(x, y)]; if (n > 0) o -= rd(Math.sin((1 - n / .22) * Math.PI) * 3); for (const q of V.slides) if (y <= q.y && G.ar === 'shift') o -= rd(16 * Math.pow(q.t / .24, 2)); return o; };
   for (const k in V.bump) if ((V.bump[k] -= dt) <= 0) delete V.bump[k]; for (const q of V.slides) q.t = Math.max(0, q.t - dt); V.slides = V.slides.filter(q => q.t > 0);
   const born = {}; for (const i of G.it) { const n = I(i.x, i.y) + i.k; born[n] = (V.born[n] || 0) + dt; }  V.born = born;
-  for (let y = 1; y < GH - 1; y++) for (let x = 1; x < GW - 1; x++) { const c = G.g[I(x, y)]; if (c && (ar === 'xmas' || G.ar === 'choc') && x === CX && y === CY && c === H) L.push([y * 16 + 14, () => { px(g, 'rgba(38,48,130,.24)', x * 16 - 6, y * 16 + 13, 28, 4); if ([...G.a, ...G.b, ...G.it].some(o => o.hp !== 0 && abs(o.x - CX) < 1.4 && o.y > CY - 2.6 && o.y < CY - .4)) g.globalAlpha = .45; g.drawImage(ar === 'choc' ? FOUNTA((t * 7 | 0) % 4) : TREEA((t * 3 | 0) % 5), x * 16 - 9, y * 16 - 30); g.globalAlpha = 1; }]); else if (c) L.push([y * 16 + 14, () => g.drawImage(tile(ar, c, c === H ? (G.ar === 'carrot' ? (G.at(x - 1, y) === H && x > 1 || G.at(x + 1, y) === H && x < 13 ? 1 : 0) | (G.at(x, y - 1) === H && y > 1 || G.at(x, y + 1) === H && y < 11 ? 2 : 0) : hash(x, y) % 7) : G.v[I(x, y)]), x * 16, y * 16 + lift(x, y))]); }
+  for (let y = 1; y < GH - 1; y++) for (let x = 1; x < GW - 1; x++) { const c = G.g[I(x, y)]; if (c && (ar === 'xmas' || G.ar === 'choc') && x === CX && y === CY && c === H) L.push([y * 16 + 14, () => { px(g, 'rgba(38,48,130,.24)', x * 16 - 6, y * 16 + 13, 28, 4); if ([...G.a, ...G.b, ...G.it].some(o => o.hp !== 0 && abs(o.x - CX) < 1.4 && o.y > CY - 2.6 && o.y < CY - .4)) g.globalAlpha = .45; g.drawImage(ar === 'choc' ? FOUNTA((t * 7 | 0) % 4) : TREEA((t * 3 | 0) % 5), x * 16 - 9, y * 16 - 30); g.globalAlpha = 1; }]); else if (c) L.push([y * 16 + 14, () => g.drawImage(tile(c, G.v[I(x, y)]), x * 16, y * 16 + lift(x, y))]); }
   for (const i of G.it) L.push([i.y * 16 + 6, () => { const b = Math.sin(t * 5 + i.x) > 0 ? 1 : 0; px(g, 'rgba(38,48,130,.3)', i.x * 16 + 3, i.y * 16 + 13, 10, 2); const e = born[I(i.x, i.y) + i.k], z = e < .4 ? rd(abs(Math.sin(e * 11)) * (1 - e / .4) * 14) : 0; g.drawImage(i.k === 'fruit' && (ar === 'candy' || ar === 'choc') ? SWEETA(i.v) : item(i.k, i.v), i.x * 16, i.y * 16 - 1 - b - z); if (i.k !== 'skull' && i.k !== 'fruit' && (t * 1.3 + i.x * .37 + i.y * .21) % 2 < .12) { px(g, '#fff', i.x * 16 + 10, i.y * 16 + 1, 1, 5); px(g, '#fff', i.x * 16 + 8, i.y * 16 + 3, 5, 1); } }]);
-  for (const c of G.ct) L.push([c.ry * 16 + 10, () => { px(g, 'rgba(38,48,130,.3)', rd(c.rx * 16), rd(c.ry * 16) + 13, 16, 3); if (c.k === 1) g.drawImage(tile(ar, c.c, c.v), rd(c.rx * 16), rd(c.ry * 16) - 1); else g.drawImage(c.k === 2 ? BALLA((c.rx + c.ry) * 2.5 & 1) : c.k === 3 ? (ar === 'pool' || ar === 'candy' ? BEACHB(ar, (c.rx + c.ry) * 2.5 & 1) : SNOWB((c.rx + c.ry) * 2.5 & 1)) : CARTA(), rd(c.rx * 16) - 1, rd(c.ry * 16) - 2); }]);
+  for (const c of G.ct) L.push([c.ry * 16 + 10, () => { px(g, 'rgba(38,48,130,.3)', rd(c.rx * 16), rd(c.ry * 16) + 13, 16, 3); if (c.k === 1) g.drawImage(tile(c.c, c.v), rd(c.rx * 16), rd(c.ry * 16) - 1); else g.drawImage(c.k === 2 ? BALLA((c.rx + c.ry) * 2.5 & 1) : c.k === 3 ? (ar === 'pool' || ar === 'candy' ? BEACHB(ar, (c.rx + c.ry) * 2.5 & 1) : SNOWB((c.rx + c.ry) * 2.5 & 1)) : CARTA(), rd(c.rx * 16) - 1, rd(c.ry * 16) - 2); }]);
   sorted3(G, L, g, t); ghosts4(G, L, g, t, dt);
   for (const b of G.b) L.push([b.ry * 16 + 8 + (b.z ? 60 : 0), () => { if (dt > 0 && !b.z && Math.random() < .3) V.parts.push({ x: b.rx * 16 + 12, y: b.ry * 16 - 2, vx: rnds(30), vy: -20 - rnd(24), c: ['#fff', '#ffe23d', '#ff8a2b'][rnd(3)], t: .22, s: 1, gr: 60 }); const f = (t * (b.t < .8 ? 14 : 5) | 0) & 1, s = bombArt(b.k, f), X = rd(b.rx * 16) - 1, Y = rd(b.ry * 16) - 2; px(g, 'rgba(38,48,130,.35)', X + 3, Y + 15, 12, 3); g.drawImage(b.t < .5 && f ? white(s) : s, X, Y - rd((b.z || 0) * 16)); }]);
   if (G.ar === 'carrot') for (let i = 0; i < N; i++) if (G.bed[i] === CAR) L.push([(i / GW | 0) * 16 + 5, () => g.drawImage(BED(CAR, (t * 2 + i % 5 | 0) % 4 === 0 ? 1 : 0), i % GW * 16, (i / GW | 0) * 16)]);
@@ -159,7 +164,8 @@ function draw(G, dt, me) {
     const X = rd(a.rx * 16) - 1, Y = rd(a.ry * 16) - 9 - rd(Math.sin(t * 5 + a.id) * 1.4); px(g, 'rgba(29,27,69,.4)', X + 2, Y + 23, 14, 3); g.drawImage(hero(heroKey(a), a.dir, 0), X, Y); px(g, INK, X - 1, Y + 14, 20, 10); px(g, a.gc ? '#8d97b8' : '#b45cff', X, Y + 15, 18, 8); px(g, a.gc ? '#c3cce2' : '#eda0ff', X, Y + 15, 18, 2); if (!a.gc) g.drawImage(bombArt('classic', (t * 5 | 0) & 1), X, Y - 14 - ((t * 5 | 0) & 1)); if (a === me) { px(g, '#ff2d55', X, Y + 26, 18, 2); }
   }]);
   L.sort((p, q) => p[0] - q[0]); for (const l of L) l[1]();
-  zonesOver(G, g, t); over3(G, g, t, dt);
+  for (const q of V.tinks) if ((q.t -= dt) > 0 && G.at(q.x, q.y)) { const o = rd(Math.sin(q.t * 60) * q.t * 4); g.drawImage(tile(H), q.x * 16 + o, q.y * 16); g.globalAlpha = Math.min(.85, q.t * 2.2); px(g, '#fff', q.x * 16 + 1 + o, q.y * 16 + 1, 14, 14); g.globalAlpha = 1; } V.tinks = V.tinks.filter(q => q.t > 0);
+  zonesOver(G, g, t); over3(G, g, t, dt); if (G.md === 'tut') schoolArt(G, g, t, me);
   for (const a of G.a) { const e = V.emo[a.slot]; if (!e || a.bot || !(a.hp > 0 || a.gw)) continue; if ((e.t -= dt) <= 0) { delete V.emo[a.slot]; continue; } const low = a.ry < 2; g.drawImage(emoArt(e.k), rd(a.rx * 16) + (low ? 17 : 1), rd(a.ry * 16) - (low ? 4 : 29) - (e.t > 1.75 ? 3 : (t * 4 | 0) & 1)); }
   blocks(G, g, G.client || App.paused ? 0 : App.acc || 0); names(G, g);
   // particles
@@ -214,12 +220,13 @@ function hud(G, me, names) {
     g.drawImage(text(G.md === 'vs' ? String(G.gm === 'soccer' ? G.s2[(a.tm - 1) & 1] : ['treasure', 'chain'].includes(G.gm) ? a.pt || 0 : names && names.w && names.w[a.slot] || 0) : String(a.sc).slice(0, 5), '#fff', 8, null), x + 20, 2 + 0);
     for (let q = 0; q < Math.min(6, live ? a.hp : 0); q++) { px(g, '#ff2d55', x + 21 + q * 6, 14, 2, 2); px(g, '#ff2d55', x + 24 + q * 6, 14, 2, 2); px(g, '#ff2d55', x + 21 + q * 6, 15, 5, 2); px(g, '#ff2d55', x + 23 + q * 6, 17, 1, 1); px(g, '#ffb3cc', x + 21 + q * 6, 14); }
   });
-  const c = V.w >> 1, left = Math.max(0, G.md === 'vs' ? G.limit - G.t : G.lv && G.lv.g[0] === 'survive' ? G.lv.g[1] - G.t : 200 - G.t), tm = G.sudden ? '0:00' : (left / 60 | 0) + ':' + String(Math.floor(left % 60)).padStart(2, '0');
-  { for (let i = 0; i < 12; i++) px(g, INK, c - 32 + i, i * 2, 64 - i * 2, 2); for (let i = 0; i < 10; i++) px(g, left < 15 && (V.t * 4 | 0) & 1 ? '#ff8f2b' : '#e8274f', c - 30 + i, i * 2, 60 - i * 2, 2); px(g, '#ff7f94', c - 29, 0, 58, 1); }
+  const c = V.w >> 1, left = Math.max(0, G.md === 'vs' ? G.limit - G.t : G.lv && G.lv.g[0] === 'survive' ? G.lv.g[1] - G.t : 200 - G.t), tm = G.md === 'tut' ? Math.min(7, G.tut + 1) + '/7' : G.sudden ? '0:00' : (left / 60 | 0) + ':' + String(Math.floor(left % 60)).padStart(2, '0');
+  { for (let i = 0; i < 12; i++) px(g, INK, c - 32 + i, i * 2, 64 - i * 2, 2); for (let i = 0; i < 10; i++) px(g, left < 15 && G.md !== 'tut' && (V.t * 4 | 0) & 1 ? '#ff8f2b' : '#e8274f', c - 30 + i, i * 2, 60 - i * 2, 2); px(g, '#ff7f94', c - 29, 0, 58, 1); }
   if (!G.over && (G.ar === 'carrot' || G.sn)) { // carrots left / snake length, on the awning
     const n = G.sn ? G.sn.s.length : G.bed.reduce((s, b) => s + (b === CAR), 0), im = text(n, '#fff'), X = V.cam ? V.hx + im.width + 14 : V.hx + V.hw - 2 - im.width; px(g, INK, X - 18, V.hy - 1, im.width + 18, 17); g.drawImage(im, X, V.hy + 1); if (G.sn) g.drawImage(snakeArt('h', 2, 0), 2, 1, 16, 18, X - 17, V.hy - 2, 16, 18); else g.drawImage(BED(CAR), X - 17, V.hy - 1);
   }
   const ti = text(tm, '#fff'); g.drawImage(ti, c - (ti.width >> 1), 5);
+  if (G.md === 'tut' && !G.over) { const im = text(LESSONS[Math.min(6, G.tut)], '#ffe23d'); px(g, INK, c - (im.width >> 1) - 2, V.hy - 1, im.width + 4, 13); g.drawImage(im, c - (im.width >> 1), V.hy - 1); }
   if (G.md === 'run' && G.lv && !G.over) { const s = G.stat, q = G.lv.g, v = q[0] === 'survive' ? Math.min(q[1], G.t | 0) : Math.min(q[1], s[q[0]] || 0), im = text(G.ph === 4 ? 'Добей босса!' : q[2] + ' ' + v + '/' + q[1], '#ffe23d'); px(g, INK, c - (im.width >> 1) - 2, V.hy - 1, im.width + 4, 13); g.drawImage(im, c - (im.width >> 1), V.hy - 1); }
   if (me && me.hp > 0) {
     const st = [['bomb', me.mb], ['fire', me.r], ['speed', Math.max(1, rd((me.sp - 4.3) / .45) + 1)], ['brick', me.br], [GDA(me.tool, 1), me.tn]], ico = s => typeof s[0] === 'string' ? item(s[0], 0) : s[0];

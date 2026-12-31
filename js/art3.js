@@ -32,18 +32,8 @@ const SLEDA = f => memo('sled' + f, 78, 30, g => { // faces right: Ded Moroz, th
   outline(g, 78, 30);
 });
 const HATA = () => memo('hat', 12, 9, g => { const P = PP(g); P('#ff3d5e', [3, 2, 6, 4], [6, 1, 4, 2]); P('#fff', [1, 5, 10, 2], [9, 2, 2, 2]); outline(g, 12, 9); });
-function xmasTile(g, k, v) { // presents, candy pillars and little firs
-  const P = PP(g);
-  if (k === H) {
-    if (v % 7 < 4) { P(INK, [1, 11, 14, 5], [6, 0, 4, 2], [4, 2, 8, 4], [2, 5, 12, 7]); P('#8a5a30', [6, 12, 4, 3]); P('#1f8a50', [7, 1, 2, 2], [5, 3, 6, 3], [3, 6, 10, 5]); P('#40cf5e', [5, 3, 2, 2], [3, 6, 3, 4], [7, 1, 1, 2]); P('#fff', [5, 5, 3, 1], [3, 10, 4, 1], [9, 10, 4, 1], [2, 12, 4, 3], [10, 12, 4, 3], [7, 1, 2, 1]); P(LITE[v % 5], [7, 7, 2, 2]); P(LITE[(v + 2) % 5], [10, 8, 1, 2], [5, 8, 1, 1]); }
-    else { P(INK, [0, 0, 16, 16]); P('#fff', [1, 1, 14, 14]); for (let y = 5; y < 15; y++) for (let x = 1; x < 15; x++) if (((x + y) >> 2) & 1) P('#ff3d5e', [x, y, 1, 1]); P('#d5e6f7', [1, 14, 14, 1], [14, 4, 1, 10]); P('#fff', [1, 1, 14, 4], [3, 5, 2, 1], [8, 5, 3, 1]); P('#c3dcf0', [1, 4, 2, 1], [5, 5, 3, 1], [11, 5, 3, 1]); }
-    return;
-  }
-  const c = [['#ff3d5e', '#ff97a6', '#b81b3c', '#ffe23d'], ['#2f9ff0', '#93d6ff', '#1a62a8', '#ffffff'], ['#34c26a', '#9df0b4', '#1c7d44', '#ff3d5e'], ['#b45cff', '#deb0ff', '#7430b8', '#ffe23d']][v % 4];
-  P(INK, [0, 4, 16, 12], [0, 3, 16, 5]); P(c[0], [1, 4, 14, 11]); P(c[1], [1, 4, 14, 1], [1, 9, 13, 1]); P(c[2], [1, 8, 14, 1], [13, 9, 2, 6], [1, 14, 14, 1]); P(c[3], [7, 4, 2, 11]); P(INK, [3, 0, 10, 4]); P(c[3], [4, 1, 3, 2], [9, 1, 3, 2], [7, 2, 2, 2]); P(c[0], [5, 2, 1, 1], [10, 2, 1, 1]); if (v % 3 === 0) P('#fff', [2, 11, 1, 1], [5, 12, 1, 1], [11, 11, 1, 1], [3, 6, 1, 1], [12, 6, 1, 1]);
-}
 function tntTile(g) { const P = PP(g); P(INK, [0, 1, 16, 15]); P('#ff3d3d', [1, 2, 14, 13]); P('#ff9a8f', [1, 2, 14, 1], [1, 2, 1, 13]); P('#b31c2a', [14, 3, 1, 12], [1, 14, 14, 1], [5, 2, 1, 4], [10, 2, 1, 4], [5, 12, 1, 3], [10, 12, 1, 3]); P('#fff', [1, 6, 14, 6]); P(INK, [2, 7, 3, 1], [3, 7, 1, 4], [6, 7, 1, 4], [9, 7, 1, 4], [7, 8, 1, 1], [8, 9, 1, 1], [11, 7, 3, 1], [12, 7, 1, 4]); P('#ffd02e', [7, 0, 2, 1]); }
 const MODEICO = k => memo('mico' + k, 18, 18, g => {
   if (k === 'soccer') g.drawImage(BALLA(0), 0, 0); if (k === 'std') g.drawImage(bombArt('classic', 0), 0, 0); if (k === 'treasure') g.drawImage(item('gem', 0), 1, 1); if (k === 'race') g.drawImage(item('cup', 0), 1, 1);
-  if (k === 'chain') g.drawImage(tile('market', S, 7), 1, 1); if (k === 'boss') g.drawImage(hero('hunter', 2, 0, 1), 0, -1); if (k === 'last') { g.drawImage(tile('fall', D, 0), 1, 1); px(g, '#fff', 6, 6, 6, 6); px(g, '#ff2d55', 7, 7, 4, 4); }
+  if (k === 'chain') g.drawImage(tile(S, 7), 1, 1); if (k === 'boss') g.drawImage(hero('hunter', 2, 0, 1), 0, -1); if (k === 'last') { g.drawImage(tile(D, 0), 1, 1); px(g, '#fff', 6, 6, 6, 6); px(g, '#ff2d55', 7, 7, 4, 4); }
 });

@@ -36,7 +36,7 @@ function snowfall(g, t) { for (let i = 0; i < 70; i++) { const h = hash(i * 7, i
 function hud3(G, g, me, c) {
   const y = V.hy + V.hh - 15, plate = (im, x, Y, bg = INK) => { px(g, bg, x - 2, Y, im.width + 4, 13); g.drawImage(im, x, Y); };
   if (G.evk && !G.demo) { // what is going on and for how long
-    const on = G.evp === 1, im = text(EVENTS[G.evk].n, on ? '#ffe23d' : (V.t * 6 | 0) & 1 ? '#ff5470' : '#fff'), x = V.hx + V.hw - 4 - im.width; plate(im, x, y); const q = on ? Math.max(0, Math.min(1, G.evt / EVENTS[G.evk].T)) : 1; px(g, INK, x - 2, y + 12, im.width + 4, 3); px(g, on ? '#5cf2ff' : '#ff5470', x - 1, y + 12, rd((im.width + 2) * q), 2);
+    const on = G.evp === 1, im = text(EVENTS[G.evk].n + (G.e2 && EVENTS[G.e2] ? ' + ' + EVENTS[G.e2].n : ''), on ? '#ffe23d' : (V.t * 6 | 0) & 1 ? '#ff5470' : '#fff'), x = V.hx + V.hw - 4 - im.width; plate(im, x, y); const q = on ? Math.max(0, Math.min(1, G.evt / EVENTS[G.evk].T)) : 1; px(g, INK, x - 2, y + 12, im.width + 4, 3); px(g, on ? '#5cf2ff' : '#ff5470', x - 1, y + 12, rd((im.width + 2) * q), 2);
   }
   if (me && !G.demo && me.sty > 60 && me.hp > 0) {
     const r = rankOf(me.sty), a = RANKS[r], b = RANKS[r + 1] || 4200, col = ['#fff', '#e8a066', '#d5e2f7', '#ffd02e', '#7df3ff', '#ff7af0'][r], im = text(r ? RANKN[r] : 'СТИЛЬ', r === 5 && (V.t * 10 | 0) & 1 ? '#fff' : col), x = V.hx + 5; plate(im, x, y); px(g, INK, x - 2, y + 12, 62, 3); px(g, col, x - 1, y + 12, rd(60 * Math.min(1, (me.sty - a) / (b - a))), 2);

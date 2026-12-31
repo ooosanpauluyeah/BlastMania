@@ -5,6 +5,7 @@ const px = (g, c, x, y, w = 1, h = 1) => { g.fillStyle = c; g.fillRect(x, y, w, 
 const hash = (x, y) => ((x * 73856093) ^ (y * 19349663)) >>> 3;
 
 const THEME = {
+  school: { a: '#d3f5fb', b: '#b9ebf5', l: '#ecfdff', gr: '#9adbe9', wall: '#3fb864', wl: '#a5f0a0', wd: '#1f8a50', out: '#c4eef7', out2: '#aee3f0' },
   market: { a: '#d3f5fb', b: '#b9ebf5', l: '#ecfdff', gr: '#9adbe9', wall: '#ff7fa8', wl: '#ffb3cc', wd: '#d94f82', out: '#c4eef7', out2: '#aee3f0' },
   fall: { a: '#ffeec2', b: '#ffe2a0', l: '#fff8e2', gr: '#f4cb77', wall: '#6f7bff', wl: '#a5adff', wd: '#4a50cf', out: '#bfeaf8', out2: '#a9def0' },
   shift: { a: '#e3dcff', b: '#d2c7ff', l: '#f3efff', gr: '#b7a8f3', wall: '#23b5c9', wl: '#7fe3ee', wd: '#14829a', out: '#c9ecf8', out2: '#b1dff0' },
@@ -124,36 +125,17 @@ function limbs(g, kind, dir, fr, m, ac, win) { // suit, arms and boots; the stri
 
 // ---- blocks (16x16; drawn with a lit top and a darker front) ----
 const box = (g, y, h, m, l, d) => { px(g, INK, 0, y, 16, h); px(g, m, 1, y + 1, 14, h - 2); px(g, l, 1, y + 1, 14, 1); px(g, l, 1, y + 1, 1, h - 2); px(g, d, 14, y + 2, 1, h - 3); };
-function tile(ar, k, v) {
-  return memo('t' + ar + k + '_' + v, 16, 16, g => {
-    if (k === H && ar === 'carrot') { // v: 1 joins sideways, 2 joins up/down, 0 stands alone
-      const W = '#c98246', L = '#f0b878', K = '#8a4f28';
-      const post = x => { px(g, INK, x - 1, 1, 6, 15); px(g, W, x, 2, 4, 13); px(g, L, x, 2, 4, 2); px(g, L, x, 2, 1, 12); px(g, K, x + 3, 4, 1, 11); };
-      if (!v) { px(g, INK, 1, 3, 14, 13); px(g, W, 2, 8, 12, 7); px(g, K, 2, 13, 12, 2); px(g, K, 5, 9, 1, 4); px(g, K, 10, 9, 1, 5); px(g, L, 2, 4, 12, 5); px(g, W, 4, 5, 8, 3); px(g, L, 6, 6, 4, 1); px(g, '#58c456', 1, 13, 3, 2); px(g, '#7be06b', 12, 12, 2, 3); return; }
-      if (v & 1) for (const y of [4, 9]) { px(g, INK, 0, y, 16, 5); px(g, W, 0, y + 1, 16, 3); px(g, L, 0, y + 1, 16, 1); px(g, K, 0, y + 3, 16, 1); }
-      if (v & 2) { px(g, INK, 5, 0, 6, 16); px(g, W, 6, 0, 4, 16); px(g, L, 6, 0, 1, 16); px(g, K, 9, 0, 1, 16); }
-      post(6); return;
-    }
-    if (k === S && v === 7 && ar !== 'carrot') return tntTile(g); if (ARTILE[ar] && ARTILE[ar](g, k, v)) return;
-    if (k === H) { // mini shelf
-      const m = { fall: ['#fff', '#e8ecff', '#b7c0f0', '#8790d8'], shift: ['#f4fbff', '#d9f3f9', '#9fd0e0', '#6da5bf'], snake: ['#fff7e6', '#ffe6b8', '#e2b872', '#b38443'], carrot: ['#f7e3c0', '#e5bd84', '#b98248', '#8a5a2e'], mech: ['#f2f5fb', '#d0d9ea', '#97a6c6', '#66759c'] }[ar] || ['#ffffff', '#e2f1ff', '#a9c2ea', '#7d96cc'];
-      px(g, INK, 0, 0, 16, 16); px(g, m[1], 1, 1, 14, 5); px(g, m[0], 1, 1, 14, 1); px(g, m[0], 1, 1, 1, 5); px(g, m[2], 1, 5, 14, 1); px(g, m[3], 1, 6, 14, 9);
-      if (ar === 'mech') { px(g, '#3a4672', 2, 8, 12, 5); for (let i = 0; i < 4; i++) px(g, i & 1 ? '#ffd02e' : INK, 2 + i * 3, 9, 3, 3); px(g, '#ff4d6d', 11, 2, 3, 2); px(g, '#7dffb0', 3, 2, 3, 2); }
-      else { px(g, '#3c4680', 2, 7, 12, 3); px(g, '#3c4680', 2, 11, 12, 3); px(g, m[1], 1, 10, 14, 1); for (let r = 0; r < 2; r++) for (let i = 0; i < 4; i++) { const c = PROD[(v + i * 2 + r * 3) % 7]; px(g, c, 2 + i * 3, 8 + r * 4 - 1, 2, 3); px(g, '#fff', 2 + i * 3, 8 + r * 4 - 1, 1, 1); } px(g, PROD[v % 7], 5, 2, 6, 2); px(g, '#fff', 6, 2, 4, 1); }
-    } else if (k === S) {
-      if (ar === 'carrot') { px(g, INK, 0, 2, 16, 14); px(g, '#9a5b32', 1, 9, 14, 6); px(g, '#c07a45', 1, 9, 14, 1); px(g, '#7a4425', 1, 13, 14, 1); px(g, '#36944a', 1, 3, 14, 6); for (let i = 0; i < 5; i++) { px(g, i & 1 ? '#7be06b' : '#58c456', 1 + i * 3, 2 + (i * 7 + v) % 3, 2, 5); px(g, '#c8f59a', 1 + i * 3, 2 + (i * 7 + v) % 3, 1, 2); } const c = ['#ff7a2f', '#ff4d6d', '#b45cff'][v % 3]; px(g, c, 3, 6, 3, 3); px(g, c, 10, 6, 3, 3); px(g, '#fff', 3, 6); px(g, '#fff', 10, 6); return; }
-      const t = v % 4;
-      if (t < 2) { // fruit crate
-        const c = PROD[(v * 3) % 7]; box(g, 5, 11, '#e09a4f', '#ffd08a', '#a8622a'); px(g, '#a8622a', 1, 10, 14, 1); px(g, '#7d4420', 1, 14, 14, 1); px(g, INK, 1, 1, 14, 5);
-        for (let i = 0; i < 4; i++) { px(g, c, 1 + i * 4 - (i > 0), 2 + (i & 1), 3, 4 - (i & 1)); px(g, '#ffffff', 1 + i * 4 - (i > 0), 2 + (i & 1)); } px(g, '#2fbf71', 3, 1, 1, 1); px(g, '#2fbf71', 10, 1, 1, 1); px(g, '#fff', 5, 11, 6, 3); px(g, c, 6, 12, 4, 1);
-      } else if (t === 2) { // cardboard
-        box(g, 1, 15, '#e8b878', '#ffdda8', '#b07a3f'); px(g, '#f6cb8f', 2, 2, 12, 4); px(g, '#b07a3f', 1, 6, 14, 1); px(g, '#ff7fa8', 7, 2, 2, 8); px(g, '#ffb3cc', 7, 2, 1, 8); px(g, INK, 3, 11, 1, 2); px(g, INK, 5, 11, 1, 2); px(g, '#fff', 10, 10, 4, 3); px(g, INK, 11, 11, 2, 1);
-      } else { // cereal boxes
-        const c = [PROD[v % 7], PROD[(v + 3) % 7]]; for (let i = 0; i < 2; i++) { px(g, INK, i * 8, 1 + i, 8, 15 - i); px(g, c[i], 1 + i * 8, 2 + i, 6, 13 - i); px(g, '#fff', 1 + i * 8, 2 + i, 6, 1); px(g, '#ffe37a', 2 + i * 8, 7, 4, 4); px(g, '#ff7a2f', 3 + i * 8, 8, 2, 2); px(g, '#fff', 2 + i * 8, 4 + i, 4, 1); }
-      }
-    } else if (k === B) { px(g, INK, 0, 0, 16, 16); for (let r = 0; r < 3; r++) for (let i = -1; i < 2; i++) { const x = 1 + i * 8 + (r & 1 ? 4 : 0), a = Math.max(1, x), w = Math.min(15, x + 7) - a; if (w > 0) { px(g, r ? '#ff7a4d' : '#ff9a63', a, 1 + r * 5, w, 4); px(g, '#ffd0a8', a, 1 + r * 5, w, 1); px(g, '#c4422f', a, 4 + r * 5, w, 1); } } }
-    else if (k === T || k === D) { const [m, l, d] = TETC[v % 7]; px(g, INK, 0, 0, 16, 16); px(g, m, 1, 1, 14, 14); px(g, l, 1, 1, 14, 2); px(g, l, 1, 1, 2, 14); px(g, d, 1, 13, 14, 2); px(g, d, 13, 2, 2, 13); px(g, l, 5, 5, 6, 6); px(g, m, 6, 6, 5, 5); if (k === D) { px(g, d, 4, 4, 8, 8); px(g, INK, 5, 5, 6, 6); px(g, l, 6, 6, 4, 4); px(g, d, 7, 7, 3, 3); } }
-    else if (k === X) { box(g, 0, 16, '#8fa3cf', '#dbe7ff', '#56659a'); px(g, '#56659a', 1, 13, 14, 2); px(g, INK, 4, 3, 8, 8); px(g, '#ffd02e', 5, 4, 6, 6); px(g, '#fff6a3', 5, 4, 6, 1); px(g, INK, 7, 5, 2, 4); px(g, INK, 6, 6, 4, 2); for (let i = 0; i < 3; i++) px(g, i < v ? '#7dffb0' : '#ff4d6d', 4 + i * 3, 12, 2, 2); }
+// One look for the whole game: cold riveted steel never breaks, warm wood and brick always do. Arenas differ by floor, walls and what lives there
+function tile(k, v = 0) {
+  if (k === D) k = H; if (k === T) k = S; const tnt = k === S && v === 7;
+  return memo('t' + k + (k === X ? v : tnt ? 't' : ''), 16, 16, g => {
+    const P = PP(g);
+    if (tnt) return tntTile(g);
+    if (k === H) { P(INK, [0, 0, 16, 16]); P('#8194c2', [1, 1, 14, 14]); P('#cfdcf7', [1, 1, 14, 2], [1, 1, 2, 13]); P('#465684', [2, 13, 13, 2], [13, 2, 2, 13]); P('#5d6e9e', [4, 4, 8, 8]); P('#3d4b76', [4, 4, 8, 1], [4, 4, 1, 8]); P('#a9b9e0', [5, 11, 7, 1], [11, 5, 1, 7]); P('#7587b5', [6, 6, 4, 4]); P('#ffffff', [2, 2, 1, 1]); for (const [x, y] of [[2, 2], [12, 2], [2, 12], [12, 12]]) P('#2c3862', [x, y, 2, 2]), P('#e8f0ff', [x, y, 1, 1]); }
+    else if (k === S) { P(INK, [0, 0, 16, 16]); P('#a9662b', [1, 1, 14, 14]); P('#c98240', [3, 4, 10, 3], [3, 8, 10, 3]); P('#7d4420', [3, 7, 10, 1], [3, 11, 10, 1]); for (let i = 0; i < 8; i++) P('#f0b565', [3 + i, 10 - i, 3, 2]), P('#7d4420', [4 + i, 12 - i, 2, 1]); P('#f0b565', [1, 1, 14, 3], [1, 12, 14, 3], [1, 1, 2, 14], [13, 1, 2, 14]); P('#ffdc9c', [1, 1, 14, 1], [1, 1, 1, 13]); P('#b87432', [1, 14, 14, 1], [14, 2, 1, 13], [3, 3, 10, 1]); for (const [x, y] of [[2, 2], [13, 2], [2, 13], [13, 13]]) P('#6b3a1a', [x, y, 1, 1]); }
+    else if (k === B) { P(INK, [0, 0, 16, 16]); for (let r = 0; r < 3; r++) for (let i = -1; i < 2; i++) { const x = 1 + i * 8 + (r & 1 ? 4 : 0), a = Math.max(1, x), w = Math.min(15, x + 7) - a; if (w > 0) P(r ? '#ff7a4d' : '#ff9a63', [a, 1 + r * 5, w, 4]), P('#ffd0a8', [a, 1 + r * 5, w, 1]), P('#c4422f', [a, 4 + r * 5, w, 1]); } }
+    else if (k === X && v > 3) g.drawImage(doorTile(), 0, 0);
+    else if (k === X) { box(g, 0, 16, '#8fa3cf', '#dbe7ff', '#56659a'); P('#56659a', [1, 13, 14, 2]); P(INK, [4, 3, 8, 8]); P('#ffd02e', [5, 4, 6, 6]); P('#fff6a3', [5, 4, 6, 1]); P(INK, [7, 5, 2, 4], [6, 6, 4, 2]); for (let i = 0; i < 3; i++) P(i < v ? '#7dffb0' : '#ff4d6d', [4 + i * 3, 12, 2, 2]); }
   });
 }
 const FRUITS = [['#ff4664', '#ff98a0'], ['#ffb01f', '#ffe08a'], ['#ffdc3a', '#fff6a3'], ['#9b55f0', '#cf9dff'], ['#40cf5e', '#abf5a8']];

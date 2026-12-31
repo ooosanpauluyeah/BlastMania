@@ -21,20 +21,6 @@ function heroX(g, kind, dir, fr, Y, X, sp, C) { // body of a new hero; the face 
     px(g, '#ffd02e', 5, 15, 8, 5); px(g, S, 5, 16, 8, 1); px(g, S, 5, 18, 8, 1);
   }
 }
-ARTILE.aero = (g, k, v) => {
-  const P = PP(g);
-  if (k === H) {
-    if (v % 7 < 4) { P(INK, [2, 8, 12, 8], [0, 1, 16, 8], [3, 0, 10, 2]); P('#3cc24a', [1, 2, 14, 6], [4, 1, 8, 7]); P('#b6f56e', [2, 3, 3, 2], [7, 1, 3, 2], [11, 3, 3, 1]); P('#1d8a3c', [1, 7, 14, 1], [5, 4, 1, 3], [10, 4, 1, 3]); P('#ffffff', [3, 9, 10, 6]); P('#bfe6f5', [11, 9, 2, 6], [3, 13, 10, 2]); P('#7fd8f7', [4, 10, 1, 3]); }
-    else { P(INK, [3, 0, 10, 16], [1, 12, 14, 4]); P('#2aa8e0', [4, 1, 8, 12]); P('#7fe0ff', [4, 1, 3, 12]); P('#e6fbff', [5, 2, 1, 9]); P('#1478b8', [11, 1, 1, 12]); P('#fff', [8, 3, 2, 2], [9, 8, 2, 2], [7, 6, 1, 1], [10, 11, 1, 1]); P('#eef6fb', [2, 13, 12, 2]); P('#a9c8dc', [2, 14, 12, 1]); P('#8dff3a', [7, 13, 2, 1]); }
-    return 1;
-  }
-  if (k !== S) return 0; const t = v % 4;
-  if (t === 0) { const c = AFISH[v ? 2 : 0]; P(INK, [0, 2, 16, 14]); P('#e8f4fa', [1, 3, 14, 2]); P('#48c6f2', [1, 5, 14, 7]); P('#c4f4ff', [1, 5, 14, 1], [2, 6, 1, 5]); P('#1b8fd0', [1, 11, 14, 1]); P('#ffe6a0', [1, 12, 14, 2]); P('#6f98b8', [1, 14, 14, 1]); P(c, [5, 7, 4, 3], [4, 7, 1, 1], [4, 9, 1, 1]); P(INK, [8, 8, 1, 1]); P('#3cc24a', [12, 8, 1, 4], [10, 10, 1, 2]); P('#fff', [10, 6, 1, 1], [11, 8, 1, 1]); }
-  if (t === 1) { const [m, l, d] = v > 3 ? ['#ff9a2b', '#ffd98a', '#d1600f'] : ['#6fd62c', '#c9ff7a', '#3a9a1a']; P(INK, [1, 4, 14, 12], [3, 2, 10, 14], [0, 7, 16, 7]); P(m, [1, 7, 14, 6], [3, 4, 10, 11], [2, 5, 12, 9], [4, 3, 8, 2]); P(l, [4, 4, 7, 2], [3, 6, 3, 2]); P('#fff', [5, 4, 4, 1], [3, 7, 1, 1]); P(d, [2, 12, 12, 2], [4, 14, 8, 1], [13, 8, 1, 4]); }
-  if (t === 2) { P(INK, [0, 1, 16, 11], [5, 11, 6, 3], [3, 13, 10, 3]); P('#f4fbff', [1, 2, 14, 9]); P('#4db8ff', [2, 3, 12, 4]); P('#bfe8ff', [2, 3, 12, 1]); P('#fff', [9, 4, 3, 1], [8, 5, 5, 1], [1, 2, 1, 1]); P('#6fd62c', [2, 7, 12, 3], [4, 6, 4, 1]); P('#3a9a1a', [2, 9, 12, 1], [9, 7, 3, 1]); P('#d5e6f0', [6, 12, 4, 2], [4, 14, 8, 1]); }
-  if (t === 3) { P(INK, [2, 1, 12, 12], [1, 3, 14, 8], [4, 12, 8, 4]); P('#dff6ff', [3, 2, 10, 10], [2, 4, 12, 6]); P('#8fd0ea', [12, 5, 2, 5], [4, 11, 8, 1]); P('#2fabec', [4, 6, 8, 4], [5, 5, 6, 6]); P('#8fe3ff', [5, 6, 5, 1]); P('#fff', [4, 3, 4, 1], [3, 4, 1, 3]); P('#9fb8cc', [5, 14, 6, 1], [7, 12, 2, 2]); }
-  return 1;
-};
 const PUDA = () => memo('puda', 16, 16, g => { const P = PP(g); P('#7fdcf8', [2, 3, 12, 10], [1, 5, 14, 6], [4, 2, 8, 12]); P('#c4f4ff', [3, 4, 7, 2], [2, 6, 2, 3]); P('#fff', [4, 4, 4, 1], [10, 9, 2, 1], [6, 11, 1, 1]); P('#3fb4e4', [4, 13, 8, 1], [12, 10, 2, 2], [13, 7, 1, 3]); });
 const BUBA = r => memo('bub' + r, r * 2 + 2, r * 2 + 2, g => { const c = r + .5; for (let y = 0; y < r * 2 + 2; y++) for (let x = 0; x < r * 2 + 2; x++) { const d = Math.hypot(x - c, y - c); if (d < r + .3) px(g, d > r - .8 ? 'rgba(255,255,255,.85)' : y > c + r * .3 ? 'rgba(150,255,190,.3)' : 'rgba(170,235,255,.28)', x, y); } px(g, '#fff', Math.max(1, r - (r >> 1)), Math.max(1, r - (r >> 1)), Math.max(1, r >> 1), Math.max(1, r >> 2)); });
 const DOLFA = f => memo('dolf' + f, 78, 30, g => { // leaps over the flat and drops presents
@@ -73,4 +59,4 @@ Object.assign(Game.prototype, {
   aeroStep(dt) { let dry = 0; for (const q of this.gd) if (q.w && (q.w -= dt) <= 0) { q.w = -1; dry = 1; } if (dry) this.gd = this.gd.filter(q => !(q.w < 0)); }
 });
 function bubbles(g, t) { for (let i = 0; i < 22; i++) { const h = hash(i * 7, i + 11), r = [2, 3, 3, 5, 7][h % 5], y = V.h + 20 - (h * 5 + t * (9 + h % 17)) % (V.h + 50), x = ((h * 13 + Math.sin(t * .9 + i) * 10) % V.w + V.w) % V.w; if (y > 24) g.drawImage(BUBA(r), x | 0, y | 0); } }
-THEX.aero = g => { g.drawImage(tile('aero', S, 0), 0, 23); g.drawImage(tile('aero', S, 3), 16, 23); g.drawImage(tile('aero', S, 2), 48, 23); g.drawImage(BUBA(5), 32, 12); g.drawImage(BUBA(3), 38, 2); };
+THEX.aero = g => { g.drawImage(tile(S, 0), 0, 23); g.drawImage(tile(S, 3), 16, 23); g.drawImage(tile(S, 2), 48, 23); g.drawImage(BUBA(5), 32, 12); g.drawImage(BUBA(3), 38, 2); };

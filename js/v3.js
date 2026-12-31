@@ -15,7 +15,7 @@ Object.assign(Game.prototype, {
   solidAt(x, y) { return this.gd.find(g => g.x === x && g.y === y && SOLID[g.k]); },
   addToy(x, y, k, d = 0, o = -1, tm = -1) { this.gd = this.gd.filter(g => g.x !== x || g.y !== y); const g = { x, y, k, d, o, tm, t: 0, n: 0 }; this.gd.push(g); return g; },
   presets() { // every shop floor has a few toys of its own
-    const want = { market: ['spring', 'spring', 'btn'], fall: ['spring', 'btn'], snake: ['spring', 'spring', 'btn'], mech: ['fan', 'fan', 'mirror', 'btn'], glass: ['spring', 'spring', 'spring'], cave: ['spring', 'btn'], village: ['spring', 'btn'], hween: ['spring', 'btn', 'fan'], easter: ['spring', 'spring', 'btn'], aero: ['spring', 'fan', 'btn'], meadow: ['spring', 'spring', 'btn'], ocean: ['spring', 'mirror', 'btn'], pool: ['spring', 'spring', 'btn'], candy: ['spring', 'spring', 'btn'], choc: ['spring', 'fan', 'btn'] }[this.ar] || []; if (this.gm === 'chain') want.push('btn'); for (let i = want.length * (AK - 1) * .7 | 0; i > 0; i--) want.push(pick(want));
+    const want = this.lvl < 1 ? [] : { market: ['spring', 'spring', 'btn'], fall: ['spring', 'btn'], snake: ['spring', 'spring', 'btn'], mech: ['fan', 'fan', 'mirror', 'btn'], glass: ['spring', 'spring', 'spring'], cave: ['spring', 'btn'], village: ['spring', 'btn'], hween: ['spring', 'btn', 'fan'], easter: ['spring', 'spring', 'btn'], aero: ['spring', 'fan', 'btn'], meadow: ['spring', 'spring', 'btn'], ocean: ['spring', 'mirror', 'btn'], pool: ['spring', 'spring', 'btn'], candy: ['spring', 'spring', 'btn'], choc: ['spring', 'fan', 'btn'] }[this.ar] || []; if (this.gm === 'chain') want.push('btn'); for (let i = want.length * (AK - 1) * .7 | 0; i > 0; i--) want.push(pick(want));
     for (const k of want) for (let q = 0; q < 40; q++) {
       const x = 3 + rnd(GW - 6), y = 2 + rnd(GH - 4); if (this.at(x, y) === H || this.at(x, y) === X || this.gdAt(x, y) || this.cartAt(x, y) || this.snakeAt(x, y) || this.belt(x, y) >= 0 || this.po.some(p => p[0] === x && p[1] === y) || (x === CX && y === CY)) continue;
       this.set(x, y, F); this.addToy(x, y, k, rnd(4)); break;
@@ -121,15 +121,19 @@ Object.assign(Game.prototype, {
   smokeAt(x, y) { return this.sm.some(s => s.x === x && s.y === y); },
   rainBomb() { const c = this.safeCell(); if (c) this.b.push({ id: this.seq++, x: c[0], y: c[1], o: -1, po: -1, t: .9, r: 1 + rnd(2), k: 'classic', vx: 0, vy: 0, fl: { x0: c[0], y0: c[1], x1: c[0], y1: c[1], t: 0, T: 1.4, dr: 1 } }); },
   // ---------- chaos director ----------
-  evOn(k) { return this.evp === 1 && this.evk === k; },
+  evOn(k) { return this.evp === 1 && (this.evk === k || this.e2 === k); },
   director(dt) {
     if (this.party > 0) this.party -= dt; for (const s of this.sm) s.t -= dt; if (this.sm.length) this.sm = this.sm.filter(s => s.t > 0);
     if (!this.chaos && !this.evk || this.over || this.demo) return;
-    if (!this.evk) { if ((this.evT -= dt) < 0) { const l = EVK.filter(k => k !== this.lastEv && !(this.gm === 'boss' && k === 'robots') && !(this.gm === 'soccer' && ['robots', 'dark', 'fruit'].includes(k))); this.evk = this.lastEv = pick(l); this.evp = 0; this.evt = 2.2; this.evd = rnd(4); this.emit('banner', 0, 0, EVENTS[this.evk].n + '!'); this.emit('alarm'); } return; }
+    if (!this.evk) { // gentle events first, wild ones later, and in the end two at once
+      const h = this.heat(); if (h < 1) return; if (!this.evR) { this.evR = 1; this.evT = this.grow && this.lvl < 1 ? 1 : FIRSTEV[h]; } if ((this.evT -= dt) > 0) return; const l = this.events(); if (!l.length) return;
+      this.evk = this.lastEv = pick(l); this.evp = 0; this.evt = 2.2; this.evd = rnd(4); const two = h > 2 && this.t > 60 && Math.random() < .6 && EVENTS[this.evk].T > 1 ? this.events().filter(k => EVENTS[k].T > 5 && k !== 'wind') : []; this.e2 = two.length ? pick(two) : '';
+      this.emit('banner', 0, 0, EVENTS[this.evk].n + '!'); this.emit('alarm'); return;
+    }
     this.evt -= dt;
-    if (this.evp && this.evk === 'rain' && (this.rnT = (this.rnT || 0) - dt) < 0) { this.rnT = .42 / AK; this.rainBomb(); }
+    if (this.evOn('rain') && (this.rnT = (this.rnT || 0) - dt) < 0) { this.rnT = .42 / AK; this.rainBomb(); }
     if (this.evp && this.evk === 'wind' && (this.wdT = (this.wdT || 0) - dt) < 0) { this.wdT = .5; const d = this.evd; for (const o of [...this.b, ...this.ct]) if (!o.fl && !o.st && !o.vx && !o.vy && this.free(rd(o.x) + DX[d], rd(o.y) + DY[d])) { o.vx = DX[d] * 3; o.vy = DY[d] * 3; o.rem = 3; o.from = I(rd(o.x), rd(o.y)); } }
-    if (this.evt > 0) return; if (this.evp) { this.evk = ''; this.evp = 0; this.evT = 13 + rnd(8); return; }
+    if (this.evt > 0) return; if (this.evp) { this.evk = this.e2 = ''; this.evp = 0; this.evT = [30, 26, 18, 12][this.heat()] + rnd(8); return; }
     this.evp = 1; this.evt = EVENTS[this.evk].T; if (this.evk === 'fruit') for (let i = 0; i < 10 * AK; i++) { const c = this.safeCell(); if (c) this.dropItem(c[0], c[1], i % 10 ? 'fruit' : 'star'); }
     if (this.evk === 'robots') for (const k of ['panic', 'panic', pick(['fatso', 'grab'])]) this.addBot(k);
   },

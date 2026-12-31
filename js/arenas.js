@@ -3,14 +3,14 @@ const SLEIGH = { xmas: ['ДЕД МОРОЗ!', 13], hween: ['ВЕДЬМА С КО
 Object.assign(Game.prototype, {
   openCell(x, y, a, b, c, d) { for (let j = b; j <= d; j++) for (let i = a; i <= c; i++) if (i === x && j === y) return 1; return 0; },
   arenaInit() {
-    const ar = this.ar, corner = (x, y) => starts(this.gm).slice(0, Math.max(4, this.np || 0)).some(([a, b]) => abs(a - x) + abs(b - y) < 3);
+    const ar = this.ar, corner = (x, y) => starts(this.gm).slice(0, Math.max(4, (this.np || 0) + this.bots)).some(([a, b]) => abs(a - x) + abs(b - y) < 3);
     const patch = n => { for (let i = 0, q = 0; i < n * AK && q < 1200; q++) { const x = 1 + rnd(MX), y = 1 + rnd(MY); if (this.at(x, y) !== H && !corner(x, y) && !this.gdAt(x, y)) { this.set(x, y, F); this.addToy(x, y, 'ice'); i++; } } };
-    if (ar === 'cave') patch(14);
+    if (ar === 'school') return this.schoolInit(); if (ar === 'cave') patch(14);
     if (ar === 'village') { const e = SZ === 's' ? 0 : SZ === 'm' ? 1 : 2; for (let y = CY - 1 - e; y < CY + 2 + e; y++) for (let x = CX - 2 - e; x < CX + 3 + e; x++) { this.set(x, y, F); this.addToy(x, y, 'ice'); } for (let i = 0; i < 4 * AK; i++) this.snowball(); }
     if (ar === 'pool') for (let i = 0; i < 4 * AK; i++) this.snowball();
     if (ar === 'pool' || ar === 'choc') for (let y = 1; y <= MY; y++) for (let x = 1; x <= MX; x++) { const w = this.v[I(x, y)]; if (this.at(x, y) === S) { this.set(x, y, F); if (this.belt(x, y) < 0) this.set(x, y, S, w); } }
     if (ar === 'choc') this.set(CX, CY, H, 6);
-    if (ar === 'hween' || ar === 'ocean') this.gs = Array.from({ length: rd(1 + AK) }, (_, i) => ({ id: this.seq++, x: CX + (i >> 1) * 3 * (i & 2 ? 1 : -1), y: CY + (i & 1 ? 2 : -2), t: 0 }));
+    if (ar === 'hween' || ar === 'ocean') this.gs = Array.from({ length: rd(1 + AK) }, (_, i) => ({ id: this.seq++, x: CX + (i >> 1) * 3 * (i & 2 ? 1 : -1), y: CY + (i & 1 ? 2 : -2), t: .1 }));
   },
   snowball() { for (let q = 0; q < 40; q++) { const x = 2 + rnd(MX - 2), y = 2 + rnd(MY - 2); if (this.at(x, y) !== H && this.at(x, y) !== D && !this.cartAt(x, y) && !this.bombAt(x, y) && !this.actAt(x, y) && !this.solidAt(x, y) && this.belt(x, y) < 0 && (x !== CX || y !== CY)) { this.set(x, y, F); this.ct.push({ id: this.seq++, x, y, vx: 0, vy: 0, o: -1, k: 3 }); return; } } },
   // ---------- glass ----------
@@ -21,7 +21,7 @@ Object.assign(Game.prototype, {
   },
   glassStep(dt) {
     const heal = this.md === 'run' || this.gm !== 'std', broken = this.gl.reduce((s, v) => s + (v === 3), 0);
-    if ((this.glT = (this.glT === undefined ? 4 : this.glT) - dt) < 0) {
+    if ((this.glT = (this.glT === undefined ? this.warm() * .6 : this.glT) - dt) < 0) {
       this.glT = (heal ? 1.1 : Math.max(.34, 1.05 - this.t * .008)) / AK; const l = []; for (let y = 1; y <= MY; y++) for (let x = 1; x <= MX; x++) if (!this.at(x, y) && this.gl[I(x, y)] < 2) l.push([x, y]);
       if (l.length > 16 && !(heal && broken > 34 * AK)) { const c = pick(l); this.crack(c[0], c[1], 4); }
     }
@@ -38,10 +38,10 @@ Object.assign(Game.prototype, {
   },
   // ---------- ice cave ----------
   caveStep(dt) {
-    if (this.over || (this.icT = (this.icT === undefined ? 4 : this.icT) - dt) > 0) return; this.icT = Math.max(.75, 1.9 - this.t * .009) / AK; const live = this.a.filter(a => !a.bot && a.hp > 0), ice = this.g.reduce((s, c) => s + (c === T), 0);
+    if (this.over || (this.icT = (this.icT === undefined ? 4 : this.icT) - dt) > 0) return; this.icT = Math.max(.75, 1.9 - this.t * .009) / AK; const live = this.a.filter(a => !a.bot && a.hp > 0);
     for (let n = 1 + rnd(2), q = 0; n > 0 && q < 30; q++) {
       const h = live.length && Math.random() < .4 && pick(live), x = h ? rd(h.x) + rnd(3) - 1 : 1 + rnd(MX), y = h ? rd(h.y) + rnd(3) - 1 : 1 + rnd(MY); if (!this.inside(x, y) || [H, D, X].includes(this.at(x, y)) || this.pc.some(p => p.c.some(c => c[0] === x && c[1] === y))) continue;
-      this.pc.push({ id: this.seq++, k: 5, c: [[x, y]], t: 1.2, T: FALL_T, soft: ice < 20 * AK && !this.at(x, y) && Math.random() < .35 ? 1 : 2 }); n--;
+      this.pc.push({ id: this.seq++, k: 5, c: [[x, y]], t: 1.2, T: FALL_T, soft: 2 }); n--;
     }
   },
   icicle(x, y) { // shatters on the floor, breaks a crate, hurts whoever stands there

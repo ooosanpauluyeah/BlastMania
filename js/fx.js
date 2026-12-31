@@ -51,11 +51,11 @@ function blocks(G, g, ex) { // the figures themselves, always above everything e
     if (G.ar === 'cave' && p.c.length === 1) { const q = Math.min(1, (p.t + ex) / p.T), [x, y] = p.c[0], z = rd((1 - Math.pow(Math.max(0, (q - .4) / .6), 2)) * (y * 16 + 6)), sh = q < .75 ? (V.t * 20 | 0) & 1 : 0; g.drawImage(ICICA(), x * 16 + 1 + sh, y * 16 - 12 - z); continue; } // shakes under the ceiling, then drops
     const q = Math.min(1, (p.t + ex * G.fallRate()) / p.T), low = Math.max(...p.c.map(c => c[1])), z = rd((1 - Math.pow(q, 1.35)) * (low * 16 + top)), has = inSet(p.c);
     for (const [x, y] of p.c) if (!has(x, y + 1)) { g.globalAlpha = .16; px(g, INK, x * 16 + 2, y * 16 + 16 - z, 12, z); g.globalAlpha = 1; } // light line down to the landing spot
-    for (const [x, y] of [...p.c].sort((a, b) => a[1] - b[1])) { const Y = y * 16 - z; if (!has(x, y + 1)) px(g, TETC[p.k][2], x * 16, Y + 16, 16, 4), px(g, INK, x * 16, Y + 20, 16, 1); g.drawImage(tile(look(G), D, p.k), x * 16, Y); }
+    for (const [x, y] of [...p.c].sort((a, b) => a[1] - b[1])) { const Y = y * 16 - z; if (!has(x, y + 1)) px(g, p.soft ? '#7d4420' : '#2c3862', x * 16, Y + 16, 16, 4), px(g, INK, x * 16, Y + 20, 16, 1); g.drawImage(tile(p.soft ? T : D), x * 16, Y); }
   }
   for (const p of G.tet) {
     let y0 = G.tetPos(p) + (G.landing(p) || p.m < tetStep(p) / 2 ? ex * G.sp / tetStep(p) : 0); const u = Math.max(0, (1 - y0) / (1.5 - TET_TOP)); y0 -= u * u * (V.oy / 16 + 1.5); const Y0 = rd(y0 * 16), has = inSet(p.c);
-    for (const [x, y] of p.c) { const X = (x + p.x) * 16, Y = y * 16 + Y0; if (!has(x, y + 1)) px(g, 'rgba(20,14,62,.38)', X, Y + 16, 16, 6); g.drawImage(tile(look(G), T, p.k), X, Y - 2); if (!has(x, y + 1)) px(g, TETC[p.k][2], X, Y + 14, 16, 2); }
+    for (const [x, y] of p.c) { const X = (x + p.x) * 16, Y = y * 16 + Y0; if (!has(x, y + 1)) px(g, 'rgba(20,14,62,.38)', X, Y + 16, 16, 6); g.drawImage(tile(T, p.k), X, Y - 2); if (!has(x, y + 1)) px(g, '#7d4420', X, Y + 14, 16, 2); }
   }
 }
 // shoppers stroll between the shelves on wide screens and jump when something blows up

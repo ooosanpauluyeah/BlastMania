@@ -47,7 +47,7 @@ function stageTick() {
   if (!STAGE.c || !STAGE.c.isConnected) return; const f = V.t * 30 | 0; if (f === STAGE.f) return; const dt = STAGE.f < 0 ? 0 : Math.min(.1, (f - STAGE.f) / 30); STAGE.f = f;
   const g = STAGE.g, L = 9.4, A = V.calm ? 5.2 : V.t - STAGE.t0, t = A % L, n = A / L | 0, bot = BOTMIX[(n + STAGE.n) % BOTMIX.length], me = SKINS[save.skin].k, wk = (V.t * 10 | 0) % 4, th = THEME[SAR];
   for (let y = 0; y < 3; y++) for (let x = 0; x < 10; x++) { px(g, (x + y) & 1 ? th.a : th.b, x * 16 - 4, y * 16 - 4, 16, 16); px(g, th.l, x * 16 - 4, y * 16 - 4, 16, 1); px(g, th.gr, x * 16 + 11, y * 16 - 4, 1, 16); }
-  g.drawImage(tile(SAR, S, 1), 4, -3); g.drawImage(tile(SAR, H, 2), 20, -3); g.drawImage(tile(SAR, S, 2), 112, -3); g.drawImage(tile(SAR, H, 5), 128, -3);
+  g.drawImage(tile(S, 1), 4, -3); g.drawImage(tile(H, 2), 20, -3); g.drawImage(tile(S, 2), 112, -3); g.drawImage(tile(H, 5), 128, -3);
   const sh = (x, w = 12) => px(g, 'rgba(38,48,130,.3)', x + 3, 38, w, 3), put = (im, x, y) => { sh(x); g.drawImage(im, x, y); }, B = 76;
   const ride = n & 1 ? PETK[(n >> 1) % 5] : '', rider = (d, fr, x, y) => { if (!ride) return put(hero(me, d, fr), x, y); const p = PETA(ride, d, (V.t * 9 | 0) & 1); sh(x); if (d !== 2) g.drawImage(p, x - 4, y + 2); g.drawImage(hero(me, d, d === 2 ? fr : 0), x - DX[d] * 3, y - 9); if (d === 2) g.drawImage(p, x - 4, y + 2); };
   if (t < 3.6) { // running right
@@ -62,4 +62,4 @@ function stageTick() {
   } else { const q = t - 5.6, hx = rd(122 - Math.max(0, q - .3) * 56); put(CHICKA(q < .4 ? 0 : 1, wk & 1), rd(28 - Math.max(0, q - .2) * 62), 16); rider(3, q < .3 ? 0 : wk, hx, 16); }
   for (const p of STAGE.p) { p.t -= dt; p.vy += 170 * dt; p.x += p.vx * dt; p.y += p.vy * dt; if (p.t > 0) px(g, p.c, p.x | 0, p.y | 0, p.s, p.s); } STAGE.p = STAGE.p.filter(p => p.t > 0);
 }
-const MICO = { host: () => hero('milk', 2, 0), map: () => item('cup', 0), solo: () => hero('hunter', 2, 0), gearup: () => bombArt('jump', 0), help: () => GDA('spring', 0, 0) };
+const MICO = { school: () => tile(S), host: () => hero('milk', 2, 0), map: () => item('cup', 0), solo: () => hero('hunter', 2, 0), gearup: () => bombArt('jump', 0), help: () => GDA('spring', 0, 0) };
