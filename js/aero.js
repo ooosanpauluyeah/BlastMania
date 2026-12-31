@@ -19,7 +19,6 @@ function heroX(g, kind, dir, fr, Y, X, sp, C) { // body of a new hero; the face 
     for (const [a, b] of dir === 1 ? [[9, 11], [12, 14]] : [[6, 5], [11, 12]]) { px(g, S, a, Y - 2, 1, 2); px(g, S, b, Y - 4, 1, 2); px(g, '#ff8a2b', b, Y - 4, 1, 1); }
      }
 }
-const PUDA = () => memo('puda', 16, 16, g => { const P = PP(g); P('#7fdcf8', [2, 3, 12, 10], [1, 5, 14, 6], [4, 2, 8, 12]); P('#c4f4ff', [3, 4, 7, 2], [2, 6, 2, 3]); P('#fff', [4, 4, 4, 1], [10, 9, 2, 1], [6, 11, 1, 1]); P('#3fb4e4', [4, 13, 8, 1], [12, 10, 2, 2], [13, 7, 1, 3]); });
 const BUBA = r => memo('bub' + r, r * 2 + 2, r * 2 + 2, g => { const c = r + .5; for (let y = 0; y < r * 2 + 2; y++) for (let x = 0; x < r * 2 + 2; x++) { const d = Math.hypot(x - c, y - c); if (d < r + .3) px(g, d > r - .8 ? 'rgba(255,255,255,.85)' : y > c + r * .3 ? 'rgba(150,255,190,.3)' : 'rgba(170,235,255,.28)', x, y); } px(g, '#fff', Math.max(1, r - (r >> 1)), Math.max(1, r - (r >> 1)), Math.max(1, r >> 1), Math.max(1, r >> 2)); });
 const DOLFA = f => memo('dolf' + f, 78, 30, g => { // leaps over the flat and drops presents
   const mid = x => 15 - Math.sin(x / 66 * Math.PI) * 5 + (f ? Math.sin(x / 11) * .8 : 0), th = x => x < 46 ? 1.6 + 7.4 * Math.sin(Math.min(1, x / 40) * Math.PI / 2) : x < 60 ? 9 - (x - 46) * .28 : Math.max(1.6, 5 - (x - 60) * .42);
@@ -57,4 +56,3 @@ Object.assign(Game.prototype, {
   aeroStep(dt) { let dry = 0; for (const q of this.gd) if (q.w && (q.w -= dt) <= 0) { q.w = -1; dry = 1; } if (dry) this.gd = this.gd.filter(q => !(q.w < 0)); }
 });
 function bubbles(g, t) { for (let i = 0; i < 22; i++) { const h = hash(i * 7, i + 11), r = [2, 3, 3, 5, 7][h % 5], y = V.h + 20 - (h * 5 + t * (9 + h % 17)) % (V.h + 50), x = ((h * 13 + Math.sin(t * .9 + i) * 10) % V.w + V.w) % V.w; if (y > 24) g.drawImage(BUBA(r), x | 0, y | 0); } }
-THEX.aero = g => { g.drawImage(tile(S, 0), 0, 23); g.drawImage(tile(S, 3), 16, 23); g.drawImage(tile(S, 2), 48, 23); g.drawImage(BUBA(5), 32, 12); g.drawImage(BUBA(3), 38, 2); };

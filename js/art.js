@@ -138,22 +138,6 @@ function limbs(g, kind, dir, fr, m, ac, win, arms) { // suit, arms and boots; th
 
 // ---- blocks (16x16; drawn with a lit top and a darker front) ----
 const box = (g, y, h, m, l, d) => { px(g, INK, 0, y, 16, h); px(g, m, 1, y + 1, 14, h - 2); px(g, l, 1, y + 1, 14, 1); px(g, l, 1, y + 1, 1, h - 2); px(g, d, 14, y + 2, 1, h - 3); };
-// One look for the whole game: cold riveted steel never breaks, warm wood and brick always do. Arenas differ by floor, walls and what lives there
-function tile(k, v = 0) {
-  if (k === D) k = H; if (k === T) k = S; const tnt = k === S && v === 7;
-  return memo('t' + k + (k === X ? v : tnt ? 't' : ''), 16, 16, g => {
-    const P = PP(g);
-    if (tnt) return tntTile(g);
-    if (k === H) { P(INK, [0, 0, 16, 16]); P('#8194c2', [1, 1, 14, 14]); P('#cfdcf7', [1, 1, 14, 2], [1, 1, 2, 13]); P('#465684', [2, 13, 13, 2], [13, 2, 2, 13]); P('#5d6e9e', [4, 4, 8, 8]); P('#3d4b76', [4, 4, 8, 1], [4, 4, 1, 8]); P('#a9b9e0', [5, 11, 7, 1], [11, 5, 1, 7]); P('#7587b5', [6, 6, 4, 4]); P('#ffffff', [2, 2, 1, 1]); for (const [x, y] of [[2, 2], [12, 2], [2, 12], [12, 12]]) P('#2c3862', [x, y, 2, 2]), P('#e8f0ff', [x, y, 1, 1]); }
-    else if (k === S) { P(INK, [0, 0, 16, 16]); P('#a9662b', [1, 1, 14, 14]); P('#c98240', [3, 4, 10, 3], [3, 8, 10, 3]); P('#7d4420', [3, 7, 10, 1], [3, 11, 10, 1]); for (let i = 0; i < 8; i++) P('#f0b565', [3 + i, 10 - i, 3, 2]), P('#7d4420', [4 + i, 12 - i, 2, 1]); P('#f0b565', [1, 1, 14, 3], [1, 12, 14, 3], [1, 1, 2, 14], [13, 1, 2, 14]); P('#ffdc9c', [1, 1, 14, 1], [1, 1, 1, 13]); P('#b87432', [1, 14, 14, 1], [14, 2, 1, 13], [3, 3, 10, 1]); for (const [x, y] of [[2, 2], [13, 2], [2, 13], [13, 13]]) P('#6b3a1a', [x, y, 1, 1]); }
-    else if (k === B) { P(INK, [0, 0, 16, 16]); for (let r = 0; r < 3; r++) for (let i = -1; i < 2; i++) { const x = 1 + i * 8 + (r & 1 ? 4 : 0), a = Math.max(1, x), w = Math.min(15, x + 7) - a; if (w > 0) P(r ? '#ff7a4d' : '#ff9a63', [a, 1 + r * 5, w, 4]), P('#ffd0a8', [a, 1 + r * 5, w, 1]), P('#c4422f', [a, 4 + r * 5, w, 1]); } }
-    else if (k === X && v > 3) g.drawImage(doorTile(), 0, 0);
-    else if (k === X) { box(g, 0, 16, '#8fa3cf', '#dbe7ff', '#56659a'); P('#56659a', [1, 13, 14, 2]); P(INK, [4, 3, 8, 8]); P('#ffd02e', [5, 4, 6, 6]); P('#fff6a3', [5, 4, 6, 1]); P(INK, [7, 5, 2, 4], [6, 6, 4, 2]); for (let i = 0; i < 3; i++) P(i < v ? '#7dffb0' : '#ff4d6d', [4 + i * 3, 12, 2, 2]); }
-    if (k === S) { P('#ffe2b0', [1, 1, 13, 1], [1, 2, 1, 12]); P('#93552a', [4, 5, 3, 1], [9, 9, 3, 1]); }
-    if (k === H) { P('#eef4ff', [1, 1, 13, 1], [1, 2, 1, 12]); P('#53639a', [2, 14, 13, 1], [14, 2, 1, 12]); }
-    if (k === B) { P('#ffc7a0', [1, 1, 5, 1], [9, 1, 5, 1]); }
-  });
-}
 const FRUITS = [['#ff4664', '#ff98a0'], ['#ffb01f', '#ffe08a'], ['#ffdc3a', '#fff6a3'], ['#9b55f0', '#cf9dff'], ['#40cf5e', '#abf5a8']];
 function item(k, v) {
   return memo('i' + k + (k === 'fruit' || k === 'egg' ? v : ''), 16, 16, g => {
@@ -203,25 +187,15 @@ function bombArt(k, f) {
     px(g, f ? '#fff' : '#ffd02e', 13, 1, 2, 2); px(g, f ? '#ffd02e' : '#ff5a4e', 12 + f * 3, 0 + f * 3, 1, 1);
   });
 }
-const CARTA = () => memo('cart', 18, 18, g => { px(g, '#ff4d6d', 1, 3, 3, 2); px(g, '#dce8fb', 3, 5, 13, 7); for (let i = 0; i < 4; i++) px(g, '#7d96cc', 5 + i * 3, 6, 1, 6); px(g, '#7d96cc', 3, 8, 13, 1); px(g, '#ffb01f', 4, 2, 4, 4); px(g, '#40cf5e', 8, 1, 3, 5); px(g, '#b45cff', 11, 3, 4, 3); px(g, '#fff', 4, 2); px(g, '#fff', 8, 1); px(g, '#ff4d6d', 3, 12, 13, 1); px(g, '#3a3f6b', 4, 14, 3, 2); px(g, '#3a3f6b', 12, 14, 3, 2); outline(g, 18, 18); });
 // garden cells: carrot in the soil, hole, plate, spikes, target
-const BED = (k, f = 0) => memo('bed' + k + f, 16, 16, g => {
-  if (k === CAR) { px(g, '#8a5a30', 2, 11, 12, 4); px(g, '#6b4122', 3, 14, 10, 1); px(g, '#ff8a2b', 4, 6, 8, 6); px(g, '#ff8a2b', 5, 12, 6, 1); px(g, '#ffc488', 4, 6, 2, 4); px(g, '#d9601a', 10, 7, 2, 5); px(g, '#d9601a', 7, 9, 3, 1); px(g, '#ff8a2b', 6, 13, 4, 1); const s = f ? 1 : 0; px(g, '#2f9e45', 4 + s, 1, 2, 4); px(g, '#7be06b', 7 + s, 0, 2, 6); px(g, '#40cf5e', 10 + s, 1, 2, 4); px(g, '#40cf5e', 5, 4, 6, 2); px(g, '#c8f59a', 7 + s, 1, 1, 2); }
+const BED = (k, f = 0, th = TH) => memo('bed' + th + k + f, 16, 16, g => {
+  const [cm, cl, cd, lf, ll] = skin(th).cr;
+  if (k === CAR) { px(g, '#8a5a30', 2, 11, 12, 4); px(g, '#6b4122', 3, 14, 10, 1); px(g, cm, 4, 6, 8, 6); px(g, cm, 5, 12, 6, 1); px(g, cl, 4, 6, 2, 4); px(g, cd, 10, 7, 2, 5); px(g, cd, 7, 9, 3, 1); px(g, cm, 6, 13, 4, 1); const s = f ? 1 : 0; px(g, lf, 4 + s, 1, 2, 4); px(g, lf, 7 + s, 0, 2, 6); px(g, lf, 10 + s, 1, 2, 4); px(g, lf, 5, 4, 6, 2); px(g, ll, 7 + s, 1, 1, 2); }
   if (k === HOLE) { px(g, '#b98850', 2, 4, 12, 10); px(g, '#b98850', 3, 3, 10, 12); px(g, '#5a3820', 3, 5, 10, 8); px(g, '#5a3820', 4, 4, 8, 10); px(g, '#2e1b17', 4, 6, 8, 6); px(g, '#f7dfae', 4, 14, 8, 1); }
   if (k === PLATE || k === SPIKE) { px(g, INK, 0, 0, 16, 16); px(g, '#a9bdd2', 1, 1, 14, 14); px(g, '#e3eef8', 1, 1, 14, 1); px(g, '#e3eef8', 1, 1, 1, 14); px(g, '#71869f', 1, 14, 14, 1); for (const [x, y] of [[3, 4], [10, 4], [6, 7], [3, 11], [10, 11]]) { px(g, '#33425f', x, y, 3, 2); if (k === SPIKE) { px(g, INK, x, y - 4, 3, 6); px(g, '#ffffff', x + 1, y - 4, 1, 5); px(g, '#ff4d6d', x + 1, y - 4, 1, 1); } } }
   if (k === GOAL0 || k === GOAL1) { const c = k === GOAL1 ? (f ? ['#ffd02e', '#ff2d55'] : ['#ffffff', '#ff2d55']) : ['#e8dcc8', '#b7988a']; const d = (r, q) => { px(g, q, 8 - r, 8 - r + 2, r * 2, r * 2 - 4); px(g, q, 8 - r + 2, 8 - r, r * 2 - 4, r * 2); px(g, q, 9 - r, 9 - r, r * 2 - 2, r * 2 - 2); }; d(8, INK); d(7, c[0]); d(5, c[1]); d(3, c[0]); px(g, c[1], 7, 7, 2, 2); }
 });
 const TRAPA = () => memo('trap', 16, 16, g => { px(g, '#e0a35c', 2, 4, 12, 9); px(g, '#ffd9a0', 2, 4, 12, 1); px(g, '#c3cde6', 3, 5, 10, 1); px(g, '#c3cde6', 3, 5, 1, 5); px(g, '#c3cde6', 12, 5, 1, 5); px(g, '#ffd02e', 6, 8, 4, 3); px(g, '#fff6a3', 6, 8, 2, 1); outline(g, 16, 16); });
-function snakeArt(k, d, f) {
-  return memo('s' + k + d + f, 20, 20, g => {
-    const m = '#36c275', l = '#a4f5b0', dk = '#17855a';
-    if (k === 'b') { const c = f & 1; px(g, c ? '#ffd02e' : m, 3, 3, 14, 14); px(g, c ? '#fff6a3' : l, 4, 3, 11, 3); px(g, c ? '#d18c0c' : dk, 3, 14, 14, 3); px(g, c ? m : '#ffd02e', 7, 8, 6, 4); }
-    if (k === 't') { px(g, m, 6, 6, 8, 8); px(g, l, 6, 6, 8, 2); }
-    if (k === 'h') { px(g, m, 2, 3, 16, 14); px(g, m, 3, 2, 14, 16); px(g, l, 4, 2, 12, 3); px(g, dk, 3, 15, 14, 3); const ex = DX[d] * 2, ey = DY[d] * 2; if (d !== 0) { px(g, '#fff', 4 + ex, 6 + ey, 5, 5); px(g, '#fff', 11 + ex, 6 + ey, 5, 5); px(g, INK, 6 + ex, 7 + ey, 2, 3); px(g, INK, 12 + ex, 7 + ey, 2, 3); px(g, INK, 6 + ex, 13 + ey, 8, 1); } else { px(g, dk, 6, 5, 2, 2); px(g, dk, 12, 5, 2, 2); } if (f) { px(g, '#ff4d6d', 9 + DX[d] * 9, 9 + DY[d] * 9, 2, 2); } }
-    outline(g, 20, 20);
-  });
-}
-
 // ---- crisp text: rasterise once, drop every half-transparent pixel ----
 const txtC = new Map();
 function text(s, col = '#fff', size = 8, edge = INK) {

@@ -39,7 +39,6 @@ SKY.station = (g, t) => { // the crew and lost groceries drift outside, now and 
   for (let i = 0; i < 6; i++) { const h = hash(i * 7, i + 5), w = V.w + 60, x = ((h * 13 + t * (5 + h % 6) * (i & 1 ? 1 : -1)) % w + w) % w - 30 | 0, y = 34 + (h * 11) % Math.max(20, V.h - 76) + rd(Math.sin(t * .8 + i * 2) * 6); if (!out(x, y, 26, 30)) continue; if (i < 3) g.drawImage(ASTROA(['vega', 'ray', 'adam'][i]), x, y); else g.drawImage(i === 3 ? tile(S, 0) : item('fruit', i), x, y); }
   const q = t % 5; if (q < .5) { const n = t / 5 | 0, x = hash(n, 3) % V.w, y = 24 + hash(n, 8) % 60; for (let i = 0; i < 9; i++) { const X = rd(x + q * 220 - i * 3), Y = rd(y + q * 90 - i * 1.2); if (out(X, Y, 1, 1)) px(g, i < 3 ? '#fff' : '#8fe6ff', X, Y, 2, 1); } }
 };
-THEX.station = g => { g.drawImage(tile(S, 0), 0, 23); g.drawImage(tile(S, 1), 48, 23); HI(g, hero('vega', 2, 0), 27, 12, 0); };
 function zeroG(G, g, t, dt) { // dust rises while there is no gravity
   if (G.evOn('zero') && dt > 0) for (let i = 0; i < 2; i++) V.parts.push({ x: 16 + rnd(MX * 16), y: 24 + rnd(MY * 16), vx: rnds(8), vy: -18 - rnd(20), c: ['#8fe6ff', '#ffffff', '#22b9ea'][rnd(3)], t: .9, s: 1 + rnd(2), gr: -8 });
 }

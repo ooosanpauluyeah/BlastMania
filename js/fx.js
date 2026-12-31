@@ -31,7 +31,7 @@ function zone(g, c, q, t) { // where a block will land: wide shadow, stripes, a 
 function fallZones(G, g, t) {
   for (const p of G.pc) zone(g, p.c, Math.min(1, p.t / p.T), t);
   for (const p of G.tet) { // the whole lane is dangerous, the resting place most of all
-    const n = G.landing(p), Y = G.tetPos(p), c = p.c.map(([x, y]) => [x + p.x, y + p.y + n]).filter(q => q[1] > 0), low = {}, col = TETC[p.k][0];
+    const n = G.landing(p), Y = G.tetPos(p), c = p.c.map(([x, y]) => [x + p.x, y + p.y + n]).filter(q => q[1] > 0), low = {}, col = tetCol(p.k)[0];
     for (const [x, y] of c) low[x] = Math.min(low[x] || 99, y);
     for (const x in low) { const a = Math.max(16, rd(Y * 16)), b = low[x] * 16; if (b > a) { px(g, 'rgba(20,14,62,.15)', +x * 16, a, 16, b - a); for (let y = a + (t * 30 | 0) % 24; y < b - 6; y += 24) { px(g, col, +x * 16 + 5, y, 2, 2); px(g, col, +x * 16 + 7, y + 2, 2, 2); px(g, col, +x * 16 + 9, y, 2, 2); } } }
     zone(g, c, Math.max(0, Math.min(1, 1 - (p.y + n - Y) / 7)), t);
@@ -48,14 +48,14 @@ const inZone = (G, a) => G.pc.some(p => p.c.some(([x, y]) => abs(x - a.x) < .6 &
 function blocks(G, g, ex) { // the figures themselves, always above everything else in the arena
   const top = V.oy + 80; // enough to start completely above the screen
   for (const p of G.pc) {
-    if (G.ar === 'cave' && p.c.length === 1) { const q = Math.min(1, (p.t + ex) / p.T), [x, y] = p.c[0], z = rd((1 - Math.pow(Math.max(0, (q - .4) / .6), 2)) * (y * 16 + 6)), sh = q < .75 ? (V.t * 20 | 0) & 1 : 0; g.drawImage(ICICA(), x * 16 + 1 + sh, y * 16 - 12 - z); continue; } // shakes under the ceiling, then drops
+    if (G.ar === 'cave' && p.c.length === 1) { const q = Math.min(1, (p.t + ex) / p.T), [x, y] = p.c[0], z = rd((1 - Math.pow(Math.max(0, (q - .4) / .6), 2)) * (y * 16 + 6)), sh = q < .75 ? (V.t * 20 | 0) & 1 : 0; g.drawImage(dropA(), x * 16 + 1 + sh, y * 16 - 12 - z); continue; } // shakes under the ceiling, then drops
     const q = Math.min(1, (p.t + ex * G.fallRate()) / p.T), low = Math.max(...p.c.map(c => c[1])), z = rd((1 - Math.pow(q, 1.35)) * (low * 16 + top)), has = inSet(p.c);
     for (const [x, y] of p.c) if (!has(x, y + 1)) { g.globalAlpha = .16; px(g, INK, x * 16 + 2, y * 16 + 16 - z, 12, z); g.globalAlpha = 1; } // light line down to the landing spot
-    for (const [x, y] of [...p.c].sort((a, b) => a[1] - b[1])) { const Y = y * 16 - z; if (!has(x, y + 1)) px(g, p.soft ? '#7d4420' : '#2c3862', x * 16, Y + 16, 16, 4), px(g, INK, x * 16, Y + 20, 16, 1); g.drawImage(tile(p.soft ? T : D), x * 16, Y); }
+    for (const [x, y] of [...p.c].sort((a, b) => a[1] - b[1])) { const Y = y * 16 - z; if (!has(x, y + 1)) px(g, p.soft ? tetCol(p.k)[2] : '#2c3862', x * 16, Y + 16, 16, 4), px(g, INK, x * 16, Y + 20, 16, 1); g.drawImage(tile(p.soft ? T : D, p.k), x * 16, Y - (p.soft ? 0 : 4)); }
   }
   for (const p of G.tet) {
     let y0 = G.tetPos(p) + (G.landing(p) || p.m < tetStep(p) / 2 ? ex * G.sp / tetStep(p) : 0); const u = Math.max(0, (1 - y0) / (1.5 - TET_TOP)); y0 -= u * u * (V.oy / 16 + 1.5); const Y0 = rd(y0 * 16), has = inSet(p.c);
-    for (const [x, y] of p.c) { const X = (x + p.x) * 16, Y = y * 16 + Y0; if (!has(x, y + 1)) px(g, 'rgba(20,14,62,.38)', X, Y + 16, 16, 6); g.drawImage(tile(T, p.k), X, Y - 2); if (!has(x, y + 1)) px(g, '#7d4420', X, Y + 14, 16, 2); }
+    for (const [x, y] of p.c) { const X = (x + p.x) * 16, Y = y * 16 + Y0; if (!has(x, y + 1)) px(g, 'rgba(20,14,62,.38)', X, Y + 16, 16, 6); g.drawImage(tile(T, p.k), X, Y - 2); if (!has(x, y + 1)) px(g, tetCol(p.k)[2], X, Y + 14, 16, 2); }
   }
 }
 // shoppers stroll between the shelves on wide screens and jump when something blows up

@@ -625,7 +625,7 @@ class Game {
     const n = v => rd(v * 100), c = v => B36[v] || '0', self = this; let g = '';
     for (let i = 0; i < N; i++) g += String.fromCharCode(40 + this.g[i] * 8 + this.v[i]);
     const o = {
-      ar: this.ar, md: this.md, mod: this.mod, li: this.li, t: n(this.t), cd: n(this.cd), ph: this.ph, sz: SZ, g, su: this.sudden, lm: this.limit, uid: this.uid,
+      ar: this.ar, th: this.th || '', md: this.md, mod: this.mod, li: this.li, t: n(this.t), cd: n(this.cd), ph: this.ph, sz: SZ, g, su: this.sudden, lm: this.limit, uid: this.uid,
       a: this.a.map(a => [a.id, a.bot ? BOTKEYS.indexOf(a.bot) : -1, a.slot, a.skin, n(a.x), n(a.y), a.dir, a.mv, a.hp, a.el | (a.tm & 15) << 2, (a.inv > 0) | a.sh << 1 | (a.gh > 0) << 2 | (a.cu > 0) << 3 | (a.fz > 0) << 4 | (a.mg > 0) << 5 | (a.gw && a.hp <= 0) << 6 | (a.gc > 0) << 7 | (a.rv ? 1 : 0) << 8 | (a.ck > 0) << 9 | (a.star > 0) << 10 | (a.kg ? 1 : 0) << 11 | (a.mt || 0) << 12 | (a.ic ? 1 : 0) << 15 | (a.mc > 0) << 16, a.tp].concat(a.bot ? [] : [a.sc, a.mb, a.r, rd(a.sp * 100), a.br, a.tn, BTYPES.indexOf(a.bt), a.st, Math.max(0, TOOLK.indexOf(a.tool)), a.pt || 0, rd(a.sty || 0), a.brk || 0])),
       b: this.b.map(b => [b.id, n(b.x), n(b.y), rd(b.t * 10), BTYPES.indexOf(b.k), rd((b.z || 0) * 10)]),
       f: this.f.slice(-150).map(f => c(f.x) + c(f.y) + f.s + Math.max(0, FKEYS.indexOf(f.k))).join(''),
@@ -643,7 +643,7 @@ class Game {
   unpack(o, mySlot) {
     if ((o.sz || 's') !== SZ || this.g.length !== N) { setSize(o.sz); this.g = new Uint8Array(N); this.v = new Uint8Array(N); this.bed = new Uint8Array(N); this.gl = new Uint8Array(N); }
     const p = s => parseInt(s, 36), pairs = s => (s.match(/../g) || []).map(q => [p(q[0]), p(q[1])]);
-    Object.assign(this, { ar: o.ar, md: o.md, mod: o.mod, t: o.t / 100, cd: o.cd / 100, ph: o.ph, sudden: o.su, limit: o.lm, gm: o.gm, evk: EVK[o.ev[0]] || '', evp: o.ev[1], evt: o.ev[2] / 100, evd: o.ev[3], e2: EVK[o.ev[4]] || '', party: o.pa, s2: o.s2, stat: o.st, over: o.ov, lv: o.li >= 0 ? LEVELS[o.li] : null, li: o.li, uid: o.uid });
+    Object.assign(this, { ar: o.ar, th: THEMES[o.th] ? o.th : '', md: o.md, mod: o.mod, t: o.t / 100, cd: o.cd / 100, ph: o.ph, sudden: o.su, limit: o.lm, gm: o.gm, evk: EVK[o.ev[0]] || '', evp: o.ev[1], evt: o.ev[2] / 100, evd: o.ev[3], e2: EVK[o.ev[4]] || '', party: o.pa, s2: o.s2, stat: o.st, over: o.ov, lv: o.li >= 0 ? LEVELS[o.li] : null, li: o.li, uid: o.uid });
     for (let i = 0; i < N; i++) { const q = o.g.charCodeAt(i) - 40; this.g[i] = q >> 3; this.v[i] = q & 7; }
     this.a = o.a.map(q => {
       let a = this.a.find(z => z.id === q[0]); const nw = !a; if (nw) a = { id: q[0], up: [], rx: q[4] / 100, ry: q[5] / 100, x: q[4] / 100, y: q[5] / 100, dir: q[6] };

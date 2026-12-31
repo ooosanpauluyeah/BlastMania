@@ -23,27 +23,30 @@ function seasonOf(d) {
 }
 const SEAR = (q => ['winter', 'hween', 'easter'].includes(q) ? q : q === 'none' ? '' : seasonOf(new Date()))(new URLSearchParams(location.search).get('season')); // the holiday by the calendar
 let SEA = SEAR, SEASON = SEA === 'winter'; // the holiday on the screen: the player may switch it off
+// Arenas are tricks: what happens and how the steel stands. How everything looks is up to the theme
 const ARENAS = {
-  market: { n: 'Супермаркет', d: 'Толкай тележки на врагов, лови распродажу' },
+  market: { n: 'Тележки', d: 'Толкай тележки на врагов, лови распродажу' },
   fall: { n: 'Тетрис: обвал', d: 'Фигуры падают из-за экрана, следи за тенью' },
   shift: { n: 'Тетрис: сдвиг', d: 'Фигуры плавно едут вниз, собранные ряды сгорают' },
   snake: { n: 'Змейка', d: 'Змейка ест фрукты, растёт и перекрывает дорогу' },
-  carrot: { n: 'Огород', d: 'Собери всю морковь и встань на мишень. Плита с шипами бьёт второго' },
+  carrot: { n: 'Урожай', d: 'Собери весь урожай и встань на мишень. Плита с шипами бьёт второго' },
   mech: { n: 'Конвейер', d: 'Ленты, порталы и огненные линии' },
-  glass: { n: 'Стекло', d: 'Стеклянный пол трескается под ногами и проваливается' },
-  cave: { n: 'Ледяная пещера', d: 'С потолка падают ледышки, смотри на тени' },
-  aero: { n: 'Квартира Aero', d: 'В ящиках бывает вода, на мокром полу скользко' },
-  meadow: { n: 'Холмы Aero', d: 'Ветряки гонят порывы ветра, держись крепче' },
-  ocean: { n: 'Океан Aero', d: 'Медузы путают управление, взрыв их лопает' },
-  pool: { n: 'Аквапарк Aero', d: 'Водные горки несут игроков и бомбы, мячи сбивают с ног' },
-  candy: { n: 'Леденцовая страна', d: 'В ящиках бывает липкая карамель, с неба падают конфеты' },
-  choc: { n: 'Шоколадная фабрика', d: 'Шоколадная река течёт по кругу, а фонтан брызгается' },
-  station: { n: 'Станция EVE', d: 'Гравитация отключается, и все летают над ящиками' },
-  xmas: { n: 'Новый год', d: 'Лёд, подарки и сани Деда Мороза', se: 'winter' },
-  village: { n: 'Новогодняя деревня', d: 'Каток, снежные комы и колядки', se: 'winter' },
-  hween: { n: 'Хэллоуин', d: 'Привидения путают управление, огонь их прогоняет', se: 'hween' },
-  easter: { n: 'Пасха', d: 'Кролик разносит яйца, а в них зверята', se: 'easter' }
+  glass: { n: 'Хрупкий пол', d: 'Пол трескается под ногами и проваливается' },
+  cave: { n: 'Падает с потолка', d: 'Сверху валится всякое, смотри на тени' },
+  aero: { n: 'Лужи', d: 'В ящиках бывает вода, на мокром полу скользко' },
+  meadow: { n: 'Ветер', d: 'Налетают порывы ветра, держись крепче' },
+  ocean: { n: 'Летучки', d: 'Летучки путают управление, взрыв их лопает' },
+  pool: { n: 'Горки', d: 'Потоки несут игроков и бомбы, мячи сбивают с ног' },
+  candy: { n: 'Липкий пол', d: 'Из ящиков течёт липкое, сверху падает угощение' },
+  choc: { n: 'Река и фонтан', d: 'Река течёт по кругу, а фонтан брызгается' },
+  station: { n: 'Невесомость', d: 'Гравитация отключается, и все летают над ящиками' },
+  xmas: { n: 'Лёд и подарки', d: 'Скользко, а сверху прилетают подарки', se: 'winter' },
+  village: { n: 'Каток', d: 'Каток, большие комы и угощение', se: 'winter' },
+  hween: { n: 'Привидения', d: 'Привидения путают управление, огонь их прогоняет', se: 'hween' },
+  easter: { n: 'Яйца', d: 'Кролик разносит яйца, а в них зверята', se: 'easter' }
 };
+// One theme for a whole match, the arenas change inside it
+const THEMES = { market: 'Супермаркет', fall: 'Тетрис', mech: 'Склад', carrot: 'Огород', glass: 'Зоомагазин', candy: 'Сладости', choc: 'Шоколад', aero: 'Квартира Aero', meadow: 'Холмы Aero', ocean: 'Океан Aero', pool: 'Аквапарк Aero', station: 'Станция EVE', cave: 'Ледяная пещера', xmas: 'Новый год', village: 'Новогодняя деревня', hween: 'Хэллоуин', easter: 'Пасха' };
 const inSeason = q => !q.se || q.se === SEA;
 let ARKEYS = [];
 const GMODES = {
@@ -61,6 +64,9 @@ function setSeason(on) { // rebuilds everything that depends on the holiday
   SEA = on ? SEAR : ''; SEASON = SEA === 'winter'; ARKEYS = Object.keys(ARENAS).filter(k => inSeason(ARENAS[k]));
   for (const k in MODEAR0) MODEAR[k] = k === 'soccer' ? ['field'] : [...MODEAR0[k], 'aero', 'meadow', 'ocean', 'pool', 'candy', 'choc', 'station', 'cave', 'village', 'hween', 'easter'].filter(q => inSeason(ARENAS[q]));
 }
+const themeKeys = () => Object.keys(THEMES).filter(k => inSeason(ARENAS[k]));
+// the run through the shop goes through three themes, five levels each; the open levels look like themselves
+const chapter = li => LEVELS[li].open ? LEVELS[li].a : ['market', 'mech', 'fall'][Math.min(2, li / 5 | 0)];
 setSeason(1);
 const MODELIM = { treasure: 75, race: 90, chain: 60, boss: 600, last: 200 };
 
