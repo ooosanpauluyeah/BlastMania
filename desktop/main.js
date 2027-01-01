@@ -18,13 +18,16 @@ const ours = e => !!e.senderFrame && e.senderFrame.url.startsWith('app://game/')
 ipcMain.on('load', e => { e.returnValue = ours(e) ? pending || read('save.json') || read('save.bak') : ''; });
 ipcMain.on('save', (e, s) => { if (!ours(e) || typeof s !== 'string' || s.length > MAXSAVE || !good(s)) return; pending = s; clearTimeout(timer); timer = setTimeout(flush, 250); });
 ipcMain.on('folder', e => { if (!ours(e)) return; flush(); if (fs.existsSync(file('save.json'))) shell.showItemInFolder(file('save.json')); else shell.openPath(app.getPath('userData')); });
+ipcMain.on('full', e => { if (ours(e) && win) win.setFullScreen(!win.isFullScreen()); });
 ipcMain.on('quit', e => { if (ours(e)) app.quit(); });
 
 // ---------- the window ----------
+// starts on the whole screen like any other game, and remembers when the player prefers a window
 let win = null;
+const full = v => { try { if (v === undefined) return JSON.parse(fs.readFileSync(file('window.json'), 'utf8')).full !== false; fs.writeFileSync(file('window.json'), JSON.stringify({ full: v })); } catch (e) { } return true; };
 function open() {
-  win = new BrowserWindow({ width: 1280, height: 900, minWidth: 960, minHeight: 640, useContentSize: true, show: false, title: 'BLAST MANIA', backgroundColor: '#1d1b45', icon: MAC ? undefined : path.join(__dirname, 'icon.png'), webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox: true, nodeIntegration: false, spellcheck: false, devTools: false } });
-  win.once('ready-to-show', () => win.show()); win.on('closed', () => { win = null; }); win.on('close', flush);
+  win = new BrowserWindow({ width: 1280, height: 900, minWidth: 960, minHeight: 640, useContentSize: true, fullscreen: full(), show: false, title: 'BLAST MANIA', backgroundColor: '#1d1b45', icon: MAC ? undefined : path.join(__dirname, 'icon.png'), webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox: true, nodeIntegration: false, spellcheck: false, devTools: false } });
+  win.once('ready-to-show', () => win.show()); win.on('closed', () => { win = null; }); win.on('close', flush); win.on('enter-full-screen', () => full(true)); win.on('leave-full-screen', () => full(false));
   win.webContents.on('will-navigate', e => e.preventDefault()); win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   win.webContents.on('before-input-event', (e, k) => { if (k.type === 'keyDown' && !k.isAutoRepeat && (k.key === 'F11' || k.key === 'Enter' && k.alt)) { e.preventDefault(); win.setFullScreen(!win.isFullScreen()); } });
   win.loadURL(HOME);

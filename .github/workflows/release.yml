@@ -1,10 +1,13 @@
-# Builds the offline programs and publishes them in Releases. Runs only when a version tag (v3.7) is pushed.
+# Builds the offline game, installs and plays it on real Windows, Linux and Mac, and then publishes it in Releases.
+# Runs only when a version tag (v3.7) is pushed.
 name: release
 on:
   push:
     tags: ['v*']
 permissions:
-  contents: write
+  contents: read
+env:
+  PYTHONUTF8: 1
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -13,7 +16,7 @@ jobs:
       ELECTRON: v45.8.3
       SUMS: 29ab54f79848d9e332ea38a9c3e88e3f215cd62e81830e90b2ce14b98a75ac56
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Get Electron
         run: |
           mkdir electron && cd electron
@@ -24,10 +27,88 @@ jobs:
           echo "$SUMS  SHASUMS256.txt" | sha256sum -c -
       - name: Build
         run: |
+          sudo apt-get update -q && sudo apt-get install -qy nsis
           python3 -m venv /tmp/py && /tmp/py/bin/pip install -q pillow
           /tmp/py/bin/python desktop/build.py electron out
-          cd out && sha256sum BLAST-MANIA-* > SHA256.txt && cat SHA256.txt
+          test "$(ls out | wc -l)" = 6
+      - uses: actions/upload-artifact@v7
+        with: { name: built, path: out/, compression-level: 0, retention-days: 3 }
+
+  linux:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with: { name: built, path: out }
+      - name: Install and play
+        run: |
+          sudo apt-get update -q && sudo apt-get install -qy xvfb ./out/*.deb
+          xvfb-run -a -s '-screen 0 1920x1080x24' python3 desktop/check.py blast-mania "$HOME/.config/BLAST MANIA"
+          xvfb-run -a blast-mania & sleep 8
+          pgrep -f blast-mania.bin >/dev/null && ! pgrep -af blast-mania.bin | grep -q -- --no-sandbox && echo "::notice::linux sandbox is on"
+          pkill -f blast-mania.bin; sudo apt-get remove -qy blast-mania; test ! -e /opt/blast-mania/blast-mania.bin && test -s "$HOME/.config/BLAST MANIA/save.json"
+
+  windows:
+    needs: build
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with: { name: built, path: out }
+      - name: Install and play
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'; $setup = (Get-ChildItem out/*setup.exe).FullName; $dir = "$env:LOCALAPPDATA\Programs\BLAST MANIA"; $save = "$env:APPDATA\BLAST MANIA"
+          Start-Process $setup -ArgumentList '/S' -Wait
+          $links = "$([Environment]::GetFolderPath('Desktop'))\BLAST MANIA.lnk", "$([Environment]::GetFolderPath('Programs'))\BLAST MANIA.lnk"
+          foreach ($f in $links + "$dir\BLAST MANIA.exe") { if (!(Test-Path $f)) { echo "::error::not installed: $f"; exit 1 } }
+          $v = (Get-Item "$dir\BLAST MANIA.exe").VersionInfo; echo "::notice::windows $($v.ProductName) $($v.ProductVersion), shortcuts are in place"
+          python desktop/check.py "$dir\BLAST MANIA.exe" $save; if ($LASTEXITCODE) { exit 1 }
+          Start-Process $setup -ArgumentList '/S' -Wait
+          if (!(Test-Path "$dir\BLAST MANIA.exe") -or !(Test-Path "$save\save.json")) { echo '::error::update broke something'; exit 1 }
+          Start-Process "$dir\uninstall.exe" -ArgumentList '/S' -Wait
+          for ($i = 0; $i -lt 30 -and (Test-Path $dir); $i++) { Start-Sleep 1 }
+          if ((Test-Path $dir) -or (Test-Path $links[0]) -or (Test-Path $links[1]) -or !(Test-Path "$save\save.json")) { echo '::error::uninstall left something or lost the save'; exit 1 }
+          echo '::notice::windows update and uninstall are fine, the save stays'
+
+  mac:
+    needs: build
+    strategy:
+      matrix:
+        include:
+          - { os: macos-15, kind: apple-silicon }
+          - { os: macos-15-intel, kind: intel }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with: { name: built, path: out }
+      - name: Pack, install and play
+        run: |
+          mkdir dmg; zip=$(ls out/*-mac-${{ matrix.kind }}.zip); dmg=dmg/$(basename "$zip" .zip).dmg
+          sh desktop/mac.sh "$zip" "$dmg"
+          hdiutil attach -quiet -nobrowse -mountpoint /tmp/bm "$dmg"; cp -R "/tmp/bm/BLAST MANIA.app" /Applications/; hdiutil detach -quiet /tmp/bm
+          codesign --verify --deep --strict "/Applications/BLAST MANIA.app" && echo "::notice::mac ${{ matrix.kind }} $(uname -m) signature is whole"
+          python3 desktop/check.py "/Applications/BLAST MANIA.app/Contents/MacOS/Electron" "$HOME/Library/Application Support/BLAST MANIA"
+      - uses: actions/upload-artifact@v7
+        with: { name: 'mac-${{ matrix.kind }}', path: dmg/, compression-level: 0, retention-days: 3 }
+
+  publish:
+    needs: [linux, windows, mac]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with: { path: all, merge-multiple: true }
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" out/* --verify-tag --title "BLAST MANIA ${GITHUB_REF_NAME#v}" --notes-file desktop/release.md
+        run: |
+          cd all && rm -- *-mac-*.zip && test "$(ls | wc -l)" = 6 && sha256sum BLAST-MANIA-* > SHA256.txt && cd ..
+          gh release create "$GITHUB_REF_NAME" all/* --verify-tag --title "BLAST MANIA ${GITHUB_REF_NAME#v}" --notes-file desktop/release.md
