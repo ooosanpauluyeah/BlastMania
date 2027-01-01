@@ -27,7 +27,7 @@ const PETA = (k, d, f = 0) => d === 3 ? memo('pet' + k + 3 + f, 26, 22, g => { g
   outline(g, 26, 22);
 });
 const EGGA = v => memo('egg' + v, 16, 16, g => { const P = PP(g), [m, l, s] = PETC[PETK[v % 5]]; P('#fff8ea', [5, 2, 6, 12], [4, 4, 8, 9], [3, 6, 10, 6]); P('#e3d2b4', [11, 7, 2, 5], [5, 13, 6, 1], [10, 12, 2, 1]); P(m, [5, 6, 3, 3], [9, 4, 2, 2], [9, 9, 3, 3], [4, 11, 2, 1]); P(l, [5, 6, 1, 1], [9, 9, 1, 1]); P(s, [7, 8, 1, 1]); P('#fff', [6, 3, 2, 1]); outline(g, 16, 16); });
-const char = c => c.ch || (c.ch = (() => { const [o, g] = cv(c.width, c.height); g.drawImage(c, 0, 0); g.globalCompositeOperation = 'source-in'; px(g, '#2b2440', 0, 0, c.width, c.height); g.globalCompositeOperation = 'source-atop'; px(g, '#4d4468', 4, 6, 3, 4); px(g, '#4d4468', 11, 15, 2, 3); return o; })());
+const char = c => c.ch || (c.ch = (() => { const [o, g] = cv(c.width, c.height); g.drawImage(c, 0, 0); g.globalCompositeOperation = 'source-in'; px(g, '#2b2440', 0, 0, c.width, c.height); g.globalCompositeOperation = 'source-atop'; const k = c.ox | 0; px(g, '#4d4468', 4 + k, 6 + k, 3, 4); px(g, '#4d4468', 11 + k, 15 + k, 2, 3); return o; })());
 // big bosses, 44x46, feet at the bottom
 const BOSSK = { hunter: 1, bomber: 1, fatso: 1, saboteur: 1 };
 const BOSSA = (k, f, r) => memo('boss' + k + f + (r ? 1 : 0), 44, 46, g => {

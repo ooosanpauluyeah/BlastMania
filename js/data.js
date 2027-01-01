@@ -40,13 +40,18 @@ const ARENAS = {
   candy: { n: 'Липкий пол', d: 'Из ящиков течёт липкое, сверху падает угощение' },
   choc: { n: 'Река и фонтан', d: 'Река течёт по кругу, а фонтан брызгается' },
   station: { n: 'Невесомость', d: 'Гравитация отключается, и все летают над ящиками' },
+  train: { n: 'Поезд', d: 'По двум путям проносится поезд. Рельсы мигают, значит пора отойти' },
+  walls: { n: 'Живые стены', d: 'Стены то поднимаются, то уходят в пол. Встань на плиту, и стена не поднимется' },
+  ports: { n: 'Порталы', d: 'Порталы переносят и игроков, и бомбы, а потом перемешиваются' },
+  jump: { n: 'Батуты', d: 'Батуты кидают через стены, и их всё время добавляют' },
+  dark: { n: 'Свет гаснет', d: 'Свет то и дело гаснет, а в темноте появляются предметы' },
   xmas: { n: 'Лёд и подарки', d: 'Скользко, а сверху прилетают подарки', se: 'winter' },
   village: { n: 'Каток', d: 'Каток, большие комы и угощение', se: 'winter' },
   hween: { n: 'Привидения', d: 'Привидения путают управление, огонь их прогоняет', se: 'hween' },
   easter: { n: 'Яйца', d: 'Кролик разносит яйца, а в них зверята', se: 'easter' }
 };
 // One theme for a whole match, the arenas change inside it
-const THEMES = { market: 'Супермаркет', fall: 'Тетрис', mech: 'Склад', carrot: 'Огород', glass: 'Зоомагазин', candy: 'Сладости', choc: 'Шоколад', aero: 'Квартира Aero', meadow: 'Холмы Aero', ocean: 'Океан Aero', pool: 'Аквапарк Aero', station: 'Станция EVE', cave: 'Ледяная пещера', xmas: 'Новый год', village: 'Новогодняя деревня', hween: 'Хэллоуин', easter: 'Пасха' };
+const THEMES = { market: 'Супермаркет', fall: 'Тетрис', mech: 'Склад', carrot: 'Огород', glass: 'Зоомагазин', candy: 'Сладости', choc: 'Шоколад', aero: 'Квартира Aero', meadow: 'Холмы Aero', ocean: 'Океан Aero', pool: 'Аквапарк Aero', station: 'Станция EVE', train: 'Вокзал', walls: 'Игровые автоматы', jump: 'Цирк', cave: 'Ледяная пещера', xmas: 'Новый год', village: 'Новогодняя деревня', hween: 'Хэллоуин', easter: 'Пасха' };
 const inSeason = q => !q.se || q.se === SEA;
 let ARKEYS = [];
 const GMODES = {
@@ -62,11 +67,11 @@ const GMODES = {
 const MODEAR = {}, MODEAR0 = { soccer: ['field'], treasure: ['market', 'mech', 'xmas', 'snake'], last: ['market', 'mech', 'xmas', 'snake'], race: ['market', 'mech', 'xmas'], chain: ['market', 'mech', 'xmas'], boss: ['market', 'mech', 'xmas', 'glass'] };
 function setSeason(on) { // rebuilds everything that depends on the holiday
   SEA = on ? SEAR : ''; SEASON = SEA === 'winter'; ARKEYS = Object.keys(ARENAS).filter(k => inSeason(ARENAS[k]));
-  for (const k in MODEAR0) MODEAR[k] = k === 'soccer' ? ['field'] : [...MODEAR0[k], 'aero', 'meadow', 'ocean', 'pool', 'candy', 'choc', 'station', 'cave', 'village', 'hween', 'easter'].filter(q => inSeason(ARENAS[q]));
+  for (const k in MODEAR0) MODEAR[k] = k === 'soccer' ? ['field'] : [...MODEAR0[k], 'aero', 'meadow', 'ocean', 'pool', 'candy', 'choc', 'station', 'train', 'walls', 'ports', 'jump', 'dark', 'cave', 'village', 'hween', 'easter'].filter(q => inSeason(ARENAS[q]) && !(k === 'boss' && q === 'walls'));
 }
 const themeKeys = () => Object.keys(THEMES).filter(k => inSeason(ARENAS[k]));
 // the run through the shop goes through three themes, five levels each; the open levels look like themselves
-const chapter = li => LEVELS[li].open ? LEVELS[li].a : ['market', 'mech', 'fall'][Math.min(2, li / 5 | 0)];
+const chapter = li => LEVELS[li].open ? THEMES[LEVELS[li].a] ? LEVELS[li].a : LEVELS[li].a === 'dark' ? 'walls' : 'mech' : ['market', 'mech', 'fall'][Math.min(2, li / 5 | 0)];
 setSeason(1);
 const MODELIM = { treasure: 75, race: 90, chain: 60, boss: 600, last: 200 };
 
@@ -97,13 +102,13 @@ const BNAMES = { classic: 'Классика', pierce: 'Шип', ice: 'Лёд', m
 const BDESC = { classic: 'крестом', pierce: 'сквозь ящики', ice: 'замораживает', mega: 'и углы тоже', jump: 'скачет по клеткам', sticky: 'липнет к врагу', cluster: 'три малышки', boomer: 'пни, и вернётся', foam: 'строит стену пены', lure: 'боты бегут к ней', smoke: 'прячет от ботов', pull: 'тянет всё к себе', chick: 'враги станут курами' };
 
 const SKINS = [
-  { k: 'milk', n: 'Молочко', need: 0 }, { k: 'berry', n: 'Клубничка', need: 0 }, { k: 'avo', n: 'Авокадик', need: 0 },
-  { k: 'lemon', n: 'Лимончик', need: 2 }, { k: 'toast', n: 'Тостер', need: 6 }, { k: 'plum', n: 'Баклаша', need: 12 }, { k: 'boom', n: 'Бабах', need: 0 }, { k: 'bunny', n: 'Зайка', need: 0 },
-  { k: 'aero', n: 'Аэро', need: 0 }, { k: 'dolph', n: 'Дельфин', need: 0 }, { k: 'bee', n: 'Пчёлка', need: 0 },
-  { k: 'vega', n: 'Вега Киддо', need: 0 }, { k: 'ray', n: 'Рэй Симидзу', need: 0 }, { k: 'adam', n: 'Адам Морган', need: 0 }];
+  { k: 'milk', n: 'Молочко' }, { k: 'berry', n: 'Клубничка' }, { k: 'avo', n: 'Авокадик' },
+  { k: 'lemon', n: 'Лимончик' }, { k: 'toast', n: 'Тостер' }, { k: 'plum', n: 'Баклаша' }, { k: 'boom', n: 'Бабах' }, { k: 'bunny', n: 'Зайка' },
+  { k: 'aero', n: 'Аэро' }, { k: 'dolph', n: 'Дельфин' }, { k: 'bee', n: 'Пчёлка' },
+  { k: 'vega', n: 'Вега Киддо' }, { k: 'ray', n: 'Рэй Симидзу' }, { k: 'adam', n: 'Адам Морган' },
+  { k: 'aqua', n: 'Аква' }, { k: 'lime', n: 'Лайм' }, { k: 'grape', n: 'Виола' }, { k: 'mango', n: 'Манго' }, { k: 'cat', n: 'Котобот' }]; // saved by number: new ones only at the end
 const TOOLS = [{ k: 'trap', n: 'Капкан', d: 'ловит врага' }, { k: 'portal', n: 'Порталы', d: 'нужна пара' }, { k: 'spring', n: 'Трамплин', d: 'кидает через стены' }, { k: 'fan', n: 'Вентилятор', d: 'дует, куда смотришь' }, { k: 'ice', n: 'Лёд', d: 'все скользят' },
   { k: 'glue', n: 'Клей', d: 'враги вязнут' }, { k: 'mirror', n: 'Отражатель', d: 'бомбы отскакивают' }, { k: 'decoy', n: 'Приманка', d: 'боты бегут к ней' }, { k: 'turret', n: 'Турель', d: 'стреляет по прямой' }];
-const BOMBNEED = { classic: 0, jump: 1, smoke: 1, lure: 2, sticky: 3, ice: 3, boomer: 4, foam: 6, pierce: 8, cluster: 10, pull: 12, mega: 14, chick: 18 };
 
 const UPG = {
   ricochet: { n: 'Рикошет', d: 'Пнутые бомбы отскакивают от стен' },

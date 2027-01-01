@@ -7,8 +7,8 @@ function rim(im, col) { // the silhouette of a sprite, two pixels bigger on ever
 }
 const ally = (G, a, me) => a === me || !a.bot && (!me || G.md === 'run' || G.md === 'tut' || G.gm === 'boss' || G.gm === 'soccer' && a.tm === me.tm) || G.gm === 'soccer' && me && a.tm === me.tm;
 const rimCol = (G, a, me) => !save.con || G.demo ? 0 : ally(G, a, me) ? RIMO : RIMF;
-const HIRIM = (g, c, x, y, t, col) => { g.drawImage(rim(c, col), x - 2, y - 2); if (c.gear) gearOn(g, c, x - 2, y - 2, t, q => rim(q, col)); };
-const HEADA = m => m.hdx || (m.hdx = (() => { const f = m.gear ? FULLA(m) : m, [o, g] = cv(f.width, m.gear ? 25 : 16); g.drawImage(f, 0, 0); return o; })());
+const HIRIM = (g, c, x, y, t, col) => { g.drawImage(rim(c, col), x - 2 - (c.ox | 0), y - 2 - (c.oy | 0)); if (c.gear) gearOn(g, c, x - 2, y - 2, t, q => rim(q, col)); };
+const HEADA = m => m.hdx || (m.hdx = (() => { const f = m.gear ? FULLA(m) : m, [o, g] = cv(f.width, m.gear ? m.ox ? 26 : 28 : 16); g.drawImage(f, 0, 0); return o; })());
 const ARROWA = green => memo('arw' + (green ? 1 : 0), 15, 13, g => { const c = green ? ['#c9ffd0', '#35f06a', '#12a34a'] : ['#ffd0da', '#ff2d55', '#b5123a'];
   px(g, '#fff', 4, 1, 7, 5); px(g, '#fff', 1, 5, 13, 2); px(g, '#fff', 3, 7, 9, 2); px(g, '#fff', 5, 9, 5, 2); px(g, '#fff', 6, 11, 3, 1);
   px(g, c[1], 5, 2, 5, 4); px(g, c[1], 3, 6, 9, 1); px(g, c[1], 4, 7, 7, 1); px(g, c[1], 5, 8, 5, 1); px(g, c[1], 6, 9, 3, 1); px(g, c[1], 7, 10, 1, 1); px(g, c[0], 5, 2, 2, 4); px(g, c[2], 9, 2, 1, 4); px(g, c[2], 9, 6, 3, 1); px(g, c[2], 8, 7, 3, 1); RIMI(g, 15, 13); });

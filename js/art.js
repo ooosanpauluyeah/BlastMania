@@ -39,7 +39,7 @@ function outline(g, w, h, col) {
 }
 const cache = {};
 const memo = (k, w, h, f) => cache[k] || (cache[k] = (() => { const [c, g] = cv(w, h); f(g); return c; })());
-function white(c) { return c.wh || (c.wh = (() => { const [o, g] = cv(c.width, c.height); if (c.gear) o.gear = [...c.gear, 1]; g.drawImage(c, 0, 0); g.globalCompositeOperation = 'source-in'; px(g, '#fff', 0, 0, c.width, c.height); return o; })()); }
+function white(c) { return c.wh || (c.wh = (() => { const [o, g] = cv(c.width, c.height); if (c.gear) { o.gear = [...c.gear, 1]; o.ox = c.ox; o.oy = c.oy; } g.drawImage(c, 0, 0); g.globalCompositeOperation = 'source-in'; px(g, '#fff', 0, 0, c.width, c.height); return o; })()); }
 
 // ---- characters: groceries as heroes, machines as pests ----
 const SHAPES = {
@@ -57,7 +57,7 @@ const BOTC = { hunter: ['#f0475c', '#a81f49', '#ff9a9a', '#ffef5c'], engineer: [
 
 // fr: 0-3 walk cycle, 'b' blink, 'x' hurt, 'w0'/'w1' victory
 function hero(kind, dir, fr, el) { // 18x24, feet at the bottom; what floats above or sits on the head is drawn on top by HI
-  const c = heroA(kind, dir, fr, el); if (GEAR[kind] && !c.gear) c.gear = [kind, dir, fr]; return c;
+  if (!ISHERO[kind]) { const c = heroA(kind, dir, fr, el); if (GEAR[kind] && !c.gear) c.gear = [kind, dir, fr]; return c; } const c = heroN(kind, dir, fr); if (!c.gear) { c.gear = [kind, dir, fr]; c.ox = c.oy = 7; } return c; // ox, oy: how far the picture sticks out of the old frame
 }
 function heroA(kind, dir, fr, el) {
   if (dir === 3 && !BOTC[kind]) return memo('h' + kind + 3 + fr, 18, 24, g => { g.translate(18, 0); g.scale(-1, 1); g.drawImage(heroA(kind, 1, fr), 0, 0); });

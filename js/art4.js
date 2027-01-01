@@ -4,7 +4,7 @@ seasonArt();
 // A guest who switched the holiday off still gets the host's holiday arena, but painted without the holiday
 const PLAIN = { xmas: 'aero', village: 'candy', hween: 'ocean', easter: 'meadow' }, PLAINT = { 'КОЛЯДКИ!': 'УГОЩЕНИЕ!' };
 // a match keeps one theme (G.th) while the arenas change; without a theme an arena looks like itself
-const look = G => { const k = G.th || G.ar; return ARENAS[k] && !inSeason(ARENAS[k]) ? PLAIN[k] : k; };
+const look = G => { const k = G.th || (THEME[G.ar] ? G.ar : 'mech'); return ARENAS[k] && !inSeason(ARENAS[k]) ? PLAIN[k] : k; };
 const CARRYT = Object.values(SLEIGH).map(q => q[0]);
 const plainText = (G, s) => { const l = look(G); return CARRYT.includes(s) ? CARRY[l] || 'ДЕЛЬФИН С ПОДАРКАМИ!' : FEST.includes(l) ? s : PLAINT[s] || s; };
 const lites = ar => ar === 'hween' ? ['#ff8a2b', '#8dff6a', '#ff8a2b', '#c77dff', '#ffd02e'] : ar === 'easter' ? ['#ff9ecb', '#fff6a3', '#9fe8ff', '#c8a0ff', '#a5f0a0'] : LITE;

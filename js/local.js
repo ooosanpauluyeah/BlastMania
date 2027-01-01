@@ -10,8 +10,7 @@ const padLab = id => /054c|dualshock|dualsense|playstation|^wireless controller/
 const labOf = s => LABK[s.dev] || s.lab, keyb = () => LOC.seats.filter(s => s.dev !== 'pad'), lobbyOn = () => LOC.on && App.scr === 'modal' && !!$('.loclob');
 const kSeat = h => LOC.seats.find(s => s.dev === 'k' + h) || (keyb().length === 1 ? keyb()[0] : null); // one player at the keyboard may use both halves
 const locAct = (s, k, v) => { if (k === 'em') s.inp.ek = v; s.inp[k] = (s.inp[k] + 1) % 1000; };
-const LORDER = [6, 7, 11, 9, 13, 8, 12, 10, 0, 1, 2, 3, 4, 5];
-function locSkin(s, step) { const ok = LORDER.filter(i => medals() >= SKINS[i].need && !LOC.seats.some(q => q !== s && q.s === i)), n = ok.indexOf(s.s); s.s = n < 0 ? ok[0] : ok[(n + step + ok.length) % ok.length]; }
+function locSkin(s, step) { const ok = CASTI.filter(i => !LOC.seats.some(q => q !== s && q.s === i)), n = ok.indexOf(s.s); s.s = n < 0 ? ok[0] : ok[(n + step + ok.length) % ok.length]; }
 const locName = () => { LOC.seats.forEach((s, i) => { s.n = 'Игрок ' + (i + 1); s.pid = 'seat' + i; }); App.roster = LOC.seats.slice(); };
 function locJoin(dev, p) {
   if (LOC.seats.some(s => dev === 'pad' ? s.pad === p.index : s.dev === dev)) return; LOC.msg = '';
@@ -56,7 +55,7 @@ function locPads() {
 function padMove(d) { const l = [...document.querySelectorAll('#ui button')].filter(b => !b.disabled), i = l.findIndex(b => b.classList.contains('padf')), b = l[i < 0 ? 0 : (i + (d === 1 || d === 2 ? 1 : -1) + l.length) % l.length]; if (i >= 0) l[i].classList.remove('padf'); if (b) { b.classList.add('padf'); b.scrollIntoView({ block: 'nearest' }); } }
 function locShow() { LOC.shown = performance.now(); locClear(); if (!LOC.on || App.scr === 'game' || $('.loclob') || !LOC.seats.some(s => s.pad >= 0)) return; const b = $('#ui .ups button') || $('#ui .red'); if (b) b.classList.add('padf'); } // results and pause can be read and pressed from a gamepad
 const locNote = () => { const s = LOC.on && LOC.seats.find(q => q.lost); return s ? `<p class="lost" role="status">${s.n}: геймпад отключился. Подключи его снова или нажми ${s.lab[1]} на другом.</p>` : ''; };
-addEventListener('gamepadconnected', () => { if (App.scr === 'menu') busy('Геймпад подключён. Играть вместе: «Вместе за одним экраном».'); else if (lobbyOn()) locScr(); });
+addEventListener('gamepadconnected', () => { if (App.scr === 'menu') busy('Геймпад подключён. Играть вместе: «Локальный кооператив».'); else if (lobbyOn()) locScr(); });
 addEventListener('gamepaddisconnected', () => { if (lobbyOn()) setTimeout(() => lobbyOn() && locScr(), 50); });
 
 // ---------- the table: who plays and with what ----------
@@ -65,7 +64,7 @@ const DEVN = s => s.dev === 'k1' ? 'клавиатура слева' : s.dev ===
 const kb = l => l.map(k => `<kbd>${k}</kbd>`).join(' ');
 function locScr() {
   LOC.on = true; locName(); const R = LOC.seats, y = lobbyOn() ? $('#ui').scrollTop : 0, pads = padList(3), has = d => R.some(s => s.dev === d); if (App.cfg.ar !== 'random' && !fits(App.cfg.ar)) App.cfg.ar = 'random';
-  show('modal', `<section class="card pop wide loclob"><h2>Вместе за одним экраном</h2><p>Нажми свою кнопку и садись за стол. До четырёх игроков.</p>
+  show('modal', `<section class="card pop wide loclob"><h2>Локальный кооператив</h2><p>Нажми свою кнопку и садись за стол. До четырёх игроков.</p>
   <div class="joins"><button data-a="ljoin" data-v="k1" class="${has('k1') ? 'sel' : ''}"><span>${kb(['WASD', 'Пробел'])}</span><b>Клавиатура слева</b><small>${has('k1') ? 'уже за столом' : 'нажми Пробел'}</small></button><button data-a="ljoin" data-v="k2" class="${has('k2') ? 'sel' : ''}"><span>${kb(['←↑↓→', 'Enter'])}</span><b>Клавиатура справа</b><small>${has('k2') ? 'уже за столом' : 'нажми Enter'}</small></button><div class="${has('pad') ? 'sel' : ''}"><span>${pic(PADA(), 2)}</span><b>Геймпады</b><small>${pads.length ? `найдено: ${pads.length}, нажми ${padLab(pads[0].id)[1]}` : 'подключи и нажми A'}</small></div></div>
   <p class="lost" role="status">${esc(LOC.msg)}</p>
   <div class="seats loc">${[0, 1, 2, 3].map(i => { const s = R[i]; if (!s) return '<div><span class="q">+</span><small>свободно</small></div>'; const k = labOf(s); return `<div class="on s${i}">${face(s.s, 2)}<b>${s.n}</b><small>${DEVN(s)}</small><span class="lbt"><button data-a="lsk" data-v="${i}:-1" aria-label="${s.n}: прошлый герой">◀</button><button data-a="lsk" data-v="${i}:1" aria-label="${s.n}: следующий герой">▶</button><button data-a="lout" data-v="${i}" aria-label="${s.n}: выйти">✕</button></span><dl>${[['Ходить', k[0]], ['Бомба', k[1]], ['Бросок', k[2]], ['Механизм', k[3]], ['Сменить', k[4]]].map(([t, q]) => `<div><dt>${t}</dt><dd><kbd>${q}</kbd></dd></div>`).join('')}</dl></div>`; }).join('')}</div>

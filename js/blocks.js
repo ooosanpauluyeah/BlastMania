@@ -88,10 +88,10 @@ function pumpBox(P, e) { P(INK, [0, 5, 16, 10], [2, 3, 12, 13], [6, 0, 5, 4]); P
 const steelBase = P => { P(INK, [0, 14, 16, 6]); P('#8194c2', [1, 15, 14, 4]); P('#eef4ff', [1, 15, 14, 1]); P('#465684', [1, 18, 14, 1]); P('#3d4b76', [6, 16, 4, 2]); for (const x of [2, 12]) P('#2c3862', [x, 16, 2, 2]), P('#e8f0ff', [x, 16, 1, 1]); };
 const SKIND = [0, 1, 2, 3, 0, 2, 3]; // which of the four pictures a crate shows
 function tile(k, v = 0, th = TH) {
-  if (!BLK[th]) th = 'market'; if (k === D) k = H; const tnt = k === S && v === 7, w = k === H ? 0 : k === S && !tnt ? SKIND[v % 7] : k === T ? v % 7 : k === X ? v : 0;
+  if (!BLK[th]) th = 'market'; if (k === D) k = H; const tnt = k === S && v === 7, w = k === H ? v === 7 ? 7 : 0 : k === S && !tnt ? SKIND[v % 7] : k === T ? v % 7 : k === X ? v : 0;
   return memo('t' + (k === H || k === T || k === S && !tnt ? th : '') + k + (tnt ? 't' : '_' + w), 16, k === H ? 20 : 16, g => {
     const P = PP(g); if (tnt) return tntTile(g);
-    if (k === H) { BLK[th].h(P, g); steelBase(P); } else if (k === S) BLK[th].s[w](P, g); else if (k === T) tetArt(P, w, th);
+    if (k === H && w) g.drawImage(GATEA(1, th), 0, 0); else if (k === H) { BLK[th].h(P, g); steelBase(P); } else if (k === S) BLK[th].s[w](P, g); else if (k === T) tetArt(P, w, th);
     else if (k === B) { P(INK, [0, 0, 16, 16]); for (let r = 0; r < 3; r++) for (let i = -1; i < 2; i++) { const x = 1 + i * 8 + (r & 1 ? 4 : 0), a = Math.max(1, x), n = Math.min(15, x + 7) - a; if (n > 0) P(r ? '#ff7a4d' : '#ff9a63', [a, 1 + r * 5, n, 4]), P('#ffd0a8', [a, 1 + r * 5, n, 1]), P('#c4422f', [a, 4 + r * 5, n, 1]); } P('#ffc7a0', [1, 1, 5, 1], [9, 1, 5, 1]); }
     else if (k === X && v > 3) g.drawImage(doorTile(), 0, 0);
     else if (k === X) { box(g, 0, 16, '#8fa3cf', '#dbe7ff', '#56659a'); P('#56659a', [1, 13, 14, 2]); P(INK, [4, 3, 8, 8]); P('#ffd02e', [5, 4, 6, 6]); P('#fff6a3', [5, 4, 6, 1]); P(INK, [7, 5, 2, 4], [6, 6, 4, 2]); for (let i = 0; i < 3; i++) P(i < v ? '#7dffb0' : '#ff4d6d', [4 + i * 3, 12, 2, 2]); }

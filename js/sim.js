@@ -36,7 +36,7 @@ class Game {
 
   // ---------- setup ----------
   build() {
-    const { ar, md } = this, gm = this.gm, dens = { race: .97, chain: .8, boss: .3, last: .42 }[gm] || { fall: .34, shift: .3, snake: .2, carrot: .8, glass: .24, village: .34, meadow: .3, pool: .3 }[ar] || .8;
+    const { ar, md } = this, gm = this.gm, dens = { race: .97, chain: .8, boss: .3, last: .42 }[gm] || { fall: .34, shift: .3, snake: .2, carrot: .8, glass: .24, village: .34, meadow: .3, pool: .3, jump: .4, walls: .62 }[ar] || .8;
     const near = (x, y) => starts(gm).slice(0, Math.max(4, (this.np || 0) + (md === 'vs' ? this.bots : 0))).some(([a, b]) => abs(a - x) + abs(b - y) < 3), tnt = gm === 'chain' ? .42 : gm === 'race' ? .05 : [0, .03, .06, .08][this.lvl];
     for (let y = 0; y < GH; y++) for (let x = 0; x < GW; x++) {
       let k = F;
