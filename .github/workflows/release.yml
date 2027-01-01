@@ -1,0 +1,33 @@
+# Builds the offline programs and publishes them in Releases. Runs only when a version tag (v3.7) is pushed.
+name: release
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      ELECTRON: v45.8.3
+      SUMS: 29ab54f79848d9e332ea38a9c3e88e3f215cd62e81830e90b2ce14b98a75ac56
+    steps:
+      - uses: actions/checkout@v4
+      - name: Get Electron
+        run: |
+          mkdir electron && cd electron
+          base=https://github.com/electron/electron/releases/download/$ELECTRON
+          for f in SHASUMS256.txt electron-$ELECTRON-{win32-x64,linux-x64,darwin-arm64,darwin-x64}.zip; do
+            curl -sSfL --retry 3 -O "$base/$f"
+          done
+          echo "$SUMS  SHASUMS256.txt" | sha256sum -c -
+      - name: Build
+        run: |
+          python3 -m venv /tmp/py && /tmp/py/bin/pip install -q pillow
+          /tmp/py/bin/python desktop/build.py electron out
+          cd out && sha256sum BLAST-MANIA-* > SHA256.txt && cat SHA256.txt
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" out/* --verify-tag --title "BLAST MANIA ${GITHUB_REF_NAME#v}" --notes-file desktop/release.md
