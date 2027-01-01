@@ -62,4 +62,4 @@ function stageTick() {
   } else { const q = t - 5.6, hx = rd(122 - Math.max(0, q - .3) * 56); put(CHICKA(q < .4 ? 0 : 1, wk & 1), rd(28 - Math.max(0, q - .2) * 62), 16); rider(3, q < .3 ? 0 : wk, hx, 16); }
   for (const p of STAGE.p) { p.t -= dt; p.vy += 170 * dt; p.x += p.vx * dt; p.y += p.vy * dt; if (p.t > 0) px(g, p.c, p.x | 0, p.y | 0, p.s, p.s); } STAGE.p = STAGE.p.filter(p => p.t > 0);
 }
-const MICO = { school: () => tile(S, 0, 'market'), host: () => hero('milk', 2, 0), map: () => item('cup', 0), solo: () => hero('hunter', 2, 0), gearup: () => bombArt('jump', 0), help: () => GDA('spring', 0, 0) };
+const MICO = { local: () => PADA(), school: () => tile(S, 0, 'market'), host: () => hero('milk', 2, 0), map: () => item('cup', 0), solo: () => hero('hunter', 2, 0), gearup: () => bombArt('jump', 0), help: () => GDA('spring', 0, 0) };

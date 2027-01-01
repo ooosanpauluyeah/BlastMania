@@ -103,6 +103,6 @@ const crumbs = v => { // a broken thing falls apart in its own colours
   return cache[k] = Object.keys(n).sort((a, b) => n[b] - n[a]).slice(0, 5);
 };
 function legend(g, c) { // while the round counts down: what breaks here and what does not
-  const a = text('ЛОМАЕТСЯ', '#7dffb0'), b = text('НЕ ЛОМАЕТСЯ', '#ffb3cc'), w1 = Math.max(a.width, 70), w2 = Math.max(b.width, 20), W = w1 + w2 + 26, X = c - (W >> 1), Y = V.hy + V.hh - 62; px(g, '#ffffff', X - 1, Y - 1, W + 2, 44); px(g, INK, X, Y, W, 42);
+  const a = text('ЛОМАЕТСЯ', '#7dffb0'), b = text('НЕ ЛОМАЕТСЯ', '#ffb3cc'), w1 = Math.max(a.width, 70), w2 = Math.max(b.width, 20), W = w1 + w2 + 26, X = c - (W >> 1), Y = V.loc ? V.hy + 56 : V.hy + V.hh - 62; px(g, '#ffffff', X - 1, Y - 1, W + 2, 44); px(g, INK, X, Y, W, 42);
   g.drawImage(a, X + 8 + (w1 - a.width >> 1), Y + 3); g.drawImage(b, X + 18 + w1 + (w2 - b.width >> 1), Y + 3); px(g, '#565c94', X + 12 + w1, Y + 5, 1, 32); for (let i = 0; i < 4; i++) g.drawImage(tile(S, i), X + 8 + (w1 - 70 >> 1) + i * 18, Y + 21); g.drawImage(tile(H), X + 18 + w1 + (w2 - 16 >> 1), Y + 18);
 }

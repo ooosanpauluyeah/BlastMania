@@ -11,6 +11,7 @@ function hintRows(G, a) { // [button for keyboard, button for gamepad, text, usa
   return [['WASD', '✚', 'Ходить, пинать', true], ['Пробел', 'A', 'Бомба', true, 'b'], ['E', 'X', u[0], u[2], 'u'], ['Q', 'B', a.tn > 0 ? `${t.n}, есть ${a.tn}` : 'Механизмы кончились', a.tn > 0, 'q'], ['R', 'LB', 'Сменить механизм', true, 'r'], ['1–4', 'Y', 'Реакция', true, 'em'], ['H', '', 'Скрыть подсказку', true]];
 }
 function hint(G, a) {
+  if (locHint(G)) return;
   const el = HINT.el || (HINT.el = $('#hint')), show = App.scr === 'game' && !G.demo && a && HINT.on(); if (el.hidden === !!show) { el.hidden = !show; HINT.key = ''; }
   if (document.body.classList.contains('touch') && a && !G.demo && App.scr === 'game') { const g = a.hp <= 0, u = useText(G, a), t = TOOLS.find(q => q.k === a.tool) || TOOLS[0], k = [g, u[1], u[2], t.n, a.tn].join(); if (k !== HINT.tk) { HINT.tk = k; const U = $('#tu'), Q = $('#tq'); U.textContent = u[1]; U.classList.toggle('dim', g || !u[2]); Q.innerHTML = `<b>${t.n}</b><small>${a.tn > 0 ? 'есть ' + a.tn : 'пусто'}</small>`; Q.classList.toggle('dim', g || !(a.tn > 0)); } }
   const hb = $('#hb'), lost = App.scr === 'game' && !G.demo && a && !HINT.on() && !document.body.classList.contains('touch'); if (hb.hidden === !!lost) hb.hidden = !lost;
