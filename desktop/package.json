@@ -1,0 +1,7 @@
+{
+  "name": "blast-mania",
+  "productName": "BLAST MANIA",
+  "version": "3.7.0",
+  "description": "BLAST MANIA, offline",
+  "main": "main.js"
+}

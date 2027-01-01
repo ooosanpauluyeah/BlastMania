@@ -1,13 +1,14 @@
 // Screens, input, game loop
 const $ = q => document.querySelector(q), esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+const DESK = window.BMDESK || null; // the offline program for Windows, Linux and Mac: the save is a file there, and there are no online rooms
 let save = { n: '', skin: 6, bomb: 'classic', tool: 'trap', med: {}, best: {}, rec: 0, vm: 70, vs: 70, mm: 0, ms: 0, con: 0 };
 try {
-  const old = JSON.parse(localStorage.getItem('blastmania') || '{}'); if (!old.lv) for (const k of ['med', 'best']) if (old[k]) old[k] = Object.fromEntries(Object.entries(old[k]).map(([i, v]) => [i in OLDLV ? OLDLV[i] : isNaN(i) ? i : +i + 3, v])); // levels moved in 3.4, medals follow them
+  const old = JSON.parse((DESK ? DESK.load() : localStorage.getItem('blastmania')) || '{}'); if (!old.lv) for (const k of ['med', 'best']) if (old[k]) old[k] = Object.fromEntries(Object.entries(old[k]).map(([i, v]) => [i in OLDLV ? OLDLV[i] : isNaN(i) ? i : +i + 3, v])); // levels moved in 3.4, medals follow them
   if (old.mute) old.mm = old.ms = 1; delete old.mute; Object.assign(save, old, { lv: 2 });
 } catch (e) { }
 if (save.n && nick(save.n) !== save.n) save.n = '';
 const seasonLook = () => { setSeason(save.plain !== SEAR); seasonArt(); }; seasonLook(); // save.plain: the holiday this player has switched off
-const store = () => { try { localStorage.setItem('blastmania', JSON.stringify(save)); } catch (e) { } };
+const store = () => { try { const s = JSON.stringify(save); if (DESK) DESK.save(s); else localStorage.setItem('blastmania', s); } catch (e) { } };
 const pop = b => (b & 1) + (b >> 1 & 1) + (b >> 2 & 1), medals = () => Object.values(save.med).reduce((s, b) => s + pop(b), 0);
 const PID = Math.random().toString(36).slice(2, 8);
 const App = { scr: 'menu', G: null, role: 'solo', run: null, vs: null, me: -1, roster: [], cfg: { md: 'vs', th: save.th === 'random' || themeKeys().includes(save.th) ? save.th : SAR, ar: 'random', bots: 3, lim: 120, need: 3, gm: 'std', ch: 1, sz: 'auto' }, paused: false, wins: {} };
@@ -99,11 +100,12 @@ function menu() {
   show('menu', `<div class="logo"></div>${SEAR ? btn('season', `<span>${(SEA ? 'Убрать ' : 'Вернуть ') + { winter: 'новогодний', hween: 'хэллоуинский', easter: 'пасхальный' }[SEAR]} вид</span>`, 'sm ic sea', '', pic(HATS[SEAR](), 2)) : ''}${conBtn('sm sea con' + (SEAR ? '' : ' one'))}
   <section class="card hero"><div class="stage"></div><div class="who"><div class="por" aria-hidden="true"></div><div><label for="nm">Имя игрока</label><input id="nm" maxlength="${NICKMAX}" aria-describedby="nw" placeholder="Игрок" value="${esc(save.n)}" autocomplete="off"><p id="nw" role="status">${SKINS[save.skin].n}, медалей: ${medals()}</p></div></div>
   <div class="skins">${[6, 11, 12, 13, 7, 8, 9, 10, 0, 1, 2, 3, 4, 5].map(i => [SKINS[i], i]).map(([s, i]) => `<button data-a="skin" data-v="${i}" class="${i === save.skin ? 'sel' : ''}" ${medals() < s.need ? 'disabled' : ''} aria-label="${s.n}">${face(i, 2)}${medals() < s.need ? `<small>${s.need} мед.</small>` : ''}</button>`).join('')}</div>${volHTML()}</section>
-  <nav class="card go">${ibtn('host', 'Создать комнату', 'red')}<form id="jf"><input id="code" maxlength="4" placeholder="КОД" aria-label="Код комнаты" autocomplete="off" spellcheck="false" value="${esc(hashCode())}"><button class="b yel">Войти</button></form>${ibtn('local', 'За одним экраном', 'yel')}${ibtn('map', 'Забег с медалями', 'blue')}${ibtn('solo', 'Битва и режимы', 'grn')}${ibtn('school', 'Обучение', save.tut ? '' : 'yel new')}<div class="two">${ibtn('gearup', 'Снаряжение', '')}${ibtn('help', 'Помощь', '')}</div><p id="msg" role="status">${esc(App.msg || '')}</p></nav><p class="ver">Версия 3.7${SEA === 'hween' ? ', весёлого Хэллоуина!' : SEA === 'easter' ? ', светлой Пасхи!' : SEASON && (d => d.getMonth() === 11 && d.getDate() > 19 || d.getMonth() === 0 && d.getDate() < 15)(new Date()) ? ', с Новым годом!' : ''}</p>`);
+  <nav class="card go">${DESK ? '' : `${ibtn('host', 'Создать комнату', 'red')}<form id="jf"><input id="code" maxlength="4" placeholder="КОД" aria-label="Код комнаты" autocomplete="off" spellcheck="false" value="${esc(hashCode())}"><button class="b yel">Войти</button></form>`}${ibtn('local', 'За одним экраном', DESK ? 'red' : 'yel')}${ibtn('map', 'Забег с медалями', 'blue')}${ibtn('solo', 'Битва и режимы', 'grn')}${ibtn('school', 'Обучение', save.tut ? '' : 'yel new')}<div class="two">${ibtn('gearup', 'Снаряжение', '')}${ibtn('help', 'Помощь', '')}</div>${DESK ? `<div class="two">${btn('saves', 'Мои сохранения')}${btn('quit', 'Выход')}</div>` : ''}<p id="msg" role="status">${esc(App.msg || '')}</p></nav><p class="ver">Версия 3.7${DESK ? ', офлайн' : ''}${SEA === 'hween' ? ', весёлого Хэллоуина!' : SEA === 'easter' ? ', светлой Пасхи!' : SEASON && (d => d.getMonth() === 11 && d.getDate() > 19 || d.getMonth() === 0 && d.getDate() < 15)(new Date()) ? ', с Новым годом!' : ''}</p>`);
   if (!still) { LOGO.t0 = STAGE.t0 = V.t; LOGO.hue = 0; LOGO.p = []; STAGE.n = rnd(8); } App.msg = ''; drawLogo(); stageInit(); porInit();
   const nmsg = $('#nw').textContent;
   $('#nm').oninput = e => { const v = e.target.value, bad = nickBad(v); save.n = bad ? '' : nickTidy(v); store(); e.target.classList.toggle('bad', !!bad); $('#nw').classList.toggle('bad', !!bad); $('#nw').textContent = bad === 'link' ? 'Ссылки и контакты в имени нельзя' : bad ? 'Рекламу в имени нельзя' : nmsg; };
   $('#nm').onchange = e => { if (!nickBad(e.target.value)) e.target.value = save.n; };
+  if (DESK) return;
   $('#code').oninput = e => { e.target.value = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''); };
   $('#jf').onsubmit = e => { e.preventDefault(); Snd.start(); join($('#code').value); };
 }
@@ -163,6 +165,7 @@ const ACT = {
   season: () => { save.plain = SEA ? SEAR : ''; store(); seasonLook(); if (App.cfg.ar !== 'random' && !ARKEYS.includes(App.cfg.ar)) App.cfg.ar = 'random'; if (App.cfg.th !== 'random') App.cfg.th = lookTh(save.th); menu(); },
   skin: v => { save.skin = +v; store(); menu(); }, bomb: v => { save.bomb = v; store(); gearScr(); }, tool: v => { save.tool = v; store(); gearScr(); },
   cfg: v => { const [k, x] = v.split(':'); App.cfg[k] = isNaN(+x) ? x : +x; if (k === 'th') { save.th = x; store(); } if (k === 'gm') { App.cfg.need = GMODES[x].need; if (App.cfg.ar !== 'random' && !(MODEAR[x] || ARKEYS).includes(App.cfg.ar)) App.cfg.ar = 'random'; } if (App.cfg.ar !== 'random' && !fits(App.cfg.ar)) App.cfg.ar = 'random'; const y = $('#ui').scrollTop; if (online()) { lobby(); pushLobby(); } else if (LOC.on) locScr(); else soloScr(); $('#ui').scrollTop = y; },
+  saves: () => DESK.folder(), quit: () => DESK.quit(),
   local: locOpen, ljoin: v => locJoin(v), lout: v => locLeave(LOC.seats[+v]), lsk: v => { const [i, d] = v.split(':').map(Number); locSkin(LOC.seats[i], d); locScr(); }, lgo: locStart,
   go: v => { App.role = 'solo'; App.roster = [myInfo()]; startRun(+v, []); }, retry: () => startRun(App.run.li, App.run.up, 0), up: k => { App.run.up.push(k); const s = {}; App.G.hud && App.G.hud.forEach(a => s[a.slot] = a.sc); App.run.sc = s; startRun(App.run.li + 1, App.run.up, 1); },
   startvs: () => { App.role = 'solo'; App.roster = [myInfo()]; again(); startVs(); }, startnet: () => { again(); if (App.cfg.md === 'run') startRun(0, []); else startVs(); },
