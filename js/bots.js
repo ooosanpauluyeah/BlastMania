@@ -37,7 +37,7 @@ function canFlee(G, a) { // would I survive my own bomb here?
 function botThink(G, a, dt) {
   if (a.fz > 0) { a.mv = 0; return; }
   if (a.flee > 0) a.flee -= dt;
-  const cx = rd(a.x), cy = rd(a.y), cen = abs(a.x - cx) + abs(a.y - cy) < .06;
+  const cx = rd(a.x), cy = rd(a.y), cen = abs(a.x - cx) + abs(a.y - cy) < .09;
   a.wt -= dt;
   const nextBad = a.nx !== undefined && (G.blocked(a, a.nx, a.ny) && (a.nx !== cx || a.ny !== cy));
   if (a.nx === undefined || nextBad || (cen && a.nx === cx && a.ny === cy && a.wt <= 0)) {

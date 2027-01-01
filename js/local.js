@@ -83,7 +83,7 @@ function locMarks(G, g) { // a numbered tag over every hero, and his keys during
   for (const a of G.a) { if (a.bot || a.left || !(a.hp > 0 || a.gw)) continue; const s = LOC.seats[a.slot], m = V.mk[a.slot]; if (!s) continue; const X = a.hp > 0 && m ? m[0] : rd(a.rx * 16) - 1, Y = a.hp > 0 && m ? m[1] : rd(a.ry * 16) - 12, up = V.calm || G.t > 3 ? 0 : rd(abs(Math.sin(V.t * 6)) * 3), y = Math.max(24 - V.oy, Y - 14 - up - hotUp(G, a) - (['adam', 'ray', 'vega'].includes(heroKey(a)) ? 5 : 0) - (V.emo[a.slot] ? 14 : 0)); g.drawImage(TAGA(a.slot), X + 3, y); if (G.cd > 0 && G.cd < 90) { const im = s.dev === 'pad' ? PADA() : WALKA(s.dev), up2 = a.ry > GH / 2; g.drawImage(im, Math.max(2, Math.min(GW * 16 - 2 - im.width, X + 9 - (im.width >> 1))), up2 ? y - im.height - 2 : Y + 27); } }
 }
 function locRows(G, a, s, n) {
-  const k = labOf(s), t = a && TOOLS.find(q => q.k === a.tool) || TOOLS[0]; if (!a || a.hp <= 0) return a && a.gw && !a.left ? [[k[0], 'Кататься', 1], [k[1], 'Кинуть бомбу', !(a.gc > 0), 'b']] : [['', 'Выбыл до конца раунда', 1]];
+  const k = labOf(s), t = a && TOOLS.find(q => q.k === a.tool) || TOOLS[0]; if (!a || a.hp <= 0) return a && a.gw && !a.left ? [[k[0], 'Кататься', 1], [k[1], 'Кинуть бомбу', !(a.gc > 0), 'b']] : [['', a && !a.left && !a.out && G.respawns() ? 'Сейчас вернёшься' : 'Выбыл до конца раунда', 1]];
   const u = useText(G, a), r = [[k[0], 'Ходить, пинать', 1], [k[1], 'Бомба', 1, 'b'], [k[2], a.br > 0 && u[1] === 'Кирпич' ? 'Кирпич, ' + a.br : u[1], u[2], 'u'], [k[3], a.tn > 0 ? `${t.n}, ${a.tn}` : 'Пусто', a.tn > 0, 'q'], [k[4], 'Сменить', 1, 'r']]; if (n < 3) r.push([k[5], 'Реакция', 1, 'em']); return r;
 }
 function locHint(G) { // one card of keys for every player, in his colour, on his side of the screen

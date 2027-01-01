@@ -6,7 +6,7 @@ function useText(G, a) { // what E would do right now, in the same order as Game
   if (p && (!b || p === 'hippo')) return [a.mc > 0 ? 'Трюк готовится' : 'Трюк: ' + PETS[p].n, 'Трюк', !(a.mc > 0)]; if (b) return ['Бросить бомбу', 'Бросок', true]; if (a.br > 0) return [`Кирпич, есть ${a.br}`, 'Кирпич', true]; return ['Бросить бомбу рядом', 'Бросок', false];
 }
 function hintRows(G, a) { // [button for keyboard, button for gamepad, text, usable now, input counter]
-  if (a.hp <= 0) return a.gw ? [['WASD', '✚', 'Кататься по краю', true], ['Пробел', 'A', 'Кинуть бомбу и вернуться', !(a.gc > 0), 'b']] : [];
+  if (a.hp <= 0) return a.gw ? [['WASD', '✚', 'Кататься по краю', true], ['Пробел', 'A', G.pnt || G.gm === 'hot' ? 'Кинуть бомбу' : 'Кинуть бомбу и вернуться', !(a.gc > 0), 'b']] : [];
   const u = useText(G, a), t = TOOLS.find(q => q.k === a.tool) || TOOLS[0];
   return [['WASD', '✚', 'Ходить, пинать', true], ['Пробел', 'A', 'Бомба', true, 'b'], ['E', 'X', u[0], u[2], 'u'], ['Q', 'B', a.tn > 0 ? `${t.n}, есть ${a.tn}` : 'Механизмы кончились', a.tn > 0, 'q'], ['R', 'LB', 'Сменить механизм', true, 'r'], ['1–4', 'Y', 'Реакция', true, 'em'], ['H', '', 'Скрыть подсказку', true]];
 }
