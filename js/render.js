@@ -4,7 +4,7 @@ const TS = 16;
 function resize() {
   const d = devicePixelRatio || 1, W = innerWidth * d, Hh = innerHeight * d, tb = document.body.classList.contains('touch') && !V.loc, touch = tb && innerHeight > innerWidth, pw = GW * TS, ph = GH * TS;
   const s0 = Math.max(1, Math.floor(Math.min(W / 244, Hh / 236))), sf = Math.floor(Math.min(W / (pw + 4), Hh / (ph + 26))); V.sz = SZ;
-  V.cam = SZ !== 's' && !V.loc && sf * TS / d < 20; V.s = SZ === 's' || V.cam ? s0 : Math.max(1, Math.min(s0, sf)); V.side = (innerWidth - pw * V.s / d) / 2; const low = V.loc && V.side < 120; // several players on one screen always see the whole arena; a big arena is shown whole while its cells stay readable, otherwise the camera follows the player
+  V.pv = !!(App.G && App.G.pv); V.cam = SZ !== 's' && !V.loc && !V.pv && sf * TS / d < 20; V.s = SZ === 's' || V.cam ? s0 : Math.max(1, Math.min(s0, sf)); V.side = (innerWidth - pw * V.s / d) / 2; const low = V.loc && V.side < 120; // several players on one screen always see the whole arena; a big arena is shown whole while its cells stay readable, otherwise the camera follows the player
   V.w = Math.ceil(W / V.s); V.h = Math.ceil(Hh / V.s);
   V.c.width = V.w; V.c.height = V.h; V.c.style.width = V.w * V.s / d + 'px'; V.c.style.height = V.h * V.s / d + 'px'; V.g.imageSmoothingEnabled = false;
   const free = V.h - 26 - ph, vh = V.h - 46 - (!tb && HINT.on() ? Math.ceil(HINT.space() * d / V.s) : 0) - (touch ? Math.ceil(216 * d / V.s) : 0); V.ox = (V.w - pw) >> 1; V.oy = 26 + (touch || low ? Math.min(6, Math.max(0, free)) : Math.max(0, free >> 1)); V.below = V.h - V.oy - ph >= 20; V.key = '';
@@ -120,7 +120,7 @@ function flame(g, x, y, s, k, sz = 1) {
 function shoppersOut(G, g, dt, sx, sy) { if (V.ox < 60 || ['ocean', 'station'].includes(look(G))) return; g.setTransform(1, 0, 0, 1, 0, 0); shoppers(G, g, dt); g.setTransform(1, 0, 0, 1, V.ox + sx, V.oy + sy); }
 function draw(G, dt, me) {
   const ar = TH = look(G);
-  if (V.sz !== SZ) resize(); V.me = me; const g = V.g; V.t += dt; eatFx(G); camera(G, me, dt);
+  if (V.sz !== SZ || V.pv !== !!G.pv) resize(); V.me = me; const g = V.g; V.t += dt; eatFx(G); camera(G, me, dt);
   const key = ar + G.ar + G.uid % 4 + V.w + 'x' + V.h + fontOK; if (V.key !== key) { V.bg = bakeBG(G); V.key = key; }
   V.shake = Math.max(0, V.shake - dt * 22); const sx = V.calm ? 0 : rd(rnds(V.shake)), sy = V.calm ? 0 : rd(rnds(V.shake)), th = THEME[ar];
   g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(V.bg, V.ox - V.bx, V.oy - V.by); g.setTransform(1, 0, 0, 1, V.ox + sx, V.oy + sy); if (sx || sy) g.drawImage(V.bg, V.bx, V.by, GW * TS, GH * TS, 0, 0, GW * TS, GH * TS);

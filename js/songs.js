@@ -33,7 +33,6 @@ const SONGS = {
   cocoa: { bpm: 108, l1: 'organ', l2: 'brass', bs: 'walk', dr: 'funk', ar: 'stab', ch: 'Gm7 C7 Fmaj7 Dm7 Gm7 C7 Fmaj7 D7 Bbmaj7 Am7 Gm7 C7 Am7 D7 Gm7 C7',
     ld: 'bb4:3 d5:3 f5:2 a5:4 g5:4|e5:3 g5:3 bb5:2 a5:4 g5:4|a5:6 c6:2 e5:4 c5:4|f5:3 a5:3 d6:2 c6:4 a5:4|bb5:3 a5:1 g5:4 f5:4 d5:4|e5:2 g5:2 bb5:2 d6:2 c6:8|a5:2 c6:2 e6:4 c6:4 a5:4|f#5:3 a5:3 c6:2 eb6:4 d6:4|d6:6 bb5:2 f5:4 a5:4|c6:6 a5:2 e5:4 g5:4|bb5:4 g5:4 d5:4 f5:4|e5:3 g5:3 bb5:2 c6:8|c6:3 e6:3 d6:2 c6:4 a5:4|f#5:3 a5:3 d6:2 c6:4 a5:4|g5:4 bb5:4 d6:4 f6:4|e6:4 c6:4 g5:4 -:4' }
 };
-const TUNEOF = { station: 'orbit', menu: 'jungle', aero: 'aqua', ocean: 'aqua', meadow: 'sky', pool: 'sky', candy: 'candy', choc: 'cocoa', fall: 'tetris', shift: 'tetris', carrot: 'garden', snake: 'groove', mech: 'groove', field: 'groove', xmas: 'bells', village: 'bells', glass: 'crystal', cave: 'crystal', hween: 'spook', easter: 'garden', boss: 'boss', market: 'market' };
 // r root, 5 fifth, 8 octave, 7 seventh below the octave, l low fifth
 const BASSES = { pop: 'r..r..8.r..r5.8.', walk: 'r...5...8...5.l.', drive: 'r.8.r.8.r.8.r.88', funk: 'r..r8..r..5.r.78', deep: 'r.......r..5..8.', creep: 'r...r...l...r.5.', boss: 'r.rr.rr.r.rr8.7.' };
 const DRUMS = { // k kick, s snare, h hat, o open hat, c clap, t tom, x shaker, b sleigh bells, w wood block

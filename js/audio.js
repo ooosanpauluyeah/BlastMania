@@ -59,10 +59,10 @@ const Snd = {
     const D = DRUMS[S.dr], fill = bar % 8 === 7 && st > 9; for (const k in D) if (D[k][st] === 'x' && !(brk && k !== 'k' && k !== 'x' && k !== 'b') && !(calm && k === 'x') && !(fill && k !== 'k' && k !== 'b')) this.drum(k, t, K * (st % 4 ? .8 : 1)); if (fill && !brk) this.drum(st % 2 ? 's' : 't', t, K * (.5 + (st - 9) * .07)); if (pos === 0 && lp) this.drum('o', t, 1.6 * K); if (o.hot && st % 2) this.drum('h', t, .9);
   },
   music() { // schedules a little ahead of time
-    if (!this.c || !this.mon) return; const now = this.c.currentTime, k = TUNEOF[this.tune] || 'market', S = readSong(k), hot = this.mode === 'hot'; if (this.next < now) this.next = now + .05;
-    if (k !== this.sk) { const old = this.sg; old.gain.setTargetAtTime(0, now, .12); setTimeout(() => old.disconnect(), 1500); this.sg = this.c.createGain(); this.sg.connect(this.mu); this.sk = k; this.step = 0; this.next = now + .12; }
+    if (!this.c || !this.mon) return; const now = this.c.currentTime, k = this.song(), S = readSong(k), hot = this.mode === 'hot'; if (this.next < now) this.next = now + .05;
+    if (k !== this.sk) { const old = this.sg; old.gain.setTargetAtTime(0, now, .12); setTimeout(() => old.disconnect(), 1500); this.sg = this.c.createGain(); this.sg.connect(this.mu); this.sk = k; this.step = 0; this.next = now + .12; trackDraw(); }
     const d = 60 / S.bpm / 4 / (hot ? S.brk ? 1.05 : 1.13 : 1); this.dly.delayTime.value = Math.min(.9, d * 3);
-    while (this.next < now + .22) { this[S.brk ? 'barDnb' : 'bar16'](S, this.step, this.next, d, { loop: this.step / (S.bars * 16) | 0, hot, up: hot ? 2 : 0, menu: this.mode === 'menu' }); this.step++; this.next += d; }
+    while (this.next < now + .22) { this[S.brk ? 'barDnb' : 'bar16'](S, this.step, this.next, d, { loop: this.step / (S.bars * 16) | 0, hot, up: hot ? 2 : 0, menu: this.mode === 'menu' }); this.step++; this.next += d; } this.passed(S);
   },
   jingle(k, at = this.c.currentTime + .02) { const J = JINGLES[k], d = 60 / J.bpm / 4; let end = 0; for (const [i, n, s, l, v] of J.n) { this.play(i, midi(n), at + s * d, l * d, v * 1.25, this.jb, i === 'strings' ? -.2 : 0, .3); end = Math.max(end, s + l); } for (const q in J.d) for (const s of J.d[q]) this.drum(q, at + s * d, 1.1, this.jb); const g = this.mu.gain; g.cancelScheduledValues(at); g.setTargetAtTime(k === 'win' || k === 'lose' ? .04 : .25, at, .04); g.setTargetAtTime(.6, at + end * d, .35); return end * d; },
   // ---------- sound effects ----------

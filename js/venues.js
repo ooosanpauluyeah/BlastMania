@@ -37,7 +37,6 @@ Object.assign(SKIN, {
   walls: { sn: ['#35d0ee', '#c9fbff', '#1688b0', '#ff5fb0', '#ffd0e8', '#b82c78'], sm: 'cube', dr: 'weight', gl: ['#cfc4ff', '#ddd5ff', '#f8f5ff', '#9a88e8', '#3a2490'], hole: ['#140c3c', '#21165c', '#0b0626', '#ff5fb0'], st: ['#7a3cf0', '#c8a5ff', '#4a1fa8', '#35d0ee'], bl: ['#2c2370', '#6a52d8', '#1a1446', '#ff5fb0'], rl: ['#ff5fb0', '#35d0ee', '#ffd02e'], ct: ['#ff5fb0', '#5a3fd0', '#2c2370', '#1a1446', '#35d0ee', '#ffd02e', '#8dff6a'], gh: ['#d8c8ff', '#9a80e8', '#35d0ee'], bd: ['#a898e8', '#cfc4ff', '#7a68c8', '#ff5fb0', '#ffd0e8', '#b82c78'], cr: ['#ffd02e', '#fff6a3', '#d18c0c', '#35d0ee', '#c9fbff'], tm: 'win' },
   jump: { sn: ['#ff4d6d', '#ffb9c6', '#b81b3c', '#fff6ea', '#ffffff', '#e6d3b8'], sm: 'sugar', dr: 'melon', gl: ['#ffe0a8', '#ffeac2', '#fffae8', '#e8b050', '#a8481a'], st: ['#3d8bff', '#a9d0ff', '#2358b8', '#ffffff'], bl: ['#c42c4c', '#ff8a98', '#8a1830', '#ffe23d'], rl: ['#ff4d6d', '#ffd02e', '#3d8bff'], ct: ['#ffd02e', '#ff4d6d', '#b81b3c', '#3a3f6b', '#fff3c8', '#3d8bff', '#40cf5e'], gh: ['#fff6ea', '#e6c9b0', '#ff4d6d'], bd: ['#e8cc94', '#fbe8c0', '#c8a460', '#ff4d6d', '#ffb9c6', '#b81b3c'], cr: ['#ff8a2b', '#ffd98a', '#c4530f', '#40cf5e', '#abf5a8'], tm: 'zig' }
 });
-Object.assign(TUNEOF, { train: 'groove', walls: 'tetris', jump: 'candy', ports: 'orbit', dark: 'spook' });
 
 // ---------- rules ----------
 const TRAINL = 8, TRAINV = 9; // cells from nose to tail, cells a second
