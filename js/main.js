@@ -165,14 +165,14 @@ const ACT = {
   season: () => { save.plain = SEA ? SEAR : ''; store(); seasonLook(); if (App.cfg.ar !== 'random' && !ARKEYS.includes(App.cfg.ar)) App.cfg.ar = 'random'; if (App.cfg.th !== 'random') App.cfg.th = lookTh(save.th); menu(); },
   skin: v => { save.skin = +v; store(); menu(); }, bomb: v => { save.bomb = v; store(); gearScr(); }, tool: v => { save.tool = v; store(); gearScr(); },
   cfg: v => { const [k, x] = v.split(':'); App.cfg[k] = isNaN(+x) ? x : +x; if (k === 'th') { save.th = x; store(); } if (k === 'gm') { App.cfg.need = GMODES[x].need; if (App.cfg.ar !== 'random' && !(MODEAR[x] || ARKEYS).includes(App.cfg.ar)) App.cfg.ar = 'random'; } if (App.cfg.ar !== 'random' && !fits(App.cfg.ar)) App.cfg.ar = 'random'; const y = $('#ui').scrollTop; if (online()) { lobby(); pushLobby(); } else if (LOC.on) locScr(); else soloScr(); $('#ui').scrollTop = y; },
-  saves: () => DESK.folder(), full: () => DESK.full(), quit: () => DESK.quit(),
+  saves: () => DESK.folder(), quit: () => DESK.quit(),
   local: locOpen, ljoin: v => locJoin(v), lout: v => locLeave(LOC.seats[+v]), lsk: v => { const [i, d] = v.split(':').map(Number); locSkin(LOC.seats[i], d); locScr(); }, lgo: locStart,
   go: v => { App.role = 'solo'; App.roster = [myInfo()]; startRun(+v, []); }, retry: () => startRun(App.run.li, App.run.up, 0), up: k => { App.run.up.push(k); const s = {}; App.G.hud && App.G.hud.forEach(a => s[a.slot] = a.sc); App.run.sc = s; startRun(App.run.li + 1, App.run.up, 1); },
   startvs: () => { App.role = 'solo'; App.roster = [myInfo()]; again(); startVs(); }, startnet: () => { again(); if (App.cfg.md === 'run') startRun(0, []); else startVs(); },
   tolobby: () => { demo(); App.G.off = 1; if (LOC.on) return locOpen(); lobby(); pushLobby(); }, host, resume: () => { App.paused = false; show('game'); }, snd: v => { save[v] = +!save[v]; const k = v === 'mm' ? 'vm' : 'vs'; if (!save[v] && !save[k]) save[k] = 50; store(); Snd.vol(save); volDraw(); if (v === 'ms') Snd.fx('pick'); }, school,
   con: () => { save.con = save.con ? 0 : 1; store(); if (App.scr === 'pause') { App.scr = 'game'; pause(); } else menu(); },
   hints: () => { hintSwitch(); App.scr = 'game'; pause(); },
-  full: () => { (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => { }); },
+  full: () => { if (DESK) return DESK.full(); (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => { }); },
   copy: (v, e) => { const t = ['peer', 'ws'].includes(Net.kind()) ? location.href.split('#')[0] + '#' + Net.code : Net.code; (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => e.textContent = 'Скопировано', () => e.textContent = t); }
 };
 
