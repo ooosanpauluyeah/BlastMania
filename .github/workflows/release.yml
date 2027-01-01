@@ -76,27 +76,28 @@ jobs:
 
   mac:
     needs: build
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - { os: macos-15, kind: apple-silicon }
-          - { os: macos-15-intel, kind: intel }
-    runs-on: ${{ matrix.os }}
+    runs-on: macos-15-intel
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
         with: { name: built, path: out }
-      - name: Pack, install and play
+      - name: Pack both, install and play
         run: |
-          mkdir dmg; zip=$(ls out/*-mac-${{ matrix.kind }}.zip); dmg=dmg/$(basename "$zip" .zip).dmg
-          sh desktop/mac.sh "$zip" "$dmg"
-          hdiutil attach -quiet -nobrowse -mountpoint /tmp/bm "$dmg"; cp -R "/tmp/bm/BLAST MANIA.app" /Applications/; hdiutil detach -quiet /tmp/bm
-          codesign --verify --deep --strict "/Applications/BLAST MANIA.app" && echo "::notice::mac ${{ matrix.kind }} $(uname -m) signature is whole"
-          python3 desktop/check.py "/Applications/BLAST MANIA.app/Contents/MacOS/Electron" "$HOME/Library/Application Support/BLAST MANIA"
+          mkdir dmg; for zip in out/*-mac-*.zip; do sh desktop/mac.sh "$zip" "dmg/$(basename "$zip" .zip).dmg"; done
+          sh desktop/mac-check.sh dmg/*-mac-intel.dmg
       - uses: actions/upload-artifact@v7
-        with: { name: 'mac-${{ matrix.kind }}', path: dmg/, compression-level: 0, retention-days: 3 }
+        with: { name: mac, path: dmg/, compression-level: 0, retention-days: 3 }
+
+  apple-silicon: # these machines can be busy for a long time, so the release does not wait for them
+    needs: mac
+    runs-on: macos-15
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with: { name: mac, path: dmg }
+      - run: sh desktop/mac-check.sh dmg/*-mac-apple-silicon.dmg
 
   publish:
     needs: [linux, windows, mac]
