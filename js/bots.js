@@ -56,6 +56,7 @@ function botPlan(G, a, cx, cy) {
     if (best < 0) for (const c of r.q) if (best < 0 || dang[c] > dang[best]) best = c;
     go(best); return;
   }
+  if (a.slot >= 0 && botMode(G, a, cx, cy, dang, r, go)) return;
   const foes = G.a.filter(h => h.hp > 0 && h.star !== 1 && h.tm !== a.tm || (G.demo && h !== a && h.hp > 0));
   const bait = G.gd.find(g => g.k === 'decoy' && abs(g.x - cx) + abs(g.y - cy) < 9) || G.b.find(b => b.k === 'lure' && !b.fl && abs(b.x - cx) + abs(b.y - cy) < 9);
   const near = bait || (G.sm.length && G.smokeAt(cx, cy) ? undefined : foes.filter(f => !G.sm.length || !G.smokeAt(rd(f.x), rd(f.y))).sort((p, q) => abs(p.x - cx) + abs(p.y - cy) - abs(q.x - cx) - abs(q.y - cy))[0]);

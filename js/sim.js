@@ -36,7 +36,7 @@ class Game {
 
   // ---------- setup ----------
   build() {
-    const { ar, md } = this, gm = this.gm, dens = { race: .97, chain: .8, boss: .3, last: .42 }[gm] || { fall: .34, shift: .3, snake: .2, carrot: .8, glass: .24, village: .34, meadow: .3, pool: .3, jump: .4, walls: .62 }[ar] || .8;
+    const { ar, md } = this, gm = this.gm, dens = { race: .97, chain: .8, boss: .3, last: .42, paint: .42, hot: .16 }[gm] || { fall: .34, shift: .3, snake: .2, carrot: .8, glass: .24, village: .34, meadow: .3, pool: .3, jump: .4, walls: .62 }[ar] || .8;
     const near = (x, y) => starts(gm).slice(0, Math.max(4, (this.np || 0) + (md === 'vs' ? this.bots : 0))).some(([a, b]) => abs(a - x) + abs(b - y) < 3), tnt = gm === 'chain' ? .42 : gm === 'race' ? .05 : [0, .03, .06, .08][this.lvl];
     for (let y = 0; y < GH; y++) for (let x = 0; x < GW; x++) {
       let k = F;
@@ -256,13 +256,13 @@ class Game {
       if (c === S && this.v0 === 7) this.b.push({ id: this.seq++, x, y, o: q.o, po: -1, t: .13, r: 2, k: 'classic', vx: 0, vy: 0, root: q.root });
       if (c === S && this.gm === 'treasure' && Math.random() < .4) this.dropItem(x, y, 'gem');
       if (c === B && own) this.b.push({ id: this.seq++, x, y, o: own, po: -1, t: .1, r: 1, k: 'classic', vx: 0, vy: 0, root: q.root });
-      if (this.md === 'tut') { if (x === 11 && y === 1) this.dropItem(x, y, 'fire'); } else if (c !== B && this.v0 !== 7 && Math.random() < (this.gm === 'treasure' || this.gm === 'chain' ? .15 : digs(this.ar) ? .3 : .42)) this.dropItem(x, y);
+      if (this.md === 'tut') { if (x === 11 && y === 1) this.dropItem(x, y, 'fire'); } else if (c !== B && this.v0 !== 7 && Math.random() < (this.gm === 'treasure' || this.gm === 'chain' || PARTY(this.gm) ? .15 : digs(this.ar) ? .3 : .42)) this.dropItem(x, y);
       if (c === S && (this.ar === 'carrot' || this.lv && this.lv.g[0] === 'box')) this.regrow.push([x, y, this.t + 12]);
     } else if (c === F && this.it.some(i => i.x === x && i.y === y && i.k === 'egg' && i.t > .6)) { this.it = this.it.filter(i => i.x !== x || i.y !== y); this.emit('txt', x, y, 'ЯИЧНИЦА!', 'o'); this.emit('grow', x, y); }
     else if (c === F) this.it = this.it.filter(i => !(i.x === x && i.y === y && i.t > .6 && i.k !== 'cup' && i.k !== 'gem'));
     this.gd = this.gd.filter(g => g.x !== x || g.y !== y || g.o < 0);
     if (this.ar === 'glass' && c === F && Math.random() < .6) this.crack(x, y);
-    this.f.push({ x, y, s, t: q.life, o: q.o, k: q.k, root: q.root });
+    this.f.push({ x, y, s, t: q.life, o: q.o, k: q.k, root: q.root, from: q.from });
     for (const b of this.b) if (!b.fl && rd(b.x) === x && rd(b.y) === y && b.t > .1) { b.t = .1; b.root = q.root; if (this.by(q.o) && !this.by(q.o).bot) b.o = q.o; }
     const ct = this.cartAt(x, y); if (ct && ct.k === 3) { this.ct.splice(this.ct.indexOf(ct), 1); this.emit('melt', x, y); } else if (ct && ct.k === 1) { this.ct.splice(this.ct.indexOf(ct), 1); this.emit('brk', x, y, ct.c, ct.v); if (Math.random() < .5) this.dropItem(x, y); } else if (ct && !ct.vx && !ct.vy && q.from) { const dx = sgn(x - rd(q.from.x)), dy = dx ? 0 : sgn(y - rd(q.from.y)); if ((dx || dy) && !this.at(x + dx, y + dy)) { ct.vx = dx * 8; ct.vy = dy * 8; ct.o = q.o; ct.rem = 8; } }
     this.tr = this.tr.filter(t => t.x !== x || t.y !== y);

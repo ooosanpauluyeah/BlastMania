@@ -33,7 +33,7 @@ const SLEDA = f => memo('sled' + f, 78, 30, g => { // faces right: Ded Moroz, th
 });
 const HATA = () => memo('hat', 12, 9, g => { const P = PP(g); P('#ff3d5e', [3, 2, 6, 4], [6, 1, 4, 2]); P('#fff', [1, 5, 10, 2], [9, 2, 2, 2]); outline(g, 12, 9); });
 function tntTile(g) { const P = PP(g); P(INK, [0, 1, 16, 15]); P('#ff3d3d', [1, 2, 14, 13]); P('#ff9a8f', [1, 2, 14, 1], [1, 2, 1, 13]); P('#b31c2a', [14, 3, 1, 12], [1, 14, 14, 1], [5, 2, 1, 4], [10, 2, 1, 4], [5, 12, 1, 3], [10, 12, 1, 3]); P('#fff', [1, 6, 14, 6]); P(INK, [2, 7, 3, 1], [3, 7, 1, 4], [6, 7, 1, 4], [9, 7, 1, 4], [7, 8, 1, 1], [8, 9, 1, 1], [11, 7, 3, 1], [12, 7, 1, 4]); P('#ffd02e', [7, 0, 2, 1]); }
-const MODEICO = k => memo('mico' + k, 18, 18, g => {
+let MODEICO = k => memo('mico' + k, 18, 18, g => {
   if (k === 'soccer') g.drawImage(BALLA(0), 0, 0); if (k === 'std') g.drawImage(bombArt('classic', 0), 0, 0); if (k === 'treasure') g.drawImage(item('gem', 0), 1, 1); if (k === 'race') g.drawImage(item('cup', 0), 1, 1);
   if (k === 'chain') g.drawImage(tile(S, 7), 1, 1); if (k === 'boss') g.drawImage(hero('hunter', 2, 0, 1), 0, -1); if (k === 'last') { g.drawImage(tile(D, 0), 1, 1); px(g, '#fff', 6, 6, 6, 6); px(g, '#ff2d55', 7, 7, 4, 4); }
 });

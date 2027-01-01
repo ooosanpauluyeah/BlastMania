@@ -63,7 +63,7 @@ Object.assign(Game.prototype, {
       if (g.k === 'decoy' && g.t > 18) { g.done = 1; this.emit('brk', g.x, g.y, B); }
       if (g.k === 'btn' && !(g.cd > 0) && (near || b || c)) {
         g.cd = 14; const who = near && !near.bot ? near : this.by((b && b.o) || (c && c.o)), r = this.gm === 'chain' ? .9 : Math.random(); this.emit('snap', g.x, g.y); if (who && !who.bot) this.award(who, near ? 40 : 150, near ? 'ЩЁЛК!' : 'ГЕНИЙ АРЕНЫ', g.x, g.y, 'c');
-        if (r < .3) { this.party = 4.5; this.emit('banner', 0, 0, 'ТАНЦУЮТ ВСЕ!'); this.emit('party'); }
+        if (r < .3 && !PARTY(this.gm)) { this.party = 4.5; this.emit('banner', 0, 0, 'ТАНЦУЮТ ВСЕ!'); this.emit('party'); }
         else if (r < .65) { this.emit('banner', 0, 0, 'ПРИЗЫ!'); for (let i = 0; i < 5; i++) { const q = this.safeCell(); if (q) this.dropItem(q[0], q[1]); } }
         else { this.emit('banner', 0, 0, 'ВСЕ БОМБЫ В ПОЛЁТ!'); for (let i = 0; i < 4; i++) this.rainBomb(); for (const q of this.b) if (!q.fl && !q.st) this.fly(q, rnd(4), 3); }
       }

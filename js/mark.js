@@ -17,7 +17,7 @@ function feet(g, X, Y, t, green, seat) { // corner marks on the floor around you
   const o = V.calm ? 0 : (t * 3 | 0) & 1, c = seat || (green ? RIMO : '#fff'); for (const [s, q] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { const x = X + 9 + s * (10 + o), y = Y + 17 + q * (6 + o); px(g, INK, x - (s > 0 ? 4 : 1), y - 1, 6, 3); px(g, INK, x - 1, y - (q > 0 ? 4 : 1), 3, 6); px(g, c, x - (s > 0 ? 3 : 0), y, 4, 1); px(g, c, x, y - (q > 0 ? 3 : 0), 1, 4); }
 }
 function youMark(G, g) { // drawn last, so nothing hides it
-  const a = V.me; if (!a || G.demo || a.hp <= 0 || G.over || V.myx === undefined) return; const im = ARROWA(save.con), t = V.t, start = G.t < 3, up = V.calm ? 0 : rd(abs(Math.sin(t * (start ? 7 : 4))) * (start ? 6 : 3)), y = Math.max(24 - V.oy, V.myy - 14 - up - (heroKey(a) === 'adam' && !(a.ck > 0) ? 8 : heroKey(a) === 'ray' || heroKey(a) === 'vega' ? 2 : 0) - (V.emo[a.slot] ? 14 : 0)); g.drawImage(im, V.myx + 2, y);
+  const a = V.me; if (!a || G.demo || a.hp <= 0 || G.over || V.myx === undefined) return; const im = ARROWA(save.con), t = V.t, start = G.t < 3, up = V.calm ? 0 : rd(abs(Math.sin(t * (start ? 7 : 4))) * (start ? 6 : 3)), y = Math.max(24 - V.oy, V.myy - 14 - up - hotUp(G, a) - (heroKey(a) === 'adam' && !(a.ck > 0) ? 8 : heroKey(a) === 'ray' || heroKey(a) === 'vega' ? 2 : 0) - (V.emo[a.slot] ? 14 : 0)); g.drawImage(im, V.myx + 2, y);
 }
 function names(G, g) { // everybody at the start, later one after another for a moment
   if (V.names && !V.loc && !G.demo && !G.over) { const hum = G.a.filter(a => !a.bot && a.hp > 0); if (hum.length > 1 || save.n) for (const a of hum) {

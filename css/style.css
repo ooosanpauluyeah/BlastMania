@@ -100,7 +100,7 @@ dl>div{display:flex;justify-content:space-between;border-bottom:4px dotted #b7c4
 .who>div{flex:1}#nm.bad{border-color:#d81f4a;background:#ffe3e9}#nw.bad{color:#b3123a;font-weight:700}
 .b.ic{display:flex;align-items:center;gap:12px;text-align:left}.b.ic img{flex:none;height:36px;width:auto;margin:-4px 0}.two .b.ic{gap:6px;font-size:20px}.two .b.ic img{height:28px}
 .b.ic span{flex:1}
-.gms button{padding:6px 2px}.gd{font-size:21px}.one{grid-template-columns:1fr!important}
+.gms{grid-template-columns:repeat(3,1fr)}.gms button{padding:6px 2px}.gd{font-size:21px}.one{grid-template-columns:1fr!important}
 #tr{display:none;position:fixed;right:calc(max(12px,env(safe-area-inset-right)) + 60px);bottom:calc(max(18px,env(safe-area-inset-bottom)) + 144px);width:66px;height:44px;border:4px solid var(--ink);background:var(--yel);padding:0;line-height:0;touch-action:none;place-items:center}
 .touch #tr{display:grid}
 @media(prefers-reduced-motion:no-preference){
