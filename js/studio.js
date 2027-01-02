@@ -121,25 +121,29 @@ function stGame() { // a battle of the heroes: it begins with the first page, so
   G.move = function (a, d, dt) { if (a.bot || a.slot < 0) return Game.prototype.move.call(this, a, d, dt); if (!this.over) pvThink(this, a, dt); };
 }
 function stSize() { const W = V.w, H = V.h; if (ST.W === W && ST.H === H && ST.im) return; ST.W = ST.c.width = W; ST.H = ST.c.height = H; ST.g = ST.c.getContext('2d'); ST.g.imageSmoothingEnabled = false; const [b, bg] = cv(W, H); ST.b = b; ST.bg = bg; ST.im = bg.createImageData(W, H); ST.px = new Uint32Array(ST.im.data.buffer); ST.f = -1; }
+const stMute = () => !ST.asked && !!(Snd.mon || Snd.fon) && !(Snd.c && Snd.c.state === 'running'); // the browser still waits for the first press to allow sound
+function stPress() { // the first press lets the sound in and shows the logo from the start, the next one skips
+  const q = ST.press === undefined ? stMute() : ST.press; ST.press = undefined; if (!q) return stEnd(); ST.asked = 1; Snd.start(); ST.t = ST.n = 0; ST.f = -1; ST.last = performance.now();
+}
 function studio() {
-  if (ST.on) return; stGame(); ST.on = 1; ST.t = ST.n = 0; ST.f = -1; ST.last = performance.now(); ST.im = null;
+  if (ST.on) return; ST.y = $('#ui').scrollTop; ST.asked = 0; ST.press = undefined; Snd.start(); stGame(); ST.on = 1; ST.t = ST.n = 0; ST.f = -1; ST.last = performance.now(); ST.im = null;
   ST.things = Array.from({ length: 40 }, (_, i) => ({ im: i % 3 ? item(['heart', 'gem', 'speed', 'star', 'shield', 'bomb'][i % 6], 0) : bombArt(BTYPES[i / 3 % BTYPES.length | 0], 0), a: i * 2.4 + Math.random() * .5, z: .5 + Math.random() * .5, s: i / 40 }));
   const e = ST.el = document.createElement('div'); e.id = 'studio'; e.innerHTML = '<canvas role="img" aria-label="BluePage Studio"></canvas><div><button class="b sm blue" hidden>Включить звук</button><button class="b sm">Пропустить</button></div>'; ST.c = e.querySelector('canvas'); const [v, s] = e.querySelectorAll('button');
-  document.body.classList.add('studio'); document.body.append(e); ST.v = v; v.onclick = q => { q.stopPropagation(); Snd.start(); s.focus(); }; e.onclick = () => stEnd(); s.focus({ preventScroll: true }); stSize(); stDraw();
+  document.body.classList.add('studio'); document.body.append(e); ST.v = v; e.addEventListener('pointerdown', () => { ST.press = stMute(); }, true); v.onclick = q => { q.stopPropagation(); ST.press = true; stPress(); s.focus(); }; s.onclick = q => { q.stopPropagation(); stEnd(); }; e.onclick = stPress; s.focus({ preventScroll: true }); stSize(); stDraw();
 }
 function stDraw() {
   const t = ST.t, g = ST.g; if (t < 6.7) stPaper(t); else stFlight(t); ST.bg.putImageData(ST.im, 0, 0); g.clearRect(0, 0, ST.W, ST.H); if (t > 9) stThings(t); g.drawImage(ST.b, 0, 0);
 }
 function studioTick() {
   if (!ST.on) return; if (App.scr !== 'menu') return stEnd(1); const now = performance.now(), was = ST.t, loud = !!Snd.c && Snd.c.state === 'running'; ST.t += Math.min(.1, (now - ST.last) / 1000); ST.last = now;
-  if (loud && !save.ms) for (const [t, f] of STS) if (t > was && t <= ST.t) f(); ST.v.hidden = loud; const p = padList(9)[0], hit = !!p && p.buttons.some(b => b.pressed); if (hit && ST.pad === false) return stEnd(); ST.pad = hit;
+  if (loud && !save.ms) for (const [t, f] of STS) if (t > was && t <= ST.t) f(); ST.v.hidden = !stMute(); const p = padList(9)[0], hit = !!p && p.buttons.some(b => b.pressed); if (hit && ST.pad === false) return stEnd(); ST.pad = hit;
   if (ST.t >= STEND) return stEnd(); stSize(); const s = V.c.style; ST.c.style.width = s.width; ST.c.style.height = s.height; const f = ST.t * 30 | 0; if (f !== ST.f) { ST.f = f; stDraw(); }
 }
 function stEnd(quiet) {
   if (!ST.on) return; ST.on = 0; ST.el.remove(); ST.el = ST.im = ST.px = ST.b = null; document.body.classList.remove('studio'); for (const a of App.G.a) if (a.hp > 9) a.hp = 3; if (quiet) return;
-  LOGO.t0 = STAGE.t0 = V.t; const b = $('.bp'); if (b && ST.again) b.focus({ preventScroll: true }); ST.again = 0;
+  $('#ui').scrollTop = ST.y; LOGO.t0 = STAGE.t0 = V.t; const b = $('.bp'); if (b && ST.again) b.focus({ preventScroll: true }); ST.again = 0;
 }
-addEventListener('keydown', e => { if (ST.on && ['Escape', ' ', 'Enter'].includes(e.key) && !e.altKey && !(e.target === ST.v && e.key !== 'Escape')) { e.preventDefault(); e.stopPropagation(); stEnd(); } }, true);
+addEventListener('keydown', e => { if (ST.on && ['Escape', ' ', 'Enter'].includes(e.key) && !e.altKey && !(e.target === ST.v && e.key !== 'Escape')) { e.preventDefault(); e.stopPropagation(); if (e.repeat) return; ST.press = undefined; if (e.key === 'Escape' || e.target.closest && e.target.closest('#studio button')) stEnd(); else stPress(); } }, true);
 function studioFirst() { // once for a visit; friends who come by an invitation go straight to the room
   let seen = 0; try { seen = sessionStorage.getItem('bluepage-intro'); sessionStorage.setItem('bluepage-intro', '1'); } catch (e) { } if (!seen && !V.calm && !hashCode()) studio();
 }

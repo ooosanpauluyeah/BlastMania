@@ -1,7 +1,7 @@
 {
   "name": "blast-mania",
   "productName": "BLAST MANIA",
-  "version": "3.11.0",
+  "version": "3.11.1",
   "description": "BLAST MANIA, offline",
   "desktopName": "blast-mania.desktop",
   "main": "main.js"
