@@ -1,127 +1,163 @@
-// The players' heroes. Heads, poses and proportions come from the sheet the author of the game sent; colours, outline, eyes, boots and light are the game's own.
-// A picture is 32x32 and stands 7 left of and 7 above the old 18x24 frame that the whole game counts in: see ox, oy and HI
-// Vega and Adam keep their earlier drawing (art.js, gear.js): the author likes it better
-// HEADS: e row of the eyes, y first row, c colours, f front, s side (looks right), b back; no s or b = the same as the front. 26 cells a row, the first one is x 3; i is ink
-const HEADS = {
-  ray: { e: 14, y: 5, c: { a: '#1f2036', b: '#2b2d42', c: '#565c82', d: '#a8152f', e: '#c5ccdd', f: '#f0304c', g: '#c9b8aa', h: '#eef2fa', j: '#ff7d8c', k: '#eee1d4' },
-    f: '........hhhhhhhhhe........|......fhiiiiiiiiiihd......|.....fiibbbbbbbbbaiid.....|.....ibbcccbbbbbbbbai.....|.....bccbbbbbbbbbbbba.....|.....bcbbbbbbbbbbbbba.....|.....cbbbbbbbbbbbbbbb.....|...hhibbaabaaaabaabbihh...|.jfhhibakkakkkkakkabihhff.|.jfhhibkkkkkkkkkkkkbihhff.|.ffhhibkkkkkkkkkkkkbihhff.|.ffhhibkkkkkkkkkkkkbihhff.|.ddhhibkkkkkkkkkkkbbihhdd.|...hhibkkkkkkkkkkkkbihh...|.....aagkkkkkkkkkkgaa.....|........gggggggggg........',
-    s: '..........ffd.............|..........jfd.............|........bijfdibbba........|......bbciffdibbbbba......|.....bccbiffdibbbbbba.....|.....bcbbiiiiibbbbbba.....|....bcbbihhhheibbbbbba....|....bcbbihhhheibaaaaaa....|....bcbbihjffeiakkkkkk....|....bcbbihfffeekkkkkkk....|....bbbbihfffeekkkkkkk....|....bbbbihhhheekkkkkkk....|....bbbbieeeeeikkkkkkg....|....abbbbiiiiikkkkkkg.....|.....aaabbbbbbkkkkgg......|........aaaaaagggg........',
-    b: '........hhhhhhhhhe........|......fhiiiiiiiiiihd......|.....fiibbbbbbbbbaiid.....|.....ibbcccbbbbbbbbai.....|.....bccbbbbbbbbbbbba.....|.....bcbbbbbbbbbbbbba.....|.....cbbbbbbbbbbbbbbb.....|...hhibbbbbbbbbbbbbbihh...|.jfhhibbbbbbbbbbbbbbihhff.|.jfhhibbbbbbbbbbbbbbihhff.|.ffhhibbbbbbbbbbbbbbihhff.|.ffhhibbbbbbbbbbbbbbihhff.|.ddhhibbbbbbbbbbbbbbihhdd.|...hhibbbbbbbbbbbbbbihh...|.....aaabbbbbbbbbbaaa.....|........aaaaaaaaaa........' },
-  boom: { e: 14, y: 8, c: { a: '#2c7fd6', b: '#5fc4ff', c: '#d2f2ff', d: '#e9b184', e: '#ffd9b0' },
-    f: '.........bbbbbbb..........|.......bbccbbbbbbba.......|.....bbccbbbbbbbbbbba.....|....bccbbbbbbbbbbbbbba....|....bcbbbaabbbbaabbbba....|....bcbaaeeaaaaeeaabba....|....bcbeeeeeeeeeeeebba....|....bcaeeeeeeeeeeeeaba....|....bbeeeeeeeeeeeeeeba....|....aaeeeeeeeeeeeeeeaa....|.....deeeeeeeeeeeeeed.....|......ddeeeeeeeeeedd......|........dddddddddd........',
-    s: '.........bbbbbbb..........|.......bbccbbbbbbba.......|.....bbccbbbbbbbbbbba.....|....bccbbbbbbbbbbbbbba....|....bcbbbbbbbbbbaaaaaa....|....bcbbbbbbbbaaeeeeee....|....bcbbbbbbbbeeeeeeee....|....bcbbbbbbbbeeeeeeee....|....bbbbbbbbbbeeeeeeee....|....abbbbbbbbbeeeeeeed....|.....abbbbbbbbeeeeeed.....|......aabbbbbbeeeedd......|........aaaaaadddd........',
-    b: '.........bbbbbbb..........|.......bbccbbbbbbba.......|.....bbccbbbbbbbbbbba.....|....bccbbbbbbbbbbbbbba....|....bcbbbbbbbbbbbbbbba....|....bcbbbbbbbbbbbbbbba....|....bcbbbbbbbbbbbbbbba....|....bcbbbbbbbbbbbbbbba....|....bbbbbbbbbbbbbbbbba....|....abbbbbbbbbbbbbbbba....|.....abbbbbbbbbbbbbba.....|......aabbbbbbbbbbaa......|........aaaaaaaaaa........' },
-  bunny: { e: 14, y: 4, c: { a: '#93562f', b: '#e3cdb0', c: '#cf8c55', d: '#f0bb88', e: '#fff2de' },
-    f: '......cca........cca......|......cdda......ccca......|......cdca......ccca......|......cdca......ccca......|......cdccccccccccca......|.....cdcccdccccccccca.....|....cdccccccccccccccca....|....cdccccccccccccccca....|....ccccccccccccccccca....|....ccccccccccccccccca....|....ccccccccccccccccca....|....ccccccccccccccccca....|....ccccceeeeeeeecccca....|....acceeeeeeeeeeeccca....|.....accceeeeeeeeccca.....|......aaceeeeeeeecaa......|........aabbbbbbaa........',
-    s: '......cca........cca......|......cdda......ccca......|......cdca......ccca......|......cdca......ccca......|......cdccccccccccca......|.....cdcccdccccccccca.....|....cdccccccccccccccca....|....cdccccccccccccccca....|....ccccccccccccccccca....|....ccccccccccccccccca....|....ccccccccccccccccca....|....ccccccccccccccccca....|....ccccccccccccccceeb....|....accccccccccccceeeb....|.....acccccccccccceeb.....|......aaccccccccccbb......|........aaaaaaaaaa........',
-    b: '......cca........cca......|......cdda......ccca......|......cdca......ccca......|......cdca......ccca......|......cdccccccccccca......|.....cdcccdccccccccca.....|....cdccccccccccccccca....|....cdccccccccccccccca....|....ccccccccccccccccca....|....ccccccccccccccccca....|....ccccccccccccccccca....|....ccccccccccccccccca....|....ccccccccccccccccca....|....acccccccccccccccca....|.....acccccccccccccca.....|......aaccccccccccaa......|........aaaaaaaaaa........' },
-  aero: { e: 14, y: 4, c: { a: '#1f8a50', b: '#2fbf71', c: '#1d7fc4', d: '#4fae2a', e: '#a4ec5c', f: '#3fb8f0', g: '#8be03a', h: '#d6ff9a', j: '#c9f5ff' },
-    f: '.......beea....beea.......|......aebbba..abbbba......|.......aaaaiiiiaaaa.......|.........iiibaiii.........|.........iiiiiiii.........|........fffffffffc........|......ffjjjffffffffc......|.....fjjffffffffffffc.....|....fjfffffffffffffffc....|....gjfffggffffggffffd....|....ghgggggggggggggggd....|....ghgggggggggggggggd....|....ghgggggggggggggggd....|....dggggggggggggggggd....|.....dggggggggggggggd.....|......ddggggggggggdd......|........dddddddddd........' },
-  dolph: { e: 14, y: 4, c: { a: '#2b6fb8', b: '#4a9fe6', c: '#a9d9fb', d: '#a9d9fb', e: '#f2faff' },
-    f: '............ba............|............ba............|...........bbba...........|..........bbbbba..........|.........bcbbbbba.........|........bcbbbbbbba........|......bbcbbbbbbbbbba......|.....bccbbbbbbbbbbbba.....|....bbbbbbaaaaaabbbbba....|....bbbaaaeeeeeeaaabba....|....bbaeeeeeeeeeeeeaba....|....bbeeeeeeeeeeeeeeba....|....bbeeeeeeeeeeeeeeba....|....abeeeeeeeeeeeeeeba....|.....aeeeeeeeeeeeeeea.....|......adeeeeeeeeeeda......|........dddddddddd........',
-    s: '............ba............|............ba............|...........bbba...........|..........bbbbba..........|.........bcbbbbba.........|........bcbbbbbbba........|......bbcbbbbbbbbbba......|.....bccbbbbbbbbbbbba.....|....bbbbbbbbbbbbaaaaaa....|....bbbbbbbbbbaaeeeeee....|....bbbbbbbbbbeeeeeeee....|....bbbbbbbbbbeeeeeeee....|....bbbbbbbbbbeeeeeeee....|....abbbbbbbbbeeeeeeed....|.....abbbbbbbbeeeeeed.....|......aabbbbbbeeeedd......|........aaaaaadddd........',
-    b: '............ba............|............ba............|...........bbba...........|..........bbbbba..........|.........bcbbbbba.........|........bcbbbbbbba........|......bbcbbbbbbbbbba......|.....bccbbbbbbbbbbbba.....|....bbbbbbbbbbbbbbbbba....|....bbbbbbbbbbbbbbbbba....|....bbbbbbbbbbbbbbbbba....|....bbbbbbbbbbbbbbbbba....|....bbbbbbbbbbbbbbbbba....|....abbbbbbbbbbbbbbbba....|.....abbbbbbbbbbbbbba.....|......aabbbbbbbbbbaa......|........aaaaaaaaaa........' },
-  bee: { e: 14, y: 4, c: { a: '#2a1f1c', b: '#3a2c28', c: '#6b5448', d: '#a4d0f0', e: '#d8f2ff', f: '#e09c12', g: '#ffd02e', h: '#ffd02e', j: '#fff2a0' },
-    f: '.......gg........gg.......|.......gg........gg.......|..........................|..........................|.........hhhhhhhf.........|.......hhjjhhhhhhhf.......|.....hhjjhhhhhhhhhhhf.....|....hjjhhhhhhhhhhhhhhf....|....hjhhhhhhhhhhhhhhhf....|....hjhhhhhhhhhhhhhhhf....|....hjhhhhhhhhhhhhhhhf....|....hjhhhhhhhhhhhhhhhf....|....hhhhhhhhhhhhhhhhhf....|....fhhhhhhhhhhhhhhhhf....|.....fhhhhhhhhhhhhhhf.....|.....iffhhhhhhhhhhffi.....|..eeed..ffffffffff..eeed..',
-    s: '.......gg........gg.......|.......gg........gg.......|..........................|..........................|.........hbbhhhhf.........|.......bhjcbhhhhhhf.......|.....hbcjhbbhhhhhhhhf.....|....hjcbhhbbhhhhhhhhhf....|....hjbbhhbbhhhhhhhhhf....|....hjbbhhbbhhhhhhhhhf....|....hjbbhhbbhhhhhhhhhf....|....hjbbhhbbhhhhhhhhhf....|....hhbbhhbbhhhhhhhhhf....|....fhbbhhbbhhhhhhhhhf....|.....fbbhhbbhhhhhhhhf.....|......aahhbbhhhhhhff......|.....e..ffaaffffff........',
-    b: '.......gg........gg.......|.......gg........gg.......|..........................|..........................|.........hhhhhhhf.........|.......hhjjhhhhhhhf.......|.....hhjjhhhhhhhhhhhf.....|....bccbbbbbbbbbbbbbba....|....bcbbbbbbbbbbbbbbba....|....hjhhhhhhhhhhhhhhhf....|....hjhhhhhhhhhhhhhhhf....|....bcbbbbbbbbbbbbbbba....|....bbbbbbbbbbbbbbbbba....|....fhhhhhhhhhhhhhhhhf....|.....fhhhhhhhhhhhhhhf.....|.....iaabbbbbbbbbbaai.....|..eeed..ffffffffff..eeed..' },
-  milk: { e: 14, y: 5, c: { a: '#2566cf', b: '#c3d6f2', c: '#3d8bff', d: '#9cc8ff', e: '#f7fbff', f: '#ffffff' },
-    f: '.........ccccccca.........|........cddcccccca........|........adccccccca........|........iefeeeeebi........|.......eeeeeeeeeeeb.......|.....eeffeeeeeeeeeeeb.....|.....efeeeeeeeeeeeeeb.....|.....efeeeeeeeeeeeeeb.....|.....eeeeeeeeeeeeeeeb.....|.....eeeeeeeeeeeeeeeb.....|.....eeeeeeeeeeeeeeeb.....|.....eeeeeeeeeeeeeeeb.....|.....eeeeeeeeeeeeeeeb.....|.....eeeeeeeeeeeeeeeb.....|.....beeeeeeeeeeeeeeb.....|......bbbbbbbbbbbbbb......',
-    s: '.........ccccccca.........|........cddcccccca........|........adccccccca........|........iefeeeeebi........|.......eeeeeeeeeeeb.......|.....eeffeeeeeeeeeeeb.....|.....efeeeeeeeeeeeeeb.....|.....efeeeeeeeeeeeeeb.....|.....eeeeeeeeeeeeeeeb.....|.....eeeeeeeeeeeeeeeb.....|.....eeeeeeeeeeeeeeeb.....|.....eeeeeeeeeeeeeeeb.....|.....eeeeeeeeeeeeeeee.....|.....eeeeeeeeeeeeeeeb.....|.....beeeeeeeeeeeeeeb.....|......bbbbbbbbbbbbbb......' },
-  berry: { e: 14, y: 5, c: { a: '#1f8a50', b: '#2fbf71', c: '#a4ec5c', d: '#c91f52', e: '#ff4664', f: '#ff98a0', g: '#ffe37a' },
-    f: '............ba............|...........bbba...........|.......bbbbbbbbbbba.......|.....eeccccbbbbbbbbed.....|....effbeebbbbbbeebeed....|...efeeeeeeebbeeeeeeeed...|...efeeeeegeeeeegeeeeed...|...efeeeeeeeeeeeeeeeeed...|...eegeeeeeeeeeeeeeeged...|...eeeeeeeeeeeeeeeeeeed...|...deeeeeeeeeeeeeeeeeed...|....eeeeeeeeeeeeeeeeed....|....degeeeeeeeeeeegged....|.....ddeeeeeeeeeeeedd.....|.......ddeegeeeeedd.......|.........dddddddd.........',
-    s: '............ba............|...........bbba...........|.......bbbbbbbbbbba.......|.....eeccccbbbbbbbbed.....|....effbeebbbbbbeebeed....|...efeeeeeeebbeeeeeeeed...|...efeeeeegeeeeeeeeeeed...|...efeeeeeeeeeeeeeeeeed...|...eegeeeeeeeeeeeeeeeed...|...eeeeeeeeeegeeeeeeeed...|...deeeeegeeeeeeeeeeeed...|....eeeeeeeeeeeeeeeeed....|....degeeeeeeeeeeeeeed....|.....ddeeeeeeeeeeeedd.....|.......ddeegeeeeedd.......|.........dddddddd.........',
-    b: '............ba............|...........bbba...........|.......bbbbbbbbbbba.......|.....eeccccbbbbbbbbed.....|....effbeebbbbbbeebeed....|...efeeeeeeebbeeeeeeeed...|...efeeeeegeeeeegeeeeed...|...efeeeeeeeeeeeeeeeeed...|...eegeeeeeeeeeeeeeeged...|...eeeeeeeeeegeeeeeeeed...|...deeeeegeeeeeeegeeeed...|....eeeeeeeeeeeeeeeeed....|....degeeeeeeeeeeeeged....|.....ddeeeeeeegeeeedd.....|.......ddeegeeeeedd.......|.........dddddddd.........' },
-  avo: { e: 15, y: 4, c: { a: '#1f8a50', b: '#2fbf71', c: '#3f9e45', d: '#a4ec5c', e: '#7ed957', f: '#c8f59a' },
-    f: '................dba.......|..............bdba........|..............aaa.........|..............ii..........|..........eeeeec..........|.........efeeeeec.........|........efeeeeeeec........|........efeeeeeeec........|.......efeeeeeeeeec.......|......efeeeeeeeeeeec......|....eefeeeeeeeeeeeeeec....|...effeeeeeeeeeeeeeeeec...|...eeeeeeeeeeeeeeeeeeec...|...eeeeeeeeeeeeeeeeeeec...|...ceeeeeeeeeeeeeeeeeec...|....cceeeeeeeeeeeeeecc....|......cccccccccccccc......' },
-  lemon: { e: 14, y: 4, c: { a: '#1f8a50', b: '#2fbf71', c: '#a4ec5c', d: '#e69c14', e: '#ffdc3a', f: '#fff6a3' },
-    f: '................cba.......|..............bcba........|..............aaa.........|..............ii..........|.........eeeeeeed.........|.......eeffeeeeeeed.......|.....eeffeeeeeeeeeeed.....|....effeeeeeeeeeeeeeed....|...efeeeeeeeeeeeeeeeeed...|..efeeeeeeeeeeeeeeeeeeed..|..dfeeeeeeeeeeeeeeeeeeed..|...efeeeeeeeeeeeeeeeeed...|...deeeeeeeeeeeeeeeeeed...|....deeeeeeeeeeeeeeeed....|.....ddeeeeeeeeeeeedd.....|.......ddeeeeeeeedd.......|.........dddddddd.........' },
-  toast: { e: 14, y: 7, c: { a: '#bd7434', b: '#f7c27b', c: '#ffe5b5', d: '#ffe9c4', e: '#fff8e8' },
-    f: '....bbbbbbbbbbbbbbbbba....|...bceeeeeeddddddddddba...|...beddddddddddddddddda...|...beddddddddddddddddda...|...acddddddddddddddddba...|....beddddddddddddddda....|....beddddddddddddddda....|....beddddddddddddddda....|....bdddddddddddddddda....|....bdddddddddddddddda....|....bdddddddddddddddda....|....bdddddddddddddddda....|....bdddddddddddddddda....|....aaaaaaaaaaaaaaaaaa....' },
-  plum: { e: 14, y: 5, c: { a: '#1f8a50', b: '#2fbf71', c: '#5f2bb0', d: '#a4ec5c', e: '#9b55f0', f: '#cf9dff' },
-    f: '............ba............|...........bbba...........|........bbbbbbbbba........|.....eebdddbbbbbbbbec.....|....effdeebbbbbbeebeec....|...efeeeeeeebbeeeeeeeec...|...efeeeeeeeeeeeeeeeeec...|...efeeeeeeeeeeeeeeeeec...|...eeeeeeeeeeeeeeeeeeec...|...eeeeeeeeeeeeeeeeeeec...|...eeeeeeeeeeeeeeeeeeec...|...ceeeeeeeeeeeeeeeeeec...|....ceeeeeeeeeeeeeeeec....|.....ceeeeeeeeeeeeeec.....|......cceeeeeeeeeecc......|........cccccccccc........' },
-  cat: { e: 13, y: 4, c: { a: '#3a3f6b', b: '#565c94', c: '#98a0d8', d: '#86f0b4', e: '#dcffe6' },
-    f: '......a............a......|......ba..........ba......|......aca........bba......|......aaca......bbaa......|.....bcbbcbbbbbbbbbba.....|....bcbbbbcbbbbbbbbbba....|....bcbbbbbbbbbbbbbbba....|....bcbiiiiiiiiiiiibba....|....bbieeddddddddddiba....|....bbiedddddddddddiba....|....bbiddddddddddddiba....|....bbiddddddddddddiba....|....bbiddddddddddddiba....|....bbiddddddddddddiba....|....abiddddddddddddiba....|.....aaiiiiiiiiiiiiaa.....|.......aaaaaaaaaaaa.......',
-    s: '......a............a......|......ba..........ba......|......aca........bba......|......aaca......bbaa......|.....bcbbcbbbbbbbbbba.....|....bcbbbbcbbbbbbbbbba....|....bcbbbbbbbbbbbbbbba....|....bcbbbbbbbbbiiiiiia....|....bbbbbbbbbbieeddddi....|....bbbbbbbbbbbddddddi....|....bbbbbbbbbbbddddddi....|....bbbbbbbbbbbddddddi....|....bbbbbbbbbbidddddii....|....bbbbbbbbbbiddddddi....|....abbbbbbbbbidddddd.....|.....aabbbbbbbbiiiii......|.......aaaaaaaaaaaa.......',
-    b: '......a............a......|......ba..........ba......|......aca........bba......|......aaca......bbaa......|.....bcbbcbbbbbbbbbba.....|....bcbbbbcbbbbbbbbbba....|....bcbbbbbbbbbbbbbbba....|....bcbbbbbbbbbbbbbbba....|....bbbbbbbbbbbbbbbbba....|....bbbbbbbbbbbbbbbbba....|....bbbbbbbbbbbbbbbbba....|....bbbbbbbbbbbbbbbbba....|....bbbbbbbbbbbbbbbbba....|....bbbbbbbbbbbbbbbbba....|....abbbbbbbbbbbbbbbba....|.....aabbbbbbbbbbbbaa.....|.......aaaaaaaaaaaa.......' },
-  jelly: { e: 10, y: 5, c: { a: '#2cc8ec', b: '#34e8d8', c: '#3a6cf0', d: '#3a9cf4', e: '#a8b8fc', f: '#b0fff0', g: '#ffffff' },
-    f: '.........cccccccc.........|.......cccggeeeeccc.......|......cccggeeeeeeccc......|.....dddddeeeeedddddd.....|.....ddgddddddddddddd.....|.....dddddddddddddddd.....|.....aaaaaaaaaaaaaaaa.....|.....aaaaaaaaaaaaaaaa.....|.....faaaaaaaaaaaaaff.....|......fbbbbbbbbbbbbf......|.......ffbbbbbbbbff.......',
-    s: '.........cccccccc.........|.......cccggeeeeccc.......|......cccggeeeeeeccc......|.....dddddeeeeedddddd.....|.....ddgddddddddddddd.....|.....dddddddddddddddd.....|.....aaaaaaaaaaaaaaaa.....|.....aaaaaaaaaaaaaaaa.....|.....faaaaaaaaaaaaaaf.....|......fbbbbbbbbbbbbf......|.......ffbbbbbbbbff.......',
-    b: '.........cccccccc.........|.......cccggeeeeccc.......|......cccggeeeeeeccc......|.....dddddeeeeedddddd.....|.....ddgddddddddddddd.....|.....dddddddddddddddd.....|.....aaaaaaaaaaaaaaaa.....|.....aaaaaaaaaaaaaaaa.....|.....faaaaaaaaaaaaaaf.....|......fbbbbbbbbbbbbf......|.......ffbbbbbbbbff.......' }
-};
-const GUMMY = { // whole bodies of the gummy people
-  f: [17, '..........................|.........aaaaaaaa.........|......bbiaaaaaaaaibb......|.....bebiaaaaaaaaibbb.....|....cceibbbbbbbbbbiecc....|....ccibbbbbbbbbbbbicc....|....eeibbbbbbbbbbbbiee....|......cccccccccccccc......|......ecccccccccccce......|.......eeeeeeeeeeee.......|........iiiiiiiiii........|........ddddiidddd........|........eeee..eeee........'],
-  fw: [16, '..........................|.........aaaaaaaa.........|......bbiaaaaaaaaibb......|.....bebiaaaaaaaaibbb.....|....cceibbbbbbbbbbiecc....|....ccibbbbbbbbbbbbicc....|....eeibbbbbbbbbbbbiee....|......cccccccccccccc......|......ecccccccccccce......|.......eeeeeeeeeeee.......|........iiiiiiiiii........|........eeee..dddd........|..............dddd........|..............eeee........'],
-  s: [17, '..........................|..........aaaaaa..........|.........aaaaaaaa.........|.........aaaiiiaa.........|........bbbibbbibb........|........bbbicccibb........|.......bbbbieccibbb.......|.......cccccieeiccc.......|.......eccccciiccce.......|........eeeeeeeeee........|.........iiiiiiii.........|.........dddidddd.........|.........eee.eeee.........'],
-  sw: [16, '..........................|..........aaaaaa..........|.........aaaaaaaa.........|.........aaaiiiaa.........|........bbbibbbibb........|........bbbicccibb........|.......bbbbieccibbb.......|.......cccccieeiccc.......|.......eccccciiccce.......|........eeeeeeeeee........|........iii....iii........|......dddee....dddd.......|......eee......ddddd......|...............eeeee......'],
-  w: [13, '..........................|..aa..................aa..|..aaa....aaaaaaaa....aaa..|...beb..aaaaaaaaaa..bbb...|....eeiaaaaaaaaaaaaiee....|......bbbbbbbbbbbbbb......|......bbbbbbbbbbbbbb......|......cccccccccccccc......|......ecccccccccccce......|.......eeeeeeeeeeee.......|........iii....iii........|........ddd....ddd........|........eee....eee........']
-};
-const JELLY = { aqua: ['#3a6cf0', '#3a9cf4', '#2cc8ec', '#34e8d8', '#b0fff0', '#a8b8fc'], lime: ['#1ea08c', '#30bc80', '#74dc58', '#b4f84c', '#e8ffa0', '#84dcd0'], grape: ['#8c4cf0', '#ac60ee', '#d47ce8', '#fc98d0', '#ffd4ec', '#ceb0ff'], mango: ['#fa8440', '#ffa030', '#ffc420', '#ffe81c', '#fff8a0', '#ffc49c'] };
-// [shirt, stripe or 0, hem, hands, boots, soles]
-const SUIT = {
-  ray: ['#343649', 0, '#ee1f3f', '#eee1d4', '#ee1f3f', '#ffffff'],
-  boom: ['#ff4d3d', 0, '#ffffff', '#ffd02e', '#ffd02e', '#ffffff'], bunny: ['#40a8ff', '#ffffff', '#2f7fe6', '#f0bb88', '#fff2de', '#cf8c55'], aero: ['#ffffff', '#6fd62c', '#dfe8f4', '#3fb8f0', '#6fd62c', '#ffffff'], dolph: ['#19c0c0', '#c9fbff', '#ffffff', '#4a9fe6', '#ffd02e', '#ffffff'],
-  bee: ['#ffd02e', 'bee', '#3a2c28', '#ffd02e', '#3a2c28', '#ffffff'], milk: ['#3d8bff', '#ffffff', '#2566cf', '#ffd9b0', '#ff5a4e', '#ffffff'], berry: ['#2fbf71', '#ffffff', '#dff5e6', '#ff4664', '#ff5a4e', '#ffffff'], avo: ['#7a4a24', '#eefcb0', '#a8703c', '#7ed957', '#ff5a4e', '#ffffff'],
-  lemon: ['#2fbf71', '#ffffff', '#dff5e6', '#ffdc3a', '#ff5a4e', '#ffffff'], toast: ['#ff4d6d', '#ffffff', '#ffd3dc', '#f7c27b', '#ff5a4e', '#ffffff'], plum: ['#40cf5e', '#ffffff', '#dff5e6', '#9b55f0', '#ff5a4e', '#ffffff'], cat: ['#ffd02e', 0, '#e09c12', '#565c94', '#a94fe0', '#ffffff']
-};
-const PEOPLE = Object.keys(HEADS).filter(k => k !== 'jelly').concat(Object.keys(JELLY)), ISHERO = Object.fromEntries(PEOPLE.map(k => [k, 1]));
-function headOf(g, kind, dir, dy, face) {
-  const J = JELLY[kind], H = HEADS[J ? 'jelly' : kind], P = PP(g), rows = (dir === 0 ? H.b || H.f : dir === 1 ? H.s || H.f : H.f).split('|'), side = dir === 1;
-  const C = J ? { ...H.c, ...Object.fromEntries(Object.entries(H.c).map(([k, v]) => [k, { '#3a6cf0': J[0], '#3a9cf4': J[1], '#2cc8ec': J[2], '#34e8d8': J[3], '#b0fff0': J[4], '#a8b8fc': J[5] }[v] || v])) } : H.c;
-  rows.forEach((r, j) => { const y = H.y + j + dy; for (let q = 0; q < 26; q++) { const k = r[q]; if (k === '.' || !k) continue; let c = k === 'i' ? INK : C[k]; px(g, c, q + 3, y); } });
-  const Y = dy, e = H.e + dy;
-  if (kind === 'boom') { P('#ffffff', side ? [13, 8 + Y, 2, 4] : dir ? [15, 8 + Y, 2, 4] : [15, 8 + Y, 2, 12]); P('#3a3f6b', [15, 6 + Y, 2, 2]); P('#e0a35c', [17, 5 + Y, 2, 1]); P('#ffd02e', [19, 3 + Y, 2, 2]); P('#ffffff', [19, 3 + Y, 1, 1]); }
-  if (kind === 'bunny') { for (const x of [9, 20]) { const c = HEADS.bunny.c; P('#cf8c55', [x, 1 + Y, 3, 5]); P('#f0bb88', [x, 1 + Y, 1, 4]); if (dir) P('#ff9ac0', [x + 1, 2 + Y, 1, 5]); } }
-  if (kind === 'dolph' && side) { P('#f2faff', [23, e + 1, 4, 2]); P('#a9d9fb', [23, e + 3, 4, 1]); }
-  if (kind === 'avo' && dir) { const x = side ? 12 : 9; P('#eefcb0', [x, e - 1, 14, 5], [x + 2, e - 2, 10, 7]); }
-  if (kind === 'toast') { P('#ffdf3f', [11, 6 + Y, 9, 3]); P('#fff6a3', [11, 6 + Y, 4, 1], [11, 7 + Y, 1, 1]); P('#e69c14', [18, 9 + Y, 1, 1]); }
-  if (kind === 'milk') { P('#3d8bff', [8, 18 + Y, 16, 1]); if (dir === 0) P('#3d8bff', [15, 11 + Y, 2, 1], [14, 12 + Y, 4, 3], [15, 15 + Y, 2, 1]); P('#ff4d6d', [18, 6 + Y, 2, 1]); }
-  return { e, H };
+// The players' heroes in the style of the author's own sprites: a round head, a black line one pixel thick, stick eyes. People stand on the proportions of a small handheld RPG.
+// A picture is 33x42: the middle is x 16, the top of the head is y 11, and what sticks out (ears, leaves, a fuse) goes higher. ox, oy say where the old 18x24 frame, in which the whole game counts, lies inside it.
+// Adam's crown and the bee's wings move on their own: see gear.js
+const HEROK = ['vega', 'ray', 'adam', 'aqua', 'lime', 'grape', 'mango', 'bunny', 'dolph', 'bee', 'cat', 'boom', 'aero', 'milk', 'berry', 'avo', 'lemon', 'toast', 'plum'], ISHERO = Object.fromEntries(HEROK.map(k => [k, 1]));
+const HW = 33, HH = 42, HCX = 16, HTOP = 11, LINE = '#000000';
+class Lay extends Map { // a layer of coloured pixels; x counts from the middle of the hero, y from the top of the head
+  static k(x, y) { return (y + 64) * 256 + x + 128; }
+  at(x, y) { return this.get(Lay.k(x, y)); }
+  p(c, ...r) { for (const [x, y, w = 1, h = 1] of r) for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) this.set(Lay.k(x + i, y + j), c); return this; }
+  edge() { const o = []; for (const q of this.keys()) for (const n of [q + 1, q - 1, q + 256, q - 256]) if (!this.has(n)) o.push(n); for (const n of o) this.set(n, LINE); return this; }
+  add(l, dy = 0) { for (const [q, c] of l) this.set(q + dy * 256, c); return this; }
+  rows(t, pal, cx, x0 = 0, y0 = 0) { t.forEach((r, y) => { for (let x = 0; x < r.length; x++) if (r[x] !== '.') this.p(r[x] === 'A' ? LINE : pal[r[x]], [x - cx + x0, y + y0]); }); return this; }
+  draw(g, flip) { for (const [q, c] of this) { const x = (q & 255) - 128, y = (q >> 8) - 64; px(g, c, HCX + (flip ? -x : x), HTOP + y); } }
 }
-function faceOf(g, kind, dir, fr, e) { // the same eyes as before: two pixels wide, three high, with a spark
-  if (!dir || fr === 'p') return; const P = PP(g), side = dir === 1, win = fr === 'w0' || fr === 'w1', shut = fr === 'x' || fr === 'b' || win, one = side && HEADS[kind] && ['ray', 'boom', 'dolph', 'cat'].includes(kind), q = one ? [20] : side ? [16, 21] : [12, 18];
-  q.forEach((x, i) => {
-    const l = !i && !side; // the left eye
-    if (fr === 'b') P(INK, [x, e + 1, 2, 1]); else if (win) P(INK, [x, e, 2, 1], [x - 1, e + 1], [x + 2, e + 1]); else if (fr === 'x') P(INK, [x + (l ? 0 : 1), e], [x + (l ? 1 : 0), e + 1], [x + (l ? 0 : 1), e + 2]);
-    if (shut) return;
-    if (kind === 'ray') { const a = side ? x - 2 : l ? 11 : 17; P('#ffffff', [a, e, 4, 3]); P('#d3d8e2', [a, e + 2, 4, 1]); P(INK, [x, e, 2, 1], [l ? x + 1 : x, e + 1]); P('#7d8499', [l ? x : x + 1, e + 1]); return; }
-    P(INK, [x, e, 2, 3]); P('#ffffff', [x, e]);
-  });
-  const mx = side ? one ? 21 : 19 : 15, my = e + 3, blush = JELLY[kind] ? JELLY[kind][0] === '#8c4cf0' ? '#ff8ad0' : '#ff8fa0' : kind === 'berry' ? '#ffb0b8' : '#ff8aa8';
-  if (win) { P(INK, [mx - 1, my, 4, 1]); P('#ff4d6d', [mx, my, 2, 2]); } else if (JELLY[kind] || kind === 'cat') { P(INK, [mx - 1, my, 1, 1], [mx, my + 1, 2, 1], [mx + 2, my, 1, 1]); if (fr === 'x') P('#ff4d6d', [mx, my + 2, 2, 1]); } else P(INK, [mx, my, 2, fr === 'x' ? 2 : 1]);
-  if (kind === 'ray') { P('#ee1f3f', side ? [18, my + 1, 1, 1] : [11, my + 1, 2, 1]); if (!side) P('#ee1f3f', [15, e, 2, 1]); return; }
-  P(blush, side ? [one ? 18 : 14, my, 2, 1] : [9, my, 2, 1]); if (!side) P(blush, [21, my, 2, 1]);
-}
-function suitOf(g, arms, kind, dir, fr, win) { // shirt, sleeves, hands and boots
-  const [cl, st, hem, hand, boot, sole] = SUIT[kind], P = PP(g), walk = fr === 1 || fr === 3, bee = st === 'bee';
-  const shirt = (x, y, w) => { P(cl, [x, y, w, 4]); if (bee) P(hem, [x, y + 1, w, 1], [x, y + 3, w, 1]); else if (st) P(st, [x, y + 1, w, 1]); P(hem, [x, y + 4, w, 1]); if (dir === 2 && ['boom', 'berry', 'lemon', 'plum', 'toast', 'avo'].includes(kind)) P('#ffd02e', [x + 3, y + 4, 2, 1]); if (kind === 'cat' && dir) P('#ffffff', [x + 1, y + 2], [x + w - 2, y + 1]); };
-  const foot = (x, y, w = 3) => { P(boot, [x, y, w, 1]); P(sole, [x, y + 1, w, 1]); }, sl = bee ? hem : cl;
-  const arm = (x, y) => { P(sl, [x, y, 2, 2]); P(hand, [x, y + 2, 2, 2]); };
-  if (win) { shirt(12, 19, 8); P(INK, [14, 24, 4, 1]); foot(11, 25); foot(18, 25); for (const m of [0, 1]) { const A = (c, x, y, w) => px(arms, c, m ? 32 - x - w : x, y, w, 1); A(hand, 6, 16, 2); A(hand, 6, 17, 3); A(sl, 7, 18, 3); A(sl, 8, 19, 3); A(sl, 9, 20, 2); } return; }
-  if (dir === 1) {
-    const y = walk ? 21 : 22, a = walk ? fr === 1 ? 1 : -1 : 0; shirt(13, y, 6); P(`rgb(${tone(rgbOf(cl), -.3).map(v => v | 0)})`, [14 + a, y, 3, 2], [14 + a, y + 2, 1, 2]); P(hand, [15 + a, y + 2, 2, 2]);
-    if (!walk) { P(INK, [14, 27, 4, 1]); foot(14, 28, 4); return; }
-    const M = fr === 1 ? x => x : x => 31 - x; P(boot, [Math.min(M(10), M(13)), 27, 4, 1], [Math.min(M(18), M(20)), 27, 3, 1], [Math.min(M(18), M(21)), 28, 4, 1]); P(sole, [Math.min(M(9), M(11)), 28, 3, 1], [Math.min(M(18), M(21)), 29, 4, 1]); P(INK, [12, 26, 8, 1]); return;
+const heroLay = (() => {
+  const PPL = {
+    vega: { c: { B: '#1fabdd', C: '#1780cb', D: '#29c6eb', E: '#044990', F: '#f4f4f4', G: '#bbc5c7' },
+      o: { a: '#838c8e', t: '#29c6eb', c: '#f4f4f4', z: '#c8d1d3', w: '#29c6eb', h: '#f4f4f4', q: '#838c8e', p: '#6a7577', P: '#4f5a5c', b: '#dae4e7', s: '#a0b2b6', B: '#b4c2c6', S: '#8496a0', G: '#bbc5c7' },
+      f: '.......AAAAAAA.......|.....AABDDDDDCAA.....|....ABDDBDDDDDDCA....|...ABDEBDDDDCEDDCA...|..ABDEBDBDDDCEDEDDA..|..ABDEBDBDDDCEDEDDA..|..ABDEEBDDDDCEFEDDA..|.ABDDEFFEDDCEFFFEDDA.|ABBDDEAFFEEFFFAFEDCCA|ACCEGEFAFFFFFAFEGECCA|.AAGFFFAFFFFFAFFFGAA.|..AGFFFFFFFFAFFFFGA..|...AAFFFFAAAFFFFAA...|.....AFFFFFFFFFA.....|......AAFFFFFAA......',
+      s: '.......AAAAAAA.......|.....AABDDDDDCAA.....|....ABDDBDDDDDDCA....|...ABDEBDDDDDDDDCA...|..ABDEBDDDCDDDDDDCA..|..ABDEBDDCDDDDCDDCA..|..ABDEBDDCDDDDECFFA..|.ABDDEBDDCDDECFFFFA..|ABDDEDBDDCDECFFAFFA..|ACDEDEBDDECCGFFFAFA..|ACEADEDDEDCGGFFFAFFA.|.AAEDEDDEDEGFFFFFFA..|...AAEDEEDEGFFAAFA...|.....AAEEEEGFFFFA....|.......AAAGGAAA......',
+      b: '.......AAAAAAA.......|.....AABDDDDDCAA.....|....ABDDBDDDDDDCA....|...ABDEBDDDDCEDDCA...|..ABDEBDBDDDCEDEDDA..|..ABDEBDBDDDCEDEDDA..|..ABDEBDBDDDCEDEDDA..|.ABDDEBDBDDDCEDEDDCA.|ABBDDEBDDEDDCEDEDDCCA|ACCEDEBDDEDDCEDEDECCA|.AAEDEBDDEDDCEDEDEAA.|..AEEDEDDEDDEDEEEEA..|...AAEEAEDDEAEEEAA...|......AAEEEEEAA......|.......AAGGGAA.......' },
+    ray: { c: { H: '#e8ecf4', K: '#2b2d42', k: '#2b2d42', R: '#f0304c', r: '#f0304c', F: '#f4e4d8', G: '#cbb4a4', P: '#f4c4b8', M: '#c8605c' },
+      o: { a: '#343649', t: '#343649', c: '#4a4e6a', z: '#f0304c', w: '#f0304c', h: '#f4e4d8', q: '#26283a', p: '#3c4058', P: '#26283a', b: '#f0304c', s: '#ffffff', B: '#a8152f', S: '#c4c8d4', G: '#cbb4a4' },
+      f: '.......AAAAAAA.......|.....AAHHHHHHHAA.....|....AHHAAAAAAAHHA....|...AHAAKKkkKKKAAHA...|...AHAKKkKKKKKKAHA...|..AHAKKkKKKKKKKKAHA..|..AHAKKKKKKKKKKKAHA..|.ARRAKKFKKFFKFKKARRA.|ARrRAKFFFFFFFFFKARrRA|ARRRAKFAFFFFFAFKARRRA|ARRRAKFAFFFFFAFKARRRA|.AAAAKPPFFFFFPPKAAAA.|....AKFFFMMMFFFKA....|.....AKFFFFFFFKA.....|......AAFFFFFAA......',
+      s: '.......AAAAAAA.......|.....AAKAHHAKKAA.....|....AKKKAHHAKKKKA....|...AKKkKAHHAKkKKKA...|..AKKkKKAHHAKkKKKKA..|..AKkKKKAHHAKKKKKKA..|..AKkKKARRRRAKKKFKA..|..AKKKARRrrRRAKFFFA..|..AKKKARRrRRRAFFFFA..|..AKKKARRRRRRAFFAFA..|..AKKKKARRRRAKFFAFFA.|...AKKKKAAAAKFPPFFA..|....AKKKKKKKKFFFMA...|.....AAKKKKAAGFFFA...|........AAAGGAAA.....',
+      b: '.......AAAAAAA.......|.....AAHHHHHHHAA.....|....AHHAAAAAAAHHA....|...AHAAKKkkKKKAAHA...|...AHAKKkKKKKKKAHA...|..AHAKKkKKKKKKKKAHA..|..AHAKKKKKKKKKKKAHA..|.ARRAKKKKKKKKKKKARRA.|ARrRAKKKKKKKKKKKARrRA|ARRRAKKKKKKKKKKKARRRA|ARRRAKKKKKKKKKKKARRRA|.AAAAKKKKKKKKKKKAAAA.|....AKKKKKKKKKKKA....|.....AAKKKKKKKAA.....|.......AAGGGAA.......' },
+    adam: { c: { L: '#9a9eab', M: '#9a9eab', D: '#6c7080', F: '#fbeee4', G: '#d8bfb0', P: '#f8ccc0' },
+      o: { a: '#f07818', t: '#f07818', c: '#ffd21f', z: '#fff4d8', w: '#ffd21f', h: '#fbeee4', q: '#8a3c14', p: '#8a5a3a', P: '#6a4028', b: '#5a3420', s: '#3c2014', B: '#472818', S: '#2c160c', G: '#d8bfb0' },
+      f: '.......AAAAAAA.......|.....AALLMMMMMAA.....|....ALLMMLMMMMMDA....|...ALLMMLMMMMDMMDA...|..ALLMMLMMMMDMMMMDA..|..ALMMMMMMMDDMMMMDA..|..AMMDFFDMDFFFDMMDA..|..AMDFFFFDFFFFFDMDA..|..AMFFFFFFFFFFFFFMA..|.AFFFFFAFFFFFAFFFFFA.|.AFGFFFAFFFFFAFFFGFA.|..AAFPPFMFFFMFPPFAA..|....AFFFFMMMFFFFA....|.....AFFFFFFFFFA.....|......AAFFFFFAA......',
+      s: '.......AAAAAAA.......|.....AALLMMMMMAA.....|...AALLMMMMMMMMMAA...|...ALLMMLMMMMDMMMA...|..ALLMMLMMMMDMMMMDA..|..ALMMLMMMMDMMMDMDA..|..AMMMMMMMMDMMFFDMA..|..AMMMMMMDMDFFFFFDA..|..ADMMMMMDFFFFFFFFA..|..ADMMMDAFFGFFFFAFA..|...ADMMDAFGFFFFFAFFA.|....ADDDAFFFFPPMFFA..|.....AADDFFFFFFFMMA..|.......AAGFFFFFFA....|........AAAGGAAA.....',
+      b: '.......AAAAAAA.......|.....AALLMMMMMAA.....|....ALLMMLMMMMMDA....|...ALLMMLMMMMDMMDA...|..ALLMMLMMMMDMMMMDA..|..ALMMLMMMMMDMMMMDA..|..AMMMLMMMMMDMMMMDA..|..AMMMLMMMMMDMMMMDA..|..AMMMMMMMMMMMMMMDA..|.AFAMMLMMMMMDMMMDAFA.|.AFAMMMMMMMMDMMMDAFA.|..AADMMMMMMMMMDDDAA..|....ADDDDDDDDDDDA....|.....AAFFFFFFFAA.....|.......AAGGGAA.......' }
+  };
+  const COAT = {
+    stand: '......AtAGGGAtA......|.....AtaAcGcAatA.....|.....AaAcczccAaA.....|....AaaAcczccAaaA....|....AaAAcczccAAaA....|....AwAAcczccAAwA....|....AhAAqqqqqAAhA....|.....A.ApppppA.A.....|.......AppAppA.......|.......AppAppA.......|.......AbbAbbA.......|......AsssAsssA......|.......AAA.AAA.......',
+    step: '......AtAGGGAtA......|.....AtaAcGcAatA.....|....AaaAcczccAaaA....|....AaAAcczccAaaA....|....AwAAcczccAAaA....|....AhAAcczccAAwA....|.....AAAqqqqqAAhA....|......AppppppAAA.....|.....ApppAAPPA.......|....AbbbA.ABBA.......|....AssA..ABBBA......|.....AA...ASSSA......|...........AAA.......',
+    win: '......AtAGGGAtA......|.......AacGcaA.......|.......AcczccA.......|.......AcczccA.......|.......AcczccA.......|.......AcczccA.......|.......AcczccA.......|.......AqqqqqA.......|.......AppAppA.......|.......AppAppA.......|.......AbbAbbA.......|......AsssAsssA......|.......AAA.AAA.......',
+    side: '........AtccA........|.......AtaAccA.......|.......AaaAccA.......|.......AaaAccA.......|.......AaaAccA.......|.......AwwAccA.......|.......AhhAqqA.......|........AApppA.......|........ApppA........|........ApppA........|........AbbbA........|........AssssA.......|.........AAAA........',
+    side1: '........AtccA........|.......ActtccA.......|.......AcAaaccA......|.......AccAaaAA......|.......AcccAawA......|.......AccccAhhA.....|.......AqqqqqAA......|......AppppppA.......|.....ApppAAPPPA......|...AbbAA...APPA......|...AssbA...ABBBA.....|....AAA....ASSSSA....|............AAAA.....',
+    side3: '........AtccA........|.......AtcccA........|......AaaAcccA.......|.....AaaAccccA.......|....AwaAcccccA.......|....AhhAcccccA.......|.....AAAqqqqqA.......|.......AppppppA......|......APPAAppppA.....|.....APPA...AppA.....|....ABBBA...AbbbA....|....ASSA....AssssA...|.....AA......AAAA....'
+  };
+  const MASK = { round: [1, 3, 5, 6, 6, 7, 7, 7, 7, 7, 6, 5, 4], berry: [0, 5, 6, 7, 8, 8, 8, 8, 8, 7, 7, 6, 5, 4], avo: [-3, 2, 3, 4, 4, 5, 5, 6, 6, 7, 8, 8, 8, 8, 8, 7, 6], lemon: [1, 3, 5, 6, 7, 7, 8, 9, 8, 7, 7, 6, 4], toast: [0, 6, 8, 8, 8, 7, 7, 7, 7, 7, 7, 7, 7, 7], plum: [0, 3, 5, 6, 6, 7, 7, 8, 8, 8, 8, 7, 6, 4], milk: [0, 4, 5, 6, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7] };
+  const JEL = { aqua: ['#3a6cf0', '#3a9cf4', '#2cc8ec', '#34e8d8', '#b0fff0', '#a8b8fc', '#05194e', '#2759dc'], lime: ['#1f9a6a', '#35c46e', '#74dc58', '#b4f84c', '#eaffa8', '#a6ecc8', '#06371f', '#16784f'], grape: ['#7a3cf0', '#a05cf4', '#cf7cf0', '#fc9cd8', '#ffe0f4', '#d4bcff', '#250a52', '#6129cc'], mango: ['#f4662c', '#ff9428', '#ffbe20', '#ffe63a', '#fffab8', '#ffc8a4', '#4c1604', '#d84c1c'] };
+  const HEAD = { bunny: ['#8a4c28', '#b4703c', '#cf8c55', '#e9b07c', '#fbdcb4', '#e6bd98'], dolph: ['#2c5fd0', '#3b82e4', '#4a9fe6', '#74c4f2', '#c4ecfc', '#b4ccfc'], bee: ['#f08c14', '#ffae1c', '#ffcf2e', '#ffe660', '#fff9c0', '#ffe3ac'], cat: ['#474c86', '#565c94', '#6a72ac', '#868ec4', '#bcc4ee', '#a6acda'], boom: ['#2f6ce4', '#3f97f2', '#5fc4ff', '#92e0ff', '#dcf8ff', '#b8d0fc'], milk: ['#b4c6ee', '#ccdaf6', '#e2ecfc', '#f5f9ff', '#ffffff', '#ffffff'], berry: ['#c4163c', '#e62c4c', '#ff4664', '#ff7480', '#ffc0c0', '#ffa8b0'], avo: ['#2f9440', '#4cb648', '#7ed957', '#aeea74', '#e6ffb4', '#b4eca0'], lemon: ['#f0961a', '#ffb824', '#ffd836', '#ffec6c', '#fffcc8', '#ffe8a8'], toast: ['#dc9450', '#f0b470', '#fbd098', '#ffe6bc', '#fff6e0', '#ffe8cc'], plum: ['#5226b4', '#7238d8', '#9b55f0', '#bc80fa', '#e6c8ff', '#c0a4fc'], aero: ['#2474dc', '#36a0ee', '#54c6f6', '#8ce860', '#d4ffa0', '#b4d4fc'] };
+  const SUIT = { bunny: ['#3d9cf5', '#cf8c55', '#fff2de'], dolph: ['#19c0c0', '#4a9fe6', '#ffd02e'], bee: ['#ffcf2e', '#ffcf2e', '#4a3830'], cat: ['#ffc42e', '#6a72ac', '#a94fe0'], boom: ['#ff4d3d', '#ffd02e', '#ffd02e'], milk: ['#3d8bff', '#eef4ff', '#ff5a4e'], berry: ['#2fbf71', '#ff4664', '#ff5a4e'], avo: ['#a06434', '#7ed957', '#ff5a4e'], lemon: ['#2fbf71', '#ffd836', '#ff5a4e'], toast: ['#ff4d6d', '#fbd098', '#ff5a4e'], plum: ['#40cf5e', '#9b55f0', '#ff5a4e'], aero: ['#f2f8ff', '#54c6f6', '#6fd62c'] };
+  const BODY = {
+    front: '......AAAAAAA......|......KCCCCCK......|...AHJKKKKKKKJHA...|..AHHJDDDDDDDJHHA..|.AGHHJHHHHHHHJHHGA.|.AGGJHHHHHHHHHJGGA.|.ACCJGGGGGGGGGJCCA.|.ABBJMGMGMGMGMJBBA.|..AAACCCCCCCCCAAA..|....ABBBBBBBBBA....',
+    stand: '......KCCCCCK......|.....JKKKKKKKJ.....|.....DDDJDDDDD.....|.....HHHJHHHHH.....|.....HHHJHHHHH.....|.....HHHJHHHHH.....|.....CCCJGGGGG.....|.....BCBJGGGGG.....|.....JJJJCCCCC.....|......BBBBBBB......',
+    fwd: '......KCCCCCK......|.....JKKKKKKKJ.....|.....DDDJDDDDD.....|.....HHJHHJHHH.....|.....HHJHHHJHH.....|.....HHHJHHHJH.....|.....GGGGJCCCJ.....|.....GGGGJBCBJ.....|.....CCCCCJJJC.....|......BBBBBBB......',
+    back: '......KCCCCCK......|.....JKKKKKKKJ.....|.....DDDJDDDDD.....|....HHHJHHHHHH.....|...HHHJHHHHHHH.....|...HHHJGGGGGGG.....|...CCCJGGGGGGG.....|...BCBJGGGGGGG.....|....JJCCCCCCCC.....|......BBBBBBB......'
+  };  const K = LINE, mix = (a, b, k) => '#' + blend(rgbOf(a), rgbOf(b), k).map(v => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join(''), cut = s => s.split('|'), flipRows = t => t.map(r => [...r].reverse().join(''));
+  const full = c => { const s = mix(c, '#1c1250', .16); return [mix(c, '#1c1250', .3), c, c, c, s, s, mix(c, '#0c0830', .78), mix(c, '#1c1250', .5)]; }; // flat cloth: shade, colour, hem, line, cuff
+  const shirt = k => JEL[k] || full(SUIT[k][0]), hands = k => JEL[k] || full(SUIT[k][1]), TONE = { D: 0, H: 1, G: 2, C: 3, B: 4, M: 3, L: 2, J: 6, K: 7 };
+  // ---- people ----
+  function person(kind, d, fr, face) {
+    const h = PPL[kind], o = { ...h.o }, c = h.c, F = c.F, lip = { adam: '#7a3030' }[kind], up = fr === 'w' && d === 2, tor = new Lay, hd = new Lay, top = new Lay;
+    if (!d) { o.z = o.c; if (kind !== 'vega') o.c = o.z = o.a; }
+    let t = cut(COAT[d === 1 ? fr === 1 ? 'side1' : fr === 3 ? 'side3' : 'side' : up ? 'win' : fr === 1 || fr === 3 ? 'step' : 'stand']); if (fr === 3 && d !== 1) t = flipRows(t);
+    tor.rows(t, o, 10, 0, 15); if (kind === 'adam' && d === 2) for (const [q, v] of tor) { const x = (q & 255) - 128; if (x >= 1 && x <= 2 && v === o.c) tor.set(q, o.a); } // one half of the jacket is orange
+    hd.rows(cut(h[d === 2 ? 'f' : d ? 's' : 'b']), c, 10); if (lip && d) hd.p(lip, ...(d === 2 ? [[-2, 11], [2, 11], [-1, 12, 3]] : [[5, 11], [6, 12, 2]]));
+    if (d && 'bxw'.includes(face)) for (const s of d === 2 ? [-1, 1] : [1]) {
+      const x = d === 2 ? 3 * s : 6; hd.p(F, [x, 9, 1, 2]); if (kind === 'vega') hd.p(F, [d === 2 ? x + s : 5, 8]);
+      if (face === 'b') hd.p(K, [x - 1, 10, 3]); else if (face === 'w') hd.p(K, [x - 1, 10], [x, 9], [x + 1, 10]); else hd.p(K, [x + s, 9], [x, 10], [x + s, 11]);
+    }
+    if (face === 'w' && d === 2) hd.p(F, [-2, 11, 5, 2], [-1, 13, 3]).p(K, [-1, 12, 3]).p('#e8364f', [-1, 13, 3]);
+    if (face === 'x') { // the mouth turns down
+      const old = kind === 'vega' ? [K] : [lip, c.M]; for (const [x, y] of d === 2 ? [-3, -2, -1, 0, 1, 2, 3].flatMap(x => [[x, 11], [x, 12]]) : kind === 'vega' ? [[4, 11], [5, 11]] : [[5, 11], [6, 12], [7, 12]]) if (hd.at(x, y) && old.includes(hd.at(x, y))) hd.p(F, [x, y]);
+      hd.p(K, ...(d === 2 ? [[-1, 12], [0, 11], [1, 12]] : [[5, 12], [6, 11]]));
+    }
+    if (up) { for (const s of [1, -1]) top.p(o.a, ...[[4, 16], [5, 16], [5, 15], [6, 15], [6, 14], [7, 14], [7, 13]].map(([x, y]) => [s * x, y])).p(o.w, [s * 8, 12, 1, 2]).p(o.h, [s * 8, 10, 1, 2], [s * 9, 10, 1, 3]); top.edge(); }
+    return { low: [tor], head: [hd], top, dy: 0 };
   }
-  const y = walk ? 21 : 22, l = fr === 1; shirt(12, y, 8); P(INK, [11, y, 1, 4], [20, y, 1, 4], [12, y + 5, 8, 1]);
-  if (!walk) { arm(9, 22); arm(21, 22); foot(12, 28); foot(17, 28); return; }
-  arm(9, l ? 22 : 20); arm(21, l ? 20 : 22); foot(12, l ? 27 : 28); foot(17, l ? 28 : 27); P(hem, [l ? 17 : 12, 27, 3, 1]);
-}
-function gummy(g, kind, dir, fr, win) {
-  const J = JELLY[kind], walk = fr === 1 || fr === 3, [y0, rows] = GUMMY[win ? 'w' : dir === 1 ? walk ? 'sw' : 's' : walk ? 'fw' : 'f'], L = rows.split('|'), m = fr === 3 && dir !== 1;
-  L.forEach((r, j) => { for (let q = 0; q < 26; q++) { const late = fr === 3 && dir === 1 && j > 9, k = r[m || late ? 25 - q : q]; if (k !== '.') px(g, k === 'i' ? INK : J['abcde'.indexOf(k)], q + 3, y0 + j); } });
-}
-const faceRow = kind => HEADS[JELLY[kind] ? 'jelly' : kind].e;
-const heroRaw = k => memo('Nraw' + k, 32, 32, g => { const s = RAW; RAW = true; try { g.drawImage(heroN(k, 2, 'p'), 0, 0); } finally { RAW = s; } }); // no outline, no light, no face: the portrait adds its own
-const heroN = (kind, dir, fr) => memo('N' + kind + dir + fr, 32, 32, out => {
-  if (dir === 3) { out.translate(32, 0); out.scale(-1, 1); out.drawImage(heroN(kind, 1, fr), 0, 0); return; }
-  const win = fr === 'w0' || fr === 'w1', walk = fr === 1 || fr === 3, dy = walk ? -1 : fr === 'i' ? 1 : win ? -3 : 0, N = 4, L = Array.from({ length: N }, () => cv(32, 32)), [un, body, head, arms] = L.map(q => q[1]), P = PP(un);
-  if (kind === 'cat') { const y = win ? 19 : walk ? 21 : 22, c = '#3a3f6b', b = '#565c94'; P(b, [6, y + 1, 2, 4], [7, y + 4, 6, 2]); P(c, [7, y + 6, 6, 1]); P('#ffffff', [6, y, 2, 2]); }
-  if (JELLY[kind]) gummy(body, kind, dir, fr, win); else suitOf(body, arms, kind, dir, fr, win);
-  const { e } = headOf(head, kind, dir, dy);
-  [un, body, head, arms].forEach(q => { detail(q, 32, 32); edge(q, 32, 32); });
-  faceOf(head, kind, dir, fr, e);
-  if (kind === 'cat') { const W = PP(head); for (const s of dir === 1 ? [0] : [0, 1]) for (const [a, b, w] of [[2, 12, 3], [3, 15, 3], [2, 18, 3]]) W(INK, [s ? 32 - a - w : a, b + dy, w, 1]); }
-  if (win && fr === 'w0') out.translate(0, 3);
-  for (const i of [0, 1, 2, 3]) out.drawImage(L[i][0], 0, 0);
-});
+  // ---- everybody else: a ball or a shape for the head, a plump body ----
+  const span = m => new Map(m.slice(1).map((v, i) => [m[0] + i, v]));
+  function ball(l, m, R, n) { // n: flat colour with one shade on the right and below; 0: jelly, dithered light and a shine
+    const ys = [...m.keys()], t = ys[0], b = ys[ys.length - 1];
+    for (const y of ys) { const z = m.get(y), v = Math.max(0, Math.min(3, (y - 1.6) / 8.6 * 3)), q = v | 0, f = v - q;
+      for (let x = -z; x <= z; x++) { let i = q + (f > .68 || f > .3 && !(x + y & 1) ? 1 : 0); if (abs(x) === z && y > 3) i = Math.max(0, i - 1); l.p(n ? x > z - 2 && y > t || y === b || y === b - 1 && x > 3 - z ? R[n - 1] : R[n] : R[Math.min(3, i)], [x, y]); } }
+    if (!n) { const z = m.get(t); l.p(R[4], [-z, t, z * 2]).p(R[3], [z - 1, t, 2]).p(R[5], [-1, t + 1, 4], [-2, t + 2, 5]).p('#ffffff', [-3, t + 1, 2], [-2, t + 1], [-3, t + 2]).p(R[5], [-5, 3], [-6, 4], [-4, 4], [-5, 5]).p('#ffffff', [-5, 4]); }
+  }
+  function plump(kind, d, fr) {
+    const jel = JEL[kind], sh = shirt(kind), ha = hands(kind), bo = jel || full(SUIT[kind][2]), legs = new Lay, tor = new Lay, walk = fr === 1 || fr === 3, up = walk ? -1 : 0, side = d === 1, win = fr === 'w' && !side, dark = [undefined, sh[6]];
+    cut(BODY[side ? fr === 1 ? 'fwd' : fr === 3 ? 'back' : 'stand' : 'front']).forEach((r, y) => {
+      const a = r.indexOf('J'), z = r.lastIndexOf('J');
+      for (let x = 0; x < r.length; x++) {
+        let k = r[x]; if (k === '.') continue; const arm = a >= 0 && (side ? y < 8 && (fr === 1 ? x > a && x < z : x < a) : x < a || x > z);
+        if (win) { if (arm || k === 'A' && abs(x - 9) > 5) continue; if (k === 'J') k = 'A'; }
+        const R = y === 1 && !jel ? kind === 'boom' ? full('#ffd9b0') : ha : arm && y >= 6 ? ha : sh; tor.p(k === 'A' ? K : R[TONE[k]], [x - 9, y + 12 + up]);
+      }
+    });
+    const u = 12 + up, on = (y, a, b, no) => { const q = []; for (let x = a; x <= b; x++) if (!no.includes(tor.at(x, y + u))) q.push([x, y + u]); return q; };
+    if (kind === 'bee') for (const y of [4, 7]) tor.p('#3c2c26', ...on(y, -6, 6, [...dark, K]).filter(([x]) => side || abs(x) <= (y < 5 ? 3 : 4)));
+    if (['bunny', 'milk', 'berry', 'lemon', 'toast', 'plum', 'dolph'].includes(kind)) tor.p('#ffffff', ...(side ? on(5, -6, 6, dark) : on(5, -4, 4, dark)));
+    if (d === 2 && kind === 'avo') tor.p('#eefcb0', [-2, 4 + u, 5, 3], [-1, 3 + u, 3, 5]); if (d === 2 && kind === 'cat') tor.p('#ffffff', [-2, 5 + u, 2]);
+    if (!side && kind === 'aero') tor.p('#6fd62c', [-3, 5 + u, 7]); if (!side && kind === 'boom') tor.p('#ffffff', [-4, 7 + u, 9]); if (d === 2 && kind === 'boom') tor.p('#ffd02e', [-1, 7 + u, 3]);
+    const leg = (x, dy, w = 3) => { const q = new Lay; [6, 2, 3, 4].forEach((n, j) => q.p(bo[n], [x, 22 + j + dy, w])); if (!dy && walk) q.p(bo[6], [x, 21, w]); legs.add(q.edge()); };
+    for (const q of side ? fr === 1 ? [[-5, -1, 4], [1, 0, 4]] : fr === 3 ? [[-6, 0, 4], [1, -1, 4]] : [[-3, 0, 6]] : fr === 1 ? [[-3, -2], [2, 0]] : fr === 3 ? [[1, -2], [-4, 0]] : [[-4, 0], [2, 0]]) leg(...q);
+    if (side) tor.edge(); return { legs, tor, up, arms: win && raised(sh, ha) };
+  }
+  function raised(sh, ha) { const l = new Lay; for (const m of [1, -1]) l.p(sh[1], ...[[7, 15], [7, 16], [8, 14], [8, 15], [9, 13], [9, 14]].map(([x, y]) => [m * x, y])).p(sh[0], [m * 7, 16]).p(ha[3], [m * 9, 11], [m * 10, 11], [m * 10, 12]).p(ha[2], [m * 9, 12]); return l.edge(); }
+  function face(l, d, f, blush, cat, e) {
+    if (!d) return; const m = d === 2 ? 0 : 5;
+    (d === 2 ? [-3, 3] : [4]).forEach((x, i) => { const s = d === 2 && !i ? 1 : -1; if (f === 'b') l.p(K, [x - 1, e + 1, 3]); else if (f === 'x') l.p(K, [x - s, e], [x, e + 1], [x - s, e + 2]); else if (f === 'w') l.p(K, [x - 1, e + 1], [x, e], [x + 1, e + 1]); else l.p(K, [x, e, 1, 3]); });
+    l.p(blush, ...(d === 2 ? [[-6, e + 4, 2], [5, e + 4, 2]] : [[0, e + 4, 2]]));
+    if (f === 'w') l.p(K, [m - 1, e + 3, 3]).p('#e8364f', [m - 1, e + 4, 3]); else if (f === 'x') l.p(K, [m, e + 4]); else if (cat) l.p(K, [m - 1, e + 4], [m, e + 5], [m + 1, e + 4]);
+  }
+  function head(kind, d, f) {
+    const back = new Lay, l = new Lay, top = new Lay, side = d === 1, R = JEL[kind] || HEAD[kind]; if (JEL[kind]) { ball(l, span(MASK.round), R, 0); face(l, d, f, kind === 'grape' ? '#ff78c0' : '#ff9cae', 0, 6); return { back, l: l.edge(), top }; }
+    const m = span(MASK[kind] || MASK.round); let e = 6; ball(l, m, R, kind === 'milk' || kind === 'toast' ? 3 : 2);
+    if (kind === 'bunny') {
+      for (const x of side ? [-5, 0] : [-6, 3]) { back.p(R[2], [x, -7, 4, 10]).p(R[1], [x + 3, -6, 1, 9]); back.delete(Lay.k(x, -7)); back.delete(Lay.k(x + 3, -7)); if (d) back.p('#ff9ac0', [x + 1, -5, 2, 7]); }
+      if (d === 2) l.p('#fff2de', [-3, 10, 7, 3], [-2, 9, 5]).p('#ff7fa8', [0, 9]); if (side) l.p('#fff2de', [2, 10, 5, 2], [2, 12, 4]).p('#ff7fa8', [7, 9]);
+    }
+    if (kind === 'dolph') {
+      if (side) back.p(R[1], [-4, -4, 2, 2], [-4, -2, 4, 2], [-4, 0, 6, 2]).p(R[2], [-4, -4, 1, 4]); else back.p(R[1], [-1, -4, 2, 2], [-2, -2, 4, 2], [-3, 0, 6, 2]).p(R[2], [-1, -4, 1, 2], [-2, -2, 1, 2]);
+      const B = '#f2fbff', S = '#cfeafc'; if (d === 2) l.p(B, [-5, 7, 11, 4], [-4, 6, 4], [1, 6, 4]).p(S, [-5, 11, 11], [-4, 12, 9]); if (side) l.p(B, [0, 7, 8, 4], [1, 6, 6]).p(S, [1, 11, 6], [1, 12, 5]).p(R[2], [8, 8, 2]).p(B, [8, 9, 2]);
+    }
+    if (kind === 'bee') { const S = '#3c2c26'; for (const x of side ? [0, 5] : [-3, 3]) back.p(S, [x, -2, 1, 4], [x + (x < 1 && !side ? -1 : 0), -4, 2, 2]); if (!d) l.p(S, [-7, 5, 15, 2], [-6, 9, 13, 2]); if (side) l.p(S, [-6, 4, 1, 7], [-3, 2, 1, 11]); }
+    if (kind === 'cat') {
+      for (const s of [-1, 1]) { [[6, 6], [5, 6], [4, 7], [3, 7], [2, 7]].forEach(([a, b], y) => { for (let x = a; x <= b; x++) back.p(s < 0 ? R[2] : R[1], [s * x, y - 3]); }); if (d) back.p('#ff9ac0', [s * 5, 0, 1, 2], [s * 6, 1], [s * 4, 1]); }
+      if (d) { const a = side ? -1 : -6, z = side ? 7 : 6; for (let y = 4; y < 12; y++) { const n = y > 4 && y < 11 ? 1 : 0; for (let x = a - n; x <= z + n; x++) if (l.at(x, y)) l.p(K, [x, y]); } l.p(K, [a + 1, 3, z - a - 1], [a + 1, 11, z - a - 1]);
+        for (let y = 4; y < 11; y++) { const n = y > 4 && y < 10 ? 0 : 1; for (let x = a + n; x <= z - n; x++) l.p(y < 9 ? '#7cecb4' : '#4fd8a0', [x, y]); } e = 5; }
+    }
+    if (kind === 'boom') {
+      l.p('#ffffff', side ? [-3, 1, 3, 10] : [-1, 1, 3, d ? 5 : 12]); if (!d) l.p('#dbe8ff', [1, 2, 1, 11]); back.p('#4a4f7d', [-1, -2, 3, 3]).p('#e0a35c', [2, -3], [3, -4]).p('#ffd02e', [4, -5, 2, 2]);
+      const S = '#ffe2c0', D = '#f2c094'; if (d === 2) l.p(S, [-5, 6, 11, 5], [-4, 5, 9]).p(D, [-5, 11, 11], [-4, 12, 9]).p(R[0], [-4, 4, 9], [-5, 5], [5, 5], [-6, 6, 1, 5], [6, 6, 1, 5]); if (side) l.p(S, [0, 6, 8, 5], [1, 5, 6]).p(D, [1, 11, 6], [1, 12, 5]).p(R[0], [0, 4, 7], [0, 5], [-1, 6, 1, 5], [0, 11]);
+    }
+    if (kind === 'milk') {
+      const B = '#3d8bff', D = '#2566cf'; back.p(B, [-3, -4, 7, 4]).p(D, [3, -4, 1, 4], [-3, -1, 7]); l.p(R[0], [7, 3, 1, 10]).p(B, [-7, 12, 14]).p(D, [7, 12]); for (const y of [1, 2]) l.p(B, [-m.get(y), y, m.get(y) * 2 + 1]); l.p(D, [-6, 3, 13]);
+      if (!d) l.p(B, [0, 5], [-1, 6, 3], [-2, 7, 5, 3], [-1, 10, 3]);
+    }
+    if (kind === 'berry') {
+      l.p('#ffd98a', ...(side ? [[-6, 5], [-3, 7], [-6, 8], [-3, 11], [3, 11], [2, 4]] : [[-6, 5], [0, 4], [6, 5], [-7, 8], [7, 8], [-3, 11], [3, 11], ...(d ? [] : [[-3, 7], [3, 7], [0, 9]])]));
+      const D = '#1f8a50', G = '#2fbf71'; l.p(G, [-5, 0, 11], [-6, 1, 13], [-5, 2, 3], [-1, 2, 3, 2], [3, 2, 3], [-4, 3], [4, 3]).p(D, [5, 1, 2], [1, 3]); back.p(D, [0, -3, 1, 3]).p(G, [1, -3, 2], [0, -2, 2, 2]);
+    }
+    if (kind === 'plum') { const D = '#1f8a50', G = '#40cf5e'; l.p(G, [-3, 0, 7], [-5, 1, 11], [-6, 2, 3], [-1, 2, 3, 2], [4, 2, 3], [-5, 3], [5, 3]).p(D, [4, 1, 2]); back.p(D, [-1, -3, 3, 3]).p(G, [-1, -3, 2, 2]); }
+    if (kind === 'lemon' || kind === 'avo') {
+      const t = [...m.keys()][0]; back.p('#7a4a24', [0, t - 2, 1, 3]).p('#40cf5e', [1, t - 3, 5, 2], [2, t - 4, 3]).p('#1f8a50', [3, t - 1, 3]);
+      if (kind === 'avo' && d) { const x = side ? 2 : 0; l.p('#f4ffc4', [x - 5, 6, side ? 10 : 11, 5], [x - 4, 5, 9, 7], [x - 3, 4, 7, 9]).p('#dcf49c', [x - 4, 11, 9], [x - 3, 12, 7]); }
+    }
+    if (kind === 'toast') { for (const [y, z] of m) l.p('#c47a38', [-z, y], [z, y], ...(y === 0 || y === 12 ? [[-z, y, z * 2 + 1]] : [])); l.p('#e8a860', [-5, 0, 8]); back.p('#ffdf3f', [-4, -2, 8, 3]); l.p('#ffdf3f', [-4, 0, 8], [2, 1, 2, 2]).p('#f0b820', [3, 1, 1, 2]); }
+    if (kind === 'aero') {
+      for (let y = 8; y < 13; y++) { const z = m.get(y); for (let x = -z; x <= z; x++) l.p(x > z - 2 || y > 10 ? '#4fb838' : '#74d848', [x, y]); } l.p('#62cc3c', [-6, 7, 3], [1, 7, 3]);
+      back.p('#1f8a50', [0, -3, 1, 4]).p('#40cf5e', [1, -5, 5, 2], [2, -6, 3], [-5, -4, 5, 2], [-4, -5, 3]);
+    }
+    face(l, d, f, { berry: '#ffc4c4', boom: '#ff9cae', toast: '#ff9c9c', aero: '#ff9cae', plum: '#ff94d0', cat: '#ff9cc0' }[kind] || '#ff8fa6', kind === 'cat', e);
+    if (kind === 'cat' && d) for (const y of [6, 9]) top.p(K, [-10, y, 3], ...(d === 2 ? [[8, y, 3]] : []));
+    return { back: back.edge(), l: l.edge(), top };
+  }
+  // fr: 0-3 walk cycle, 'i' breathing, 'b' blink, 'x' hurt, 'w' victory with both hands up, 's' a smile for portraits
+  return (kind, d, fr) => {
+    const f = fr === 's' ? 'w' : 'bxw'.includes(fr) ? fr : 0, out = new Lay, nod = fr === 'i' ? 1 : 0;
+    if (PPL[kind]) { const q = person(kind, d, fr, f); for (const l of q.low) out.add(l); for (const l of q.head) out.add(l, nod); out.add(q.top); }
+    else {
+      const b = plump(kind, d, fr), h = head(kind, d, f), up = b.up + nod;
+      if (kind === 'cat') { const s = d === 1 ? -1 : 1, t = new Lay; for (const [c, x, y, w, n] of [['#565c94', 7, 19, 3, 2], ['#565c94', 9, 15, 2, 5], ['#bcc4ee', 9, 15, 2, 1]]) t.p(c, [s > 0 ? x : 1 - x - w, y, w, n]); out.add(t.edge(), b.up); }
+      out.add(b.legs).add(b.tor).add(h.back, up).add(h.l, up); if (b.arms) out.add(b.arms, up); out.add(h.top, up);
+    }
+    for (const [q, c] of [...out]) if (c !== K) for (const n of [q + 1, q - 1, q + 256, q - 256]) if (!out.has(n)) out.set(n, K); // colour never touches the floor
+    return out;
+  };
+})();
+const heroN = (kind, dir, fr) => memo('N' + kind + dir + fr, HW, HH, g => { const win = fr === 'w0' || fr === 'w1'; if (fr === 'w1') g.translate(0, -2); heroLay(kind, dir === 3 ? 1 : dir, win ? 'w' : fr).draw(g, dir === 3); });
+const heroFeet = kind => kind === 'vega' || kind === 'ray' || kind === 'adam' ? 15 : 14; // people are a pixel taller

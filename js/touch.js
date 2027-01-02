@@ -54,6 +54,6 @@ function shopMove(s, dt) { // everything a shopper does while away from the usua
   const k = V.c.getBoundingClientRect().width / V.w, g = s.eg; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, 64, 72); s.el.style.width = 64 * k + 'px'; s.el.style.height = 72 * k + 'px'; s.el.style.transform = `translate(${rd(s.px - 23) * k}px,${rd(s.py - s.z - 26) * k}px)`;
   if (s.st !== 'h' && s.z < 40) px(g, 'rgba(30,40,110,.3)', 26, 26 + 21 + rd(s.z), 12, 3); const im = hero(s.k, d, f);
   if (abs(s.sw) > .04) { const a = Math.round(Math.max(-9, Math.min(9, s.sw)) * 8 / Math.PI) * Math.PI / 8; g.translate(32, s.st === 'h' ? 31 : 38); g.rotate(s.st === 'h' ? Math.max(-.8, Math.min(.8, a)) : a); HI(g, im, -9, s.st === 'h' ? -5 : -12, t); } else HI(g, im, 23, 26, t);
-  g.setTransform(1, 0, 0, 1, 0, 0); if (s.st === 'd') stars(g, 23, 24, t);
+  g.setTransform(1, 0, 0, 1, 0, 0); if (s.st === 'd') stars(g, 23, 19, t);
 }
 function shopClear() { for (const e of document.querySelectorAll('.doll')) e.remove(); if (V.shop) for (const s of V.shop.l) { s.st = 0; s.el = null; } DRAG.s = null; document.body.classList.remove('held', 'grab'); }

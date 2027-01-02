@@ -1,24 +1,6 @@
-// Frutiger Aero: a glossy flat with aquariums, blue sky behind the windows and soap bubbles. Also three heroes: Aero, the dolphin and the bee
+// Frutiger Aero: a glossy flat with aquariums, blue sky behind the windows and soap bubbles.
 const bands = (g, cols, x, y, w, h) => cols.forEach((c, i) => { const a = Math.round(i * h / cols.length), b = Math.round((i + 1) * h / cols.length); px(g, c, x, y + a, w, b - a); });
-const AEROC = ['#c9f5ff', '#8fe3ff', '#55c8f8', '#2fabec', '#1f95dd', '#24a5c8', '#3cc191', '#66d850', '#8bee3e', '#7bdc30', '#59bb22'], AFISH = ['#ff8a2b', '#ff5a7a', '#ffd02e', '#b45cff'];
-function heroX(g, kind, dir, fr, Y, X, sp, C) { // body of a new hero; the face is drawn later like everybody else's
-  const [m, sh, li] = C, up = fr === 1 || fr === 3 || fr === 'w1' ? 1 : 0, row = (i, c, a, b) => px(g, c, X + a, Y + i, b - a + 1, 1);
-  if (kind === 'dolph') { if (dir === 1) { px(g, sh, 5, Y - 3, 3, 4); px(g, sh, 4, Y - 3, 2, 2); px(g, sh, 1, 14, 3, 2); px(g, sh, 1, 12 + up, 2, 2); } else { px(g, sh, 8, Y - 3, 2, 4); px(g, sh, 7, Y - 1, 4, 2); } }
-  sp.forEach(([a, b], i) => {
-    if (kind === 'aero') { row(i, AEROC[i], a, b); px(g, i < 6 ? '#1b7fcb' : '#3f9e2a', X + b, Y + i, 1, 1); if (i > 0 && i < 4) row(i, i === 1 ? '#ffffff' : i === 2 ? '#e4faff' : '#a9e8ff', a + 2, b - 3); return; }
-    row(i, m, a, b); px(g, sh, X + b - 1, Y + i, 2, 1); if (i > 8) row(i, sh, a, b); if (i > 0 && i < 5) px(g, li, X + a + 1, Y + i, i < 3 ? 3 : 1, 1);
-  });
-  if (kind === 'aero') { px(g, '#d8ff8a', 5, Y + 9, 6, 1); px(g, '#2f9e34', 8, Y - 2, 2, 2); px(g, '#7be03a', 9, Y - 4, 5, 2); px(g, '#7be03a', 10, Y - 3, 3, 2); px(g, '#d8ff8a', 10, Y - 4, 2, 1); px(g, '#4cc24a', 5, Y - 3, 3, 2); }
-  if (kind === 'dolph') {
-    if (dir === 2) { px(g, '#eefaff', 5, Y + 7, 8, 4); px(g, '#eefaff', 4, Y + 8, 10, 2); px(g, '#b9e2fb', 6, Y + 6, 6, 2); }
-    if (dir === 1) { px(g, '#eefaff', 9, Y + 8, 6, 2); px(g, '#eefaff', 8, Y + 9, 5, 2); px(g, '#b9e2fb', 14, Y + 6, 3, 2); px(g, '#eefaff', 13, Y + 8, 3, 1); }
-    if (!dir) { px(g, sh, 8, Y + 1, 2, 6); }
-  }
-  if (kind === 'bee') {
-    const S = '#3a2c28'; if (dir === 0) for (const i of [2, 5, 8]) row(i, S, sp[i][0], sp[i][1]); else if (dir === 1) { px(g, S, 3, Y + 2, 2, 8); px(g, S, 6, Y + 1, 1, 9); } else { row(10, S, sp[10][0], sp[10][1]); px(g, S, 2, Y + 4, 1, 4); px(g, S, 15, Y + 4, 1, 4); px(g, S, 7, Y, 4, 1); }
-    for (const [a, b] of dir === 1 ? [[9, 11], [12, 14]] : [[6, 5], [11, 12]]) { px(g, S, a, Y - 2, 1, 2); px(g, S, b, Y - 4, 1, 2); px(g, '#ff8a2b', b, Y - 4, 1, 1); }
-     }
-}
+const AFISH = ['#ff8a2b', '#ff5a7a', '#ffd02e', '#b45cff'];
 const BUBA = r => memo('bub' + r, r * 2 + 2, r * 2 + 2, g => { const c = r + .5; for (let y = 0; y < r * 2 + 2; y++) for (let x = 0; x < r * 2 + 2; x++) { const d = Math.hypot(x - c, y - c); if (d < r + .3) px(g, d > r - .8 ? 'rgba(255,255,255,.85)' : y > c + r * .3 ? 'rgba(150,255,190,.3)' : 'rgba(170,235,255,.28)', x, y); } px(g, '#fff', Math.max(1, r - (r >> 1)), Math.max(1, r - (r >> 1)), Math.max(1, r >> 1), Math.max(1, r >> 2)); });
 const DOLFA = f => memo('dolf' + f, 78, 30, g => { // leaps over the flat and drops presents
   const mid = x => 15 - Math.sin(x / 66 * Math.PI) * 5 + (f ? Math.sin(x / 11) * .8 : 0), th = x => x < 46 ? 1.6 + 7.4 * Math.sin(Math.min(1, x / 40) * Math.PI / 2) : x < 60 ? 9 - (x - 46) * .28 : Math.max(1.6, 5 - (x - 60) * .42);

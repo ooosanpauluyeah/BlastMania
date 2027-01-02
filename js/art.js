@@ -41,100 +41,48 @@ const cache = {};
 const memo = (k, w, h, f) => cache[k] || (cache[k] = (() => { const [c, g] = cv(w, h); f(g); return c; })());
 function white(c) { return c.wh || (c.wh = (() => { const [o, g] = cv(c.width, c.height); if (c.gear) { o.gear = [...c.gear, 1]; o.ox = c.ox; o.oy = c.oy; } g.drawImage(c, 0, 0); g.globalCompositeOperation = 'source-in'; px(g, '#fff', 0, 0, c.width, c.height); return o; })()); }
 
-// ---- characters: groceries as heroes, machines as pests ----
+// ---- machines as pests; the players' heroes are in heroes.js ----
 const SHAPES = {
-  round: [[5, 10], [3, 12], [2, 13], [1, 14], [1, 14], [1, 14], [1, 14], [1, 14], [2, 13], [3, 12], [5, 10]],
-  berry: [[4, 11], [2, 13], [1, 14], [1, 14], [1, 14], [1, 14], [1, 14], [2, 13], [2, 13], [3, 12], [5, 10]],
-  avo: [[6, 9], [5, 10], [4, 11], [3, 12], [2, 13], [1, 14], [1, 14], [1, 14], [1, 14], [2, 13], [4, 11]],
-  toast: [[3, 12], [1, 14], [1, 14], [1, 14], [2, 13], [2, 13], [2, 13], [2, 13], [2, 13], [3, 12], [4, 11]],
-  plum: [[5, 10], [4, 11], [3, 12], [2, 13], [1, 14], [1, 14], [1, 14], [1, 14], [1, 14], [2, 13], [4, 11]],
   fat: [[4, 11], [2, 13], [1, 14], [0, 15], [0, 15], [0, 15], [0, 15], [0, 15], [1, 14], [2, 13], [4, 11]],
   bot: [[5, 10], [3, 12], [2, 13], [1, 14], [1, 14], [1, 14], [1, 14], [1, 14], [2, 13], [3, 12], [5, 10]]
 };
-const HERO = { milk: ['#f7fbff', '#c3d6f2', '#ffffff', '#3d8bff'], berry: ['#ff4664', '#c91f52', '#ff98a0', '#2fbf71'], avo: ['#7ed957', '#3f9e45', '#c8f59a', '#7a4a24'], lemon: ['#ffdc3a', '#e69c14', '#fff6a3', '#2fbf71'], toast: ['#f7c27b', '#bd7434', '#ffe5b5', '#ff4d6d'], plum: ['#9b55f0', '#5f2bb0', '#cf9dff', '#40cf5e'], boom: ['#5fc4ff', '#2c7fd6', '#d2f2ff', '#ff4d3d'], bunny: ['#cf8c55', '#93562f', '#f0bb88', '#40a8ff'], aero: ['#3fb8f0', '#1d7fc4', '#c9f5ff', '#ffffff'], dolph: ['#4a9fe6', '#2b6fb8', '#a9d9fb', '#19c0c0'], bee: ['#ffd02e', '#e09c12', '#fff2a0', '#3a2c28'],
-  vega: ['#f3f5fb', '#c6cede', '#ffffff', '#f3f6fc'], ray: ['#f0e6dc', '#cbbfb4', '#ffffff', '#343649'], adam: ['#fdf8f3', '#d5cbc4', '#ffffff', '#ffd91f'] };
 const BOTC = { hunter: ['#f0475c', '#a81f49', '#ff9a9a', '#ffef5c'], engineer: ['#ffb01f', '#c46f0a', '#ffe08a', '#5cf2ff'], bomber: ['#4b4f7d', '#2c2c57', '#8085bd', '#ff6a3d'], thief: ['#8d9bb5', '#55607f', '#ccd7ea', '#8dff6a'], saboteur: ['#c04be0', '#7a219e', '#eda0ff', '#ff5b8a'], fatso: ['#4fae5a', '#2b6f3f', '#a5e89a', '#ffe23d'], panic: ['#ffe14d', '#d39a12', '#fff8b8', '#ffffff'], grab: ['#35b8c9', '#17748a', '#a2f1f5', '#ffb01f'], copy: ['#e9ecff', '#a9aede', '#ffffff', '#ff4df0'] };
 
 // fr: 0-3 walk cycle, 'b' blink, 'x' hurt, 'w0'/'w1' victory
-function hero(kind, dir, fr, el) { // 18x24, feet at the bottom; what floats above or sits on the head is drawn on top by HI
-  if (!ISHERO[kind]) { const c = heroA(kind, dir, fr, el); if (GEAR[kind] && !c.gear) c.gear = [kind, dir, fr]; return c; } const c = heroN(kind, dir, fr); if (!c.gear) { c.gear = [kind, dir, fr]; c.ox = c.oy = 7; } return c; // ox, oy: how far the picture sticks out of the old frame
+function hero(kind, dir, fr, el) { // players: see heroes.js, drawn by HI; ox, oy: how far the picture sticks out of the old 18x24 frame with the feet at the bottom
+  if (!ISHERO[kind]) return heroA(kind, dir, fr, el); const c = heroN(kind, dir, fr); if (!c.gear) { c.gear = [kind, dir, fr]; c.ox = 8; c.oy = heroFeet(kind); } return c;
 }
 function heroA(kind, dir, fr, el) {
-  if (dir === 3 && !BOTC[kind]) return memo('h' + kind + 3 + fr, 18, 24, g => { g.translate(18, 0); g.scale(-1, 1); g.drawImage(heroA(kind, 1, fr), 0, 0); });
-  return memo('h' + kind + dir + fr + (el || ''), 18, 24, out => { // three layers with outlines of their own: body, round head over it, raised hands on top
-    const [hc, g] = cv(18, 24), [bc, body] = cv(18, 24), [ac2, arms] = cv(18, 24); body.translate(0, 1);
-    const done = () => { for (const q of [body, g, arms]) { detail(q, 18, 24); edge(q, 18, 24); } out.drawImage(bc, 0, 0); if (RAW) { const [sc, q] = cv(18, 24); q.drawImage(hc, 0, 1); q.globalCompositeOperation = 'source-in'; q.fillStyle = INK; q.fillRect(0, 0, 18, 24); out.drawImage(sc, 0, 0); } out.drawImage(hc, 0, 0); out.drawImage(ac2, 0, 0); };
-    const bot = BOTC[kind], [m, sh, li, ac] = bot || HERO[kind], sp = SHAPES[bot ? kind === 'fatso' ? 'fat' : 'bot' : SHAPES[kind] ? kind : 'round'], win = fr === 'w0' || fr === 'w1', bob = fr === 1 || fr === 3 || fr === 'i' ? 1 : fr === 'w1' ? -1 : 0, X = 1, Y = 5 + bob;
+  return memo('h' + kind + dir + fr + (el || ''), 18, 24, out => { // two layers with outlines of their own: body, round head over it
+    const [hc, g] = cv(18, 24), [bc, body] = cv(18, 24); body.translate(0, 1);
+    const done = () => { for (const q of [body, g]) { detail(q, 18, 24); edge(q, 18, 24); } out.drawImage(bc, 0, 0); out.drawImage(hc, 0, 0); };
+    const [m, sh, li, ac] = BOTC[kind], sp = SHAPES[kind === 'fatso' ? 'fat' : 'bot'], bob = fr === 1 || fr === 3 || fr === 'i' ? 1 : fr === 'w1' ? -1 : 0, X = 1, Y = 5 + bob;
     // body + feet
-    if (bot) { px(body, '#3a3f6b', 5, 18, 8, 3); px(body, ac, 5 + (fr & 1), 19, 2, 1); px(body, ac, 9 + (fr & 1), 19, 2, 1); px(body, sh, 6, 15, 6, 3); }
-    else limbs(body, kind, dir, fr, m, ac, win, arms);
-    if (CREW[kind]) { heroMan(g, kind, dir, fr, Y, win, body); done(); return; }
-    if (!bot && ['aero', 'dolph', 'bee'].includes(kind)) heroX(g, kind, dir, fr, Y, X, sp, HERO[kind]); else if (kind !== 'milk') sp.forEach(([a, b], i) => {
+    px(body, '#3a3f6b', 5, 18, 8, 3); px(body, ac, 5 + (fr & 1), 19, 2, 1); px(body, ac, 9 + (fr & 1), 19, 2, 1); px(body, sh, 6, 15, 6, 3);
+    sp.forEach(([a, b], i) => {
       const y = Y + i; px(g, m, X + a, y, b - a + 1, 1); px(g, sh, X + b - 1, y, 2, 1); if (i > 8) px(g, sh, X + a, y, b - a + 1, 1);
       if (i > 0 && i < 5) px(g, li, X + a + 1, y, i < 3 ? 3 : 1, 1);
     });
-    if (kind === 'milk') { // a tall carton with a folded roof
-      const P = PP(g), W = '#f7fbff', S = '#c3d6f2', B = '#3d8bff', D = '#2566cf'; P(W, [5, Y - 3, 8, 2]); P(S, [5, Y - 2, 8, 1]);
-      P(B, [5, Y - 1, 8, 1], [4, Y, 10, 1], [3, Y + 1, 12, 1]); P(D, [12, Y - 1, 1, 1], [12, Y, 2, 1], [12, Y + 1, 3, 1]); if (dir) P('#ff4d6d', [8, Y - 1, 2, 2]);
-      P(W, [3, Y + 2, 12, 8]); P(S, [13, Y + 2, 2, 8]); if (dir === 1) P(S, [3, Y + 2, 3, 8]); P(B, [4, Y + 10, 10, 1]);
-      if (!dir) P(B, [8, Y + 3, 2, 1], [7, Y + 4, 4, 3], [8, Y + 7, 2, 1]);
-    }
-    if (kind === 'berry') { px(g, '#2fbf71', 4, Y - 1, 10, 2); px(g, '#2fbf71', 3, Y + 1, 2, 1); px(g, '#2fbf71', 8, Y + 1, 2, 1); px(g, '#2fbf71', 12, Y + 1, 2, 1); px(g, '#86efa0', 6, Y - 1, 3, 1); px(g, '#1f8a50', 8, Y - 3, 2, 2); for (const [a, b] of [[4, 3], [13, 4], [9, 2], [5, 8], [12, 8]]) px(g, '#ffe37a', a, Y + b); }
-    if (kind === 'avo') { px(g, '#eefcb0', 5, Y + 4, 8, 5); px(g, '#eefcb0', 6, Y + 3, 6, 7); px(g, '#7a4a24', 8, Y - 2, 1, 2); px(g, '#2fbf71', 9, Y - 2, 3, 1); }
-    if (kind === 'lemon') { px(g, '#1f8a50', 8, Y - 2, 1, 2); px(g, '#40cf5e', 9, Y - 3, 4, 2); px(g, '#abf5a8', 10, Y - 3, 2, 1); }
-    if (kind === 'toast') { px(g, '#ffe9c4', 4, Y + 2, 9, 8); px(g, '#ffdf3f', 6, Y - 1, 5, 2); px(g, '#fff6a3', 6, Y - 1, 2, 1); }
-    if (kind === 'plum') { px(g, '#40cf5e', 5, Y - 1, 8, 2); px(g, '#abf5a8', 6, Y - 1, 3, 1); px(g, '#1f8a50', 8, Y - 3, 2, 2); px(g, '#40cf5e', 4, Y + 1, 2, 1); px(g, '#40cf5e', 11, Y + 1, 2, 1); }
-    if (kind === 'boom') { px(g, '#ffffff', 8, Y, 2, 9); px(g, '#3a3f6b', 8, Y - 2, 2, 2); px(g, '#e0a35c', 10, Y - 3, 2, 1); px(g, fr === 1 || fr === 3 ? '#fff' : '#ffd02e', 12, Y - 4, 2, 2); if (dir === 2) { px(g, '#ffd9b0', 4, Y + 4, 10, 6); px(g, '#ffd9b0', 5, Y + 3, 8, 1); } if (dir === 1) { px(g, '#ffd9b0', 8, Y + 4, 8, 6); px(g, '#ffd9b0', 9, Y + 3, 5, 1); } }
-    if (kind === 'bunny') { const f = fr === 1 || fr === 3 ? 1 : 0; for (const x of dir === 1 ? [4, 8] : [4, 11]) { px(g, m, x - (dir === 1 ? f : 0), 1, 3, Y); if (dir) px(g, '#ff9ac0', x + 1 - (dir === 1 ? f : 0), 2, 1, Y - 2); } if (dir === 2) { px(g, '#fff2de', 6, Y + 7, 6, 3); px(g, '#fff', 8, Y + 10, 2, 1); } if (dir === 1) { px(g, '#fff2de', 10, Y + 7, 5, 3); px(body, '#fff2de', 2, 16, 3, 2); } if (!dir) px(body, '#fff2de', 7, 17, 4, 2); }
-    if (bot) {
-      if (kind === 'hunter') { px(g, '#ffef5c', 8, Y - 3, 2, 1); px(g, sh, 8, Y - 2, 2, 2); }
-      if (kind === 'engineer') { px(g, '#ffffff', 4, Y - 1, 10, 2); px(g, '#dfe8f7', 2, Y + 1, 14, 1); px(g, '#3d8bff', 8, Y - 2, 2, 3); }
-      if (kind === 'bomber') { px(g, '#c9cdf0', 8, Y - 2, 2, 2); px(g, '#ff6a3d', 10, Y - 3, 2, 1); px(g, '#ffef5c', 12, Y - 4, 1, 1); }
-      if (kind === 'thief') { px(g, m, 2, Y - 2, 4, 3); px(g, m, 12, Y - 2, 4, 3); px(g, '#ff9ac0', 3, Y - 1, 2, 1); px(g, '#ff9ac0', 13, Y - 1, 2, 1); }
-      if (kind === 'saboteur') { px(g, '#fff2c9', 3, Y - 2, 2, 3); px(g, '#fff2c9', 13, Y - 2, 2, 3); }
-    }
-    if (bot) {
-      if (kind === 'fatso') { px(g, '#ffd02e', 3, Y - 1, 12, 2); px(g, INK, 5, Y - 1, 2, 2); px(g, INK, 11, Y - 1, 2, 2); px(g, '#2b6f3f', 0, Y + 5, 2, 4); px(g, '#2b6f3f', 16, Y + 5, 2, 4); }
-      if (kind === 'panic') { px(g, '#ffe14d', 4, Y - 3, 1, 3); px(g, '#ffe14d', 7, Y - 4, 1, 4); px(g, '#ffe14d', 10, Y - 4, 1, 4); px(g, '#ffe14d', 13, Y - 3, 1, 3); px(g, '#5cd6ff', 1, Y + 2 + bob, 2, 3); }
-      if (kind === 'grab') { px(g, '#17748a', 3, Y - 2, 12, 3); px(g, '#ffb01f', 7, Y - 2, 4, 2); px(g, m, 0, Y + 6 - bob * 2, 3, 3); px(g, m, 15, Y + 6 - bob * 2, 3, 3); }
-      if (kind === 'copy') { px(g, '#ff4df0', 9, Y, 7, 3); px(g, '#ff4df0', 8, Y - 2, 2, 2); }
-    }
+    if (kind === 'hunter') { px(g, '#ffef5c', 8, Y - 3, 2, 1); px(g, sh, 8, Y - 2, 2, 2); }
+    if (kind === 'engineer') { px(g, '#ffffff', 4, Y - 1, 10, 2); px(g, '#dfe8f7', 2, Y + 1, 14, 1); px(g, '#3d8bff', 8, Y - 2, 2, 3); }
+    if (kind === 'bomber') { px(g, '#c9cdf0', 8, Y - 2, 2, 2); px(g, '#ff6a3d', 10, Y - 3, 2, 1); px(g, '#ffef5c', 12, Y - 4, 1, 1); }
+    if (kind === 'thief') { px(g, m, 2, Y - 2, 4, 3); px(g, m, 12, Y - 2, 4, 3); px(g, '#ff9ac0', 3, Y - 1, 2, 1); px(g, '#ff9ac0', 13, Y - 1, 2, 1); }
+    if (kind === 'saboteur') { px(g, '#fff2c9', 3, Y - 2, 2, 3); px(g, '#fff2c9', 13, Y - 2, 2, 3); }
+    if (kind === 'fatso') { px(g, '#ffd02e', 3, Y - 1, 12, 2); px(g, INK, 5, Y - 1, 2, 2); px(g, INK, 11, Y - 1, 2, 2); px(g, '#2b6f3f', 0, Y + 5, 2, 4); px(g, '#2b6f3f', 16, Y + 5, 2, 4); }
+    if (kind === 'panic') { px(g, '#ffe14d', 4, Y - 3, 1, 3); px(g, '#ffe14d', 7, Y - 4, 1, 4); px(g, '#ffe14d', 10, Y - 4, 1, 4); px(g, '#ffe14d', 13, Y - 3, 1, 3); px(g, '#5cd6ff', 1, Y + 2 + bob, 2, 3); }
+    if (kind === 'grab') { px(g, '#17748a', 3, Y - 2, 12, 3); px(g, '#ffb01f', 7, Y - 2, 4, 2); px(g, m, 0, Y + 6 - bob * 2, 3, 3); px(g, m, 15, Y + 6 - bob * 2, 3, 3); }
+    if (kind === 'copy') { px(g, '#ff4df0', 9, Y, 7, 3); px(g, '#ff4df0', 8, Y - 2, 2, 2); }
     if (el) { px(g, '#ffd02e', 5, Y - 2, 8, 2); px(g, '#ffd02e', 5, Y - 4, 2, 2); px(g, '#ffd02e', 8, Y - 4, 2, 2); px(g, '#ffd02e', 11, Y - 4, 2, 2); px(g, '#ff4d6d', 8, Y - 2, 2, 1); }
     // face
     const s = dir === 1 ? 2 : dir === 3 ? -2 : 0, e = Y + 5;
-    if (dir !== 0 && fr !== 'p') {
-      if (bot) { px(g, INK, 4 + s / 2, e - 1, 10, 5); if (kind === 'hunter') { px(g, ac, 7 + s, e, 4, 3); px(g, '#ff2d55', 8 + s, e + 1, 2, 1); } else { px(g, ac, 5 + s / 2 + (s > 0), e, 3, kind === 'saboteur' ? 2 : 3); px(g, ac, 10 + s / 2 - (s < 0), e, 3, kind === 'saboteur' ? 2 : 3); px(g, '#fff', 5 + s / 2 + (s > 0), e, 1, 1); px(g, '#fff', 10 + s / 2 - (s < 0), e, 1, 1); } }
-      else {
-        const q = dir === 1 ? [9, 13] : [5, 11], shut = fr === 'x' || fr === 'b' || win;
-        q.forEach((x, i) => { // blink is a flat line, joy an arch, pain a > <
-          if (fr === 'b') px(g, INK, x, e + 1, 2, 1); else if (win) { px(g, INK, x, e, 2, 1); px(g, INK, x - 1, e + 1); px(g, INK, x + 2, e + 1); }
-          else if (fr === 'x') { px(g, INK, x + (i ? 1 : 0), e); px(g, INK, x + (i ? 0 : 1), e + 1); px(g, INK, x + (i ? 1 : 0), e + 2); }
-          if (!shut) { px(g, INK, x, e, 2, 3); px(g, '#fff', x, e, 1, 1); }
-        });
-        const mx = dir === 1 ? 12 : 8; if (win) { px(g, INK, mx - 1, e + 3, 4, 1); px(g, '#ff4d6d', mx, e + 3, 2, 2); } else px(g, INK, mx, e + 3, 2, fr === 'x' ? 2 : 1);
-        px(g, '#ff8aa8', dir === 1 ? 7 : 3, e + 3, 2, 1); if (dir === 2) px(g, '#ff8aa8', 13, e + 3, 2, 1);
-      }
-      if (kind === 'panic' && dir) { px(g, INK, 6 + s, e + 4, 6, 3); px(g, '#ff4d6d', 7 + s, e + 5, 4, 1); }
-    } else if (bot) px(g, sh, 5, e - 1, 8, 4);
+    if (dir) {
+      px(g, INK, 4 + s / 2, e - 1, 10, 5); if (kind === 'hunter') { px(g, ac, 7 + s, e, 4, 3); px(g, '#ff2d55', 8 + s, e + 1, 2, 1); } else { px(g, ac, 5 + s / 2 + (s > 0), e, 3, kind === 'saboteur' ? 2 : 3); px(g, ac, 10 + s / 2 - (s < 0), e, 3, kind === 'saboteur' ? 2 : 3); px(g, '#fff', 5 + s / 2 + (s > 0), e, 1, 1); px(g, '#fff', 10 + s / 2 - (s < 0), e, 1, 1); }
+      if (kind === 'panic') { px(g, INK, 6 + s, e + 4, 6, 3); px(g, '#ff4d6d', 7 + s, e + 5, 4, 1); }
+    } else px(g, sh, 5, e - 1, 8, 4);
     done();
   });
 }
 const heroKey = a => a.bot || SKINS[a.skin % SKINS.length].k;
-
-function limbs(g, kind, dir, fr, m, ac, win, arms) { // suit, arms and boots; the stride really swings
-  const skin = { milk: '#ffd9b0', boom: '#ffd02e', bunny: '#f0bb88' }[kind] || m, boot = { boom: '#ffd02e', bunny: '#fff2de', aero: '#6fd62c', dolph: '#ffd02e', bee: '#3a2c28' }[kind] || (CREW[kind] || {}).boot || '#ff5a4e', sole = kind === 'bunny' ? '#cf8c55' : '#ffffff', cloth = (x, y, w, h) => { px(g, ac, x, y, w, h); if (kind === 'bee') for (let q = y; q < y + h; q++) if (q & 1) px(g, '#ffd02e', x, q, w, 1); };
-  const foot = (x, y, w = 3) => { px(g, boot, x, y, w, 2); px(g, sole, x, y + 1, w, 1); };
-  cloth(6, 14, 6, 6); if (kind !== 'bee') { px(g, '#fff', 6, 18, 6, 1); if (dir === 2) px(g, '#ffd02e', 8, 18, 2, 1); }
-  if (win) { const u = fr === 'w1' ? 1 : 0; foot(5, 20 - u * 2); foot(10, 20 - u * 2); px(arms, skin, 1, 11 - u * 2, 2, 3); px(arms, skin, 15, 11 - u * 2, 2, 3); return; }
-  if (dir === 1) { // profile: feet pass each other, the near arm swings against them
-    const s = [0, 3, 0, -3][fr] || 0;
-    if (s) { foot(7 + s, 20 - (s > 0), 4); foot(7 - s, 20 - (s < 0), 4); } else { foot(6, 20, 4); foot(8, 20, 4); }
-    px(g, skin, 8 - s, 16, 2, 2); return;
-  }
-  const l = fr === 1, r = fr === 3; // front and back: one boot lifts and comes closer, opposite hand rises
-  foot(5 - (r ? 1 : 0), 20 - (l ? 1 : 0)); foot(10 + (l ? 1 : 0), 20 - (r ? 1 : 0));
-  for (const [x, up, dn] of [[3, r, l], [13, l, r]]) { const y = 16 - (up ? 1 : 0) + (dn ? 1 : 0); px(g, ac, x, 14, 2, y - 14 + 1); px(g, skin, x, y + 1, 2, 2); if (fr !== 'p') px(g, INK, x < 9 ? 5 : 12, 14, 1, 5); } // the arms hang apart from the body
-}
 
 // ---- blocks (16x16; drawn with a lit top and a darker front) ----
 const box = (g, y, h, m, l, d) => { px(g, INK, 0, y, 16, h); px(g, m, 1, y + 1, 14, h - 2); px(g, l, 1, y + 1, 14, 1); px(g, l, 1, y + 1, 1, h - 2); px(g, d, 14, y + 2, 1, h - 3); };
