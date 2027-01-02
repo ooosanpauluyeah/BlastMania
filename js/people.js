@@ -20,3 +20,4 @@ function showTick() { // turns round, walks a little, then is happy
   px(g, 'rgba(38,48,130,.3)', 25, 39, 14, 3); HI(g, hero(k, d, win ? 'w' + ((t * 6 | 0) & 1) : V.calm ? 0 : (t * 9 | 0) % 4), 23, 17, V.t);
 }
 Object.assign(ACT, { people: castScr, who: v => { save.skin = +v; store(); Snd.fx('pick'); castScr(); const b = $(`.cast [data-v="${v}"]`); if (b) b.focus({ preventScroll: true }); }, anyone: () => { let i; do i = rnd(SKINS.length); while (i === save.skin); save.skin = i; store(); Snd.fx('pick'); castScr(); }, step: v => { save.skin = nextSkin(save.skin, +v); store(); Snd.fx('pick'); menu(); const b = $(`[data-a="step"][data-v="${v}"]`); if (b) b.focus({ preventScroll: true }); } });
+studioFirst();
